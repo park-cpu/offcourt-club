@@ -1,5 +1,6 @@
 import { h, sheet, toast, confirmSheet, ntrpText } from '../ui.js';
-import { me, isAdmin, session, derived, careerText } from '../store.js';
+import { me, isAdmin, session, derived, careerText, itemsMap, lookOf } from '../store.js';
+import { stageCanvas } from '../pixel.js';
 import { db } from '../db.js';
 import { pageHead, loginSheet, linkRow, playerForm } from './common.js';
 import { APP_VERSION } from '../version.js';
@@ -36,11 +37,18 @@ export function meView() {
   return h(
     'div',
     { class: 'page' },
-    pageHead(u.name, isAdmin() ? 'Admin · Member' : 'Member'),
+    pageHead('내 정보', isAdmin() ? 'Admin · Member' : 'Member'),
+    // 첫 화면에 아바타 + 이름 · NTRP · 구력 · 코인 (v1.29.5~)
     h(
       'section',
-      { class: 'block' },
-      h('dl', { class: 'kv' }, h('dt', {}, 'NTRP'), h('dd', {}, ntrpText(u.ntrp)), h('dt', {}, '구력'), h('dd', {}, careerText(u.since)), h('dt', {}, '코인'), h('dd', {}, coins.bal.get(u.id) ?? 0))
+      { class: 'block me-card' },
+      h('a', { class: 'me-avatar', href: '#/avatar', 'aria-label': '내 아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())),
+      h(
+        'div',
+        { class: 'me-info' },
+        h('strong', { class: 'me-name' }, u.name),
+        h('dl', { class: 'kv' }, h('dt', {}, 'NTRP'), h('dd', {}, ntrpText(u.ntrp)), h('dt', {}, '구력'), h('dd', {}, careerText(u.since)), h('dt', {}, '코인'), h('dd', {}, coins.bal.get(u.id) ?? 0))
+      )
     ),
     h(
       'nav',

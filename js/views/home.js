@@ -68,6 +68,7 @@ function sessionsBlock(t, u) {
     view.index = null;
     window.dispatchEvent(new Event('rerender'));
   };
+  const backToThisWeek = () => h('button', { class: 'link small', onclick: () => setOffset(0) }, '‹ 이번 주 매치');
   const head = h(
     'div',
     { class: 'row between' },
@@ -76,7 +77,6 @@ function sessionsBlock(t, u) {
     h(
       'div',
       { class: 'week-side' },
-      view.offset > 0 && h('button', { class: 'link small', onclick: () => setOffset(0) }, '‹ 이번 주'),
       h('span', {}, fmtShortRange(start, end))
     )
   );
@@ -92,7 +92,8 @@ function sessionsBlock(t, u) {
         { class: 'row gap' },
         h('button', { class: 'btn primary grow', onclick: () => setOffset(view.offset + 1) }, view.offset === 0 ? '다음주 일정 보기' : '그다음 주 보기'),
         h('a', { class: 'btn ghost', href: `#/week/${start}` }, '일정 등록')
-      )
+      ),
+      view.offset > 0 && h('div', { class: 'sessions-foot' }, h('span'), backToThisWeek())
     );
   }
 
@@ -137,7 +138,8 @@ function sessionsBlock(t, u) {
       'div',
       { class: 'sessions-foot' },
       list.length > 1 ? dots : h('span'),
-      view.offset === 0 && h('button', { class: 'link small', onclick: () => setOffset(1) }, '다음주 일정 보기 ›')
+      // '다음주 일정 보기 ›'와 같은 자리에 '‹ 이번 주 매치' (v1.29.5~)
+      view.offset === 0 ? h('button', { class: 'link small', onclick: () => setOffset(1) }, '다음주 일정 보기 ›') : backToThisWeek()
     )
   );
 }

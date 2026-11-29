@@ -379,7 +379,7 @@ option.taken { color: #aaa; }
 .mfoot { font-size: 13px; color: var(--ink-2); text-align: center; }
 
 /* ── 순위 ───────────────────────────────── */
-.season-band { display: flex; justify-content: space-between; align-items: baseline; background: var(--ink); color: var(--cream); border-radius: var(--r); padding: 14px 18px; }
+.season-band { display: flex; justify-content: space-between; align-items: baseline; background: var(--blue); color: var(--cream); border-radius: var(--r); padding: 14px 18px; }
 .season-band strong { font-family: var(--serif); font-size: 26px; font-weight: 500; }
 .season-band span { font-size: 13px; opacity: 0.8; }
 .rank-list { background: var(--card); border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; }
@@ -770,3 +770,10 @@ body:has(.home-page) { background: var(--blue); }
 .seg > .kind-on-practice { background: var(--clay); color: #fff; }
 /* 이미지 끌기 · 길게 눌러 저장 막기 (v1.29.4) */
 img { -webkit-user-drag: none; user-drag: none; }
+/* 내 정보 첫 화면: 아바타 + 이름 · NTRP (v1.29.5) */
+.me-card { display: grid; grid-template-columns: minmax(110px, 42%) 1fr; gap: 14px; align-items: center; }
+.me-avatar { display: block; background: var(--blue-soft); border-radius: 12px; padding: 4px; }
+.me-avatar canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border-radius: 8px; }
+.me-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.me-name { font-size: 24px; font-weight: 800; overflow-wrap: anywhere; }
+.me-info .kv { grid-template-columns: 48px 1fr; gap: 6px; }
