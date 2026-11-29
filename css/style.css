@@ -768,3 +768,5 @@ body:has(.home-page) { background: var(--blue); }
 /* 일정 등록 '종류' 고르기: 고른 칸을 매치 블루 · 연습 클레이로 (v1.29.3) */
 .seg > .kind-on-match { background: var(--blue); color: #fff; }
 .seg > .kind-on-practice { background: var(--clay); color: #fff; }
+/* 이미지 끌기 · 길게 눌러 저장 막기 (v1.29.4) */
+img { -webkit-user-drag: none; user-drag: none; }

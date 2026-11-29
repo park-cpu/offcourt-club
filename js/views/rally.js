@@ -664,6 +664,11 @@ function pause() {
 // 방향 = 왼쪽 조이스틱(누른 채 좌우로 밀기, 놓으면 가운데) 또는 ←/→ 키
 const curAim = () => (game.keyAim || game.stick || 0) * 0.9;
 const moveInput = () => (game.keyAim ? Math.sign(game.keyAim) : game.stick || 0);
+// 꾹 누를 때 iOS 돋보기 · 글자 선택 · 메뉴가 뜨지 않게 (v1.29.4~). 포인터 이벤트(조작)는 그대로 옴
+function noHold(el) {
+  el.addEventListener('touchstart', (e) => e.cancelable && e.preventDefault(), { passive: false });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 function bindStick(base, knob) {
   let id = null;
   const moveTo = (e) => {
@@ -710,6 +715,7 @@ function bindSwing(el) {
 }
 function bindInput(cv) {
   bindSwing(cv);
+  noHold(cv);
   window.addEventListener('keydown', (e) => {
     if (!game.root?.isConnected) return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') game.keyAim = -0.9;
@@ -833,6 +839,7 @@ export function rallyView() {
     game.pad = h('div', { class: 'rally-pad' }, h('div', { class: 'rally-pad-side' }, stick, (game.stickLbl = h('small', {}, '이동 · 방향'))), h('div', { class: 'rally-pad-mid' }, '꾹 눌러 힘', h('br'), '떼면 스윙'), h('div', { class: 'rally-pad-side' }, swingBtn, h('small', {}, '힘 · 타이밍')));
     bindStick(stick, knob);
     bindSwing(swingBtn);
+    noHold(game.pad);
     bindInput(cv);
     resetPlayers();
     const soundBtn = h('button', { class: 'btn ghost small' });

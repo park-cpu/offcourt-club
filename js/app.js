@@ -140,6 +140,8 @@ async function boot() {
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, opt);
   // 두 번 탭 확대는 CSS touch-action으로 막음 (빠른 연타 버튼이 씹히지 않게)
   document.addEventListener('selectstart', (e) => { if (!isInput(e.target)) e.preventDefault(); }, opt);
+  // 오래 누르기 메뉴(링크 미리보기 · 복사 등) 막기 (v1.29.4~)
+  document.addEventListener('contextmenu', (e) => { if (!isInput(e.target)) e.preventDefault(); });
 })();
 
 // 당겨서 새로고침 (v1.13.0~): 맨 위에서 아래로 끌어당기면 앱 전체를 다시 불러옴
