@@ -80,6 +80,12 @@ function track() {
   const H = location.hash || '#/';
   if (trail[trail.length - 1] === H) return;
   const head = headOf(H);
+  // 일정별 경기 화면(#/play/일정)은 들어온 곳을 따로 기억 → play.js가 '‹ 뒤로'로 씀 (v1.29.7~)
+  const sid = head === 'play' ? H.split('/')[2] : null;
+  const last = trail[trail.length - 1];
+  if (sid && last && !(headOf(last) === 'play' && last.split('/')[2] === sid)) {
+    try { sessionStorage.setItem('oc-back-play', JSON.stringify({ sid, hash: last, label: backLabel(last) })); } catch {}
+  }
   if (!FLOAT.includes(head)) trail = [H];
   else if (trail.length >= 2 && trail[trail.length - 2] === H) trail.pop(); // 뒤로 감
   else if (trail.length && headOf(trail[trail.length - 1]) === head && head !== 'p') trail[trail.length - 1] = H; // 같은 화면 안 탭 이동

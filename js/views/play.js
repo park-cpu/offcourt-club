@@ -5,7 +5,7 @@ import {
 import { put, remove, batch, uid, db } from '../db.js';
 import { generate, capacity, groupOk, splitsOf } from '../matchmaker.js';
 import { MATCH_TYPES, coinStake, RULES } from '../rules.js';
-import { requireLogin, pageHead, nameTag, matchCard, canRecord, recordDeniedMsg, teamNames, FORMAT_LABEL } from './common.js';
+import { requireLogin, pageHead, backLink, nameTag, matchCard, canRecord, recordDeniedMsg, teamNames, FORMAT_LABEL } from './common.js';
 import { addGuest } from './schedule.js';
 import { shareButton, drawText, resultsText } from '../share.js';
 import { featureOn } from '../features.js';
@@ -55,9 +55,17 @@ export function playView(sid, tab) {
     ['done', '결과'],
   ];
   const body = tab === 'att' ? attendanceTab(s) : tab === 'done' ? resultsTab(s) : drawTab(s);
+  // 뒤로 가기 (v1.29.7~): 들어온 곳(app.js가 적어 둠) → 없으면 끝난 일정은 경기 목록으로
+  let back = null;
+  try {
+    const b = JSON.parse(sessionStorage.getItem('oc-back-play'));
+    if (b && b.sid === s.id && b.hash) back = [b.hash, b.label];
+  } catch {}
+  if (!back && scheduleEnded(s)) back = ['#/play', '경기'];
   return h(
     'div',
     { class: 'page' },
+    back && backLink(...back),
     pageHead(s.venue, `${fmtDate(s.date)} · ${s.start}–${s.end}`, !scheduleEnded(s) && h('a', { class: 'btn small ghost', href: `#/s/${s.id}` }, '일정')), // 끝난 일정은 버튼 없음 (v1.29.6~)
     h('div', { class: 'sticky-bar' }, h('nav', { class: 'seg' }, tabs.map(([k, l]) => h('a', { class: k === tab ? 'on' : '', href: `#/play/${s.id}/${k}` }, l, k === 'done' ? h('small', {}, ` ${matchesOf(s.id).filter((m) => m.status === 'done').length}`) : null)))),
     body
