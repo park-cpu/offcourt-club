@@ -72,9 +72,10 @@ export const winnerSide = (m) =>
 
 export const hasGuest = (m, players) => [...m.teamA, ...m.teamB].some((id) => !players.has(id));
 
-// 레이팅·전적·순위에 반영되는 경기: 완료 + 코인전/공식전 + 승패 있음 + 게스트 없음
+// 레이팅·전적·순위에 반영되는 경기: 완료 + 코인전/공식전 + 승패 있음
+//   게스트 경기도 반영 (v1.30.0~): 게스트는 입력한 NTRP 레이팅으로 고정, 같이 뛴 회원만 레이팅이 바뀜
 export const isRated = (m, players) =>
-  m.status === 'done' && (m.type === 'coin' || m.type === 'official') && !!winnerSide(m) && !hasGuest(m, players);
+  m.status === 'done' && (m.type === 'coin' || m.type === 'official') && !!winnerSide(m);
 
 // 경기 정렬 키 (날짜 → 생성 순)
 export const matchOrder = (a, b) =>
@@ -270,7 +271,7 @@ export function computeCoins(players, attendance, coinLogs, matches, settings) {
 export const canBorrow = (coins, id) => (coins.bal.get(id) ?? 0) <= 0 && (coins.debt.get(id) ?? 0) === 0;
 
 // ── 파트너 궁합 · 상대 전적 ─────────────────────────────
-// 레이팅 반영 경기(isRated)만 사용 → 게스트 경기·친선전 제외
+// 레이팅 반영 경기(isRated)만 사용 → 친선전 제외 (게스트 경기는 v1.30.0~ 포함)
 export function computeRelations(id, matches, players) {
   const partners = new Map();
   const opponents = new Map();

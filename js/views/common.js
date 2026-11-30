@@ -160,7 +160,7 @@ export function matchCard(m, { onEdit, showDate = false } = {}) {
   let foot = null;
   if (done && m.type === 'coin' && w) foot = `승리팀 각 +${coinStake(m)} · 패배팀 각 −${coinStake(m)} 코인`;
   if (done && m.type === 'friendly') foot = '친선전 · 승패 기록 없음';
-  if (done && m.type !== 'friendly' && [...m.teamA, ...m.teamB].some(isGuestId)) foot = '게스트 포함 경기 · 전적·순위 제외';
+  if (done && m.type !== 'friendly' && [...m.teamA, ...m.teamB].some(isGuestId)) foot = '게스트 포함 경기 · 게스트는 입력한 NTRP로 계산';
   return h(
     'div',
     { class: 'mcard' },

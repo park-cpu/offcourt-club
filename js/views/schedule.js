@@ -217,8 +217,8 @@ export function addGuest(s, { arrived = false } = {}) {
       { class: 'stack' },
       field('이름', name),
       field('성별', gender.node),
-      field('NTRP (대진 밸런스용)', ntrp),
-      h('p', { class: 'muted small' }, '게스트가 낀 경기는 코인전이 불가하고, 승패·순위·레이팅에 반영되지 않아요.'),
+      field('NTRP (대진 · 레이팅 계산용)', ntrp),
+      h('p', { class: 'muted small' }, '게스트가 낀 경기는 코인전이 불가해요. 공식전은 게스트를 입력한 NTRP 실력으로 보고 같이 뛴 회원의 승패 · 레이팅 · 순위에 반영돼요.'),
       h('button', { class: 'btn primary block', onclick: save }, '추가')
     );
   });
