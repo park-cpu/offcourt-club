@@ -1,5 +1,5 @@
 import { h, sheet, toast, confirmSheet, ntrpText, levelLabel } from '../ui.js';
-import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName } from '../store.js';
+import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName, state } from '../store.js';
 import { isHomeClub } from '../club.js';
 import { stageCanvas } from '../pixel.js';
 import { db } from '../db.js';
@@ -67,7 +67,7 @@ export function meView() {
       'section',
       { class: 'block me-card' + (featureOn('avatar') ? '' : ' no-avatar') },
       featureOn('avatar') &&
-        h('div', { class: 'me-avatar-col' }, h('a', { class: 'me-avatar', href: '#/avatar', 'aria-label': '아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())), h('a', { class: 'btn small ghost block', href: '#/avatar' }, '아바타 꾸미기')),
+        h('div', { class: 'me-avatar-col' }, h('a', { class: 'me-avatar', href: '#/avatar', 'aria-label': '아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())), h('div', { class: 'me-avatar-btns' }, h('a', { class: 'btn small ghost', href: '#/avatar' }, '꾸미기'), h('a', { class: 'btn small ghost', href: '#/avatar/gallery' }, '구경하기'))),
       h(
         'dl',
         { class: 'kv me-kv' },
@@ -94,7 +94,7 @@ export function meView() {
       linkRow(isOpenClub() ? '내 정보 · PIN 변경' : '내 정보 수정', '#/me/edit'),
       pushRow(),
       installRow(),
-      isAdmin() && linkRow('관리자 메뉴', '#/admin'),
+      isAdmin() && linkRow('관리자 메뉴', '#/admin', (state.members || []).some((x) => x.status === 'pending') ? h('span', { class: 'new-badge' }, `새 가입 신청 ${(state.members || []).filter((x) => x.status === 'pending').length}`) : '›'),
       h(
         'button',
         {

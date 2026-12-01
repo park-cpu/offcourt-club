@@ -138,10 +138,17 @@ function render() {
   nav.replaceChildren(
     ...TABS.map(([href, label, ic, keys]) => {
       const on = keys.includes(tabKey);
-      return h('a', { href, class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, icon(ic), h('span', {}, label));
+      // 관리자: 새 가입 신청이 있으면 '내 정보' 탭에 빨간 점 (v1.45.0~)
+      const dot = href === '#/me' && newRequests();
+      return h('a', { href, class: (on ? 'on' : '') + (dot ? ' has-dot' : ''), 'aria-current': on ? 'page' : null }, icon(ic), h('span', {}, label));
     })
   );
 }
+
+const newRequests = () => {
+  const m = me();
+  return !!m && m.id === settings().adminId && (state.members || []).some((x) => x.status === 'pending');
+};
 
 async function boot() {
   try {

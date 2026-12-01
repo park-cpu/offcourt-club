@@ -10,7 +10,8 @@ import { ballsAdmin } from './admin-balls.js';
 import { venuesAdmin } from './admin-venues.js';
 import { venueList } from './schedule.js';
 import { clubBlock } from './admin-club.js';
-import { requestsAdmin, pendingMembers } from './join.js';
+import { requestsAdmin, pendingMembers, pendingBlock, linkedBlock } from './join.js';
+import { grantSection } from './admin-balls.js';
 import { CLUB_ID, isHomeClub } from '../club.js';
 
 const guard = () => {
@@ -60,12 +61,11 @@ export function adminView(sub) {
     h(
       'nav',
       { class: 'menu' },
-      linkRow('가입 신청 · 계정 연결', '#/admin/requests', pendingMembers().length ? `${pendingMembers().length}명 대기 ›` : '›'),
-      linkRow('회원 관리', '#/admin/players', `${state.players.filter((p) => p.active !== false).length}명 ›`),
-      linkRow('코인 지급 · 회수', '#/admin/coins', zero ? `코인 0개 ${zero}명 ›` : '›'),
+      linkRow('회원 관리 · 가입 신청', '#/admin/players', pendingMembers().length ? h('span', { class: 'new-badge' }, `새 신청 ${pendingMembers().length}`) : `${state.players.filter((p) => p.active !== false).length}명 ›`),
+      linkRow('코인 · 볼 지급', '#/admin/coins', zero ? `코인 0개 ${zero}명 ›` : '›'),
       linkRow('경기장 관리', '#/admin/venues', `${venueList().length}곳 ›`),
       linkRow('시즌', '#/admin/seasons', `${currentSeason()?.name || ''} ›`),
-      linkRow('볼 지급 · 미션 설정', '#/admin/balls'),
+      linkRow('볼 적립 · 주간 미션', '#/admin/balls'),
       linkRow('클럽 설정', '#/admin/settings'),
       linkRow('백업 · 복원', '#/admin/data')
     )
@@ -110,6 +110,7 @@ function playersAdmin() {
     { class: 'page' },
     backLink('#/admin', '관리자'),
     pageHead('회원 관리', 'Members', h('button', { class: 'btn primary small', onclick: () => open(null) }, '+ 추가')),
+    pendingBlock(),
     isOpenClub() && h('p', { class: 'muted small' }, 'PIN을 잊은 회원은 수정 → PIN 변경에 새 PIN을 입력해 알려주세요.'),
     h(
       'div',
@@ -123,6 +124,7 @@ function playersAdmin() {
         )
       )
     ),
+    linkedBlock(),
     guestMoveBlock()
   );
 }
@@ -221,7 +223,20 @@ function guestMoveBlock() {
 }
 
 // ── 코인 ──────────────────────────────────────────────
+// 코인 · 볼 지급 (v1.45.0~ 한 화면, 위 탭으로 바꿈)
+let grantTab = 'coin';
 function coinsAdmin() {
+  const box = h('div');
+  const tabs = h('div', { class: 'seg sub-seg' });
+  const draw = () => {
+    tabs.replaceChildren(...[['coin', '코인'], ['ball', '볼']].map(([k, l]) => h('button', { type: 'button', class: grantTab === k ? 'on' : '', onclick: () => { grantTab = k; draw(); } }, l)));
+    box.replaceChildren(...(grantTab === 'ball' ? [grantSection()] : coinGrant()));
+  };
+  draw();
+  return h('div', { class: 'page' }, backLink('#/admin', '관리자'), pageHead('코인 · 볼 지급', 'Coins · Balls'), h('div', { class: 'sticky-bar' }, tabs), box);
+}
+
+function coinGrant() {
   const { coins } = derived();
   const list = state.players.filter((p) => p.active !== false).sort((a, b) => (coins.bal.get(a.id) ?? 0) - (coins.bal.get(b.id) ?? 0));
   const picked = new Set();
@@ -237,15 +252,12 @@ function coinsAdmin() {
     toast('반영했어요');
   };
   const logs = [...state.coinLogs].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20);
-  return h(
-    'div',
-    { class: 'page' },
-    backLink('#/admin', '관리자'),
-    pageHead('코인 지급 · 회수', 'Coins'),
+  return [
     h(
       'section',
       { class: 'block' },
-      h('h2', {}, '1. 회원 선택 (잔액 적은 순)'),
+      h('p', { class: 'muted small' }, '코인전 코인이에요. 숫자 = 지금 가진 코인 (적은 순)'),
+      h('h2', {}, '1. 회원 선택'),
       h(
         'div',
         { class: 'pick-grid' },
@@ -268,8 +280,8 @@ function coinsAdmin() {
         { class: 'block' },
         h('h2', {}, '최근 조정 내역'),
         h('ul', { class: 'ledger' }, logs.map((l) => h('li', {}, h('span', { class: 'muted small' }, fmtShort(l.date)), h('span', { class: 'grow' }, `${state.players.find((p) => p.id === l.playerId)?.name || '?'} · ${l.reason}`), h('strong', {}, (l.amount > 0 ? '+' : '') + l.amount), h('button', { class: 'link danger small', onclick: async () => (await confirmSheet('내역 삭제', '이 조정 내역을 삭제할까요?', '삭제', true)) && remove('coinLogs', l.id) }, '삭제'))))
-      )
-  );
+      ),
+  ];
 }
 
 // ── 시즌 ──────────────────────────────────────────────

@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // 클럽 색 · 창 제목 (v1.32.0~)
 //   settings.clubColor(대표색)가 있으면 --blue · --blue-deep · --blue-soft를 그 색으로 바꿈 → 버튼 · 홈 바탕 · 강조가 모두 따라감
-//   없으면 Offcourt 블루 그대로
+//   없으면 Offcourt 블루 그대로. settings.clubAccent(강조색, v1.45.0~)는 --point
 // ─────────────────────────────────────────────────────────────
 import { settings, clubName } from './store.js';
 import { isHomeClub } from './club.js';
@@ -14,6 +14,15 @@ export const BRAND_COLORS = [
   ['#6a3fa0', '퍼플'],
   ['#c27c1e', '오렌지'],
   ['#2b2b2b', '블랙'],
+];
+// 강조색 (v1.45.0~, settings.clubAccent → --point): 인원 수 · 대기 번호 · 1등 같은 눈에 띄는 곳
+export const ACCENT_COLORS = [
+  ['#e94c2b', '레드'],
+  ['#ee7b2c', '오렌지'],
+  ['#d99a00', '머스터드'],
+  ['#2e9d5b', '그린'],
+  ['#1f8fd6', '스카이'],
+  ['#c2367a', '핑크'],
 ];
 // 대표색 팔레트 (v1.35.0~): 흰 글자가 잘 보이는 진한 색 위주 24가지
 export const BRAND_PALETTE = [
@@ -33,8 +42,9 @@ const mix = (c, to, t) => {
 let last = '';
 export function applyBrand() {
   const c = featureOn('brand') ? hex(settings().clubColor) : null; // 대표색은 프로 기능 (베타엔 모두)
+  const a = featureOn('brand') ? hex(settings().clubAccent) : null;
   const title = isHomeClub ? 'Offcourt Club' : clubName();
-  const key = c + '|' + title;
+  const key = c + '|' + a + '|' + title;
   if (key === last) return;
   last = key;
   document.title = title;
@@ -45,5 +55,7 @@ export function applyBrand() {
     root.setProperty('--blue-deep', mix(c, '#000000', 0.3));
     root.setProperty('--blue-soft', mix(c, '#ffffff', 0.88));
   } else ['--blue', '--win', '--blue-deep', '--blue-soft'].forEach((k) => root.removeProperty(k));
+  if (a) root.setProperty('--point', a);
+  else root.removeProperty('--point');
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c || '#1d5294');
 }

@@ -299,47 +299,56 @@ function approveSheet(m) {
   });
 }
 
-export function requestsAdmin() {
+// 가입 신청 · 계정 연결 (v1.45.0~ 회원 관리 화면 안으로 합침 — 예전 #/admin/requests는 회원 관리로 보냄)
+/** 회원 관리 맨 위: 승인 대기 (있을 때만, 눈에 띄게) */
+export function pendingBlock() {
   const pend = pendingMembers();
-  const linked = state.members.filter(isLiveMember).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  if (!pend.length) return null;
   const plan = planOf(clubProfile());
   const n = state.players.filter((p) => p.active !== false && !p.deleted).length;
-  const row = (m, right, onclick) => h('button', { class: 'rank-row', onclick }, h('span', { class: 'rank-main' }, h('strong', {}, m.name), h('small', {}, [GENDER_LABEL[m.gender], m.ntrp && `${levelLabel()} ${ntrpText(m.ntrp)}`, m.linkTo && '명단 연결 요청', m.msg].filter(Boolean).join(' · '))), h('span', { class: 'sp' }, right));
   return h(
-    'div',
-    { class: 'page' },
-    backLink('#/admin', '관리자'),
-    pageHead('가입 신청', 'Members'),
+    'section',
+    { class: 'block stack pending-block' },
+    h('h2', {}, h('span', { class: 'new-dot' }), `새 가입 신청 ${pend.length}명`),
     plan.limit && n >= plan.limit && h('p', { class: 'warn' }, `${plan.label} 요금제는 회원 ${plan.limit}명까지예요 (지금 ${n}명). 베타 기간에는 그대로 승인돼요.`),
+    h('div', { class: 'rank-list' }, pend.map((m) => reqRow(m, '확인 ›', () => approveSheet(m))))
+  );
+}
+
+const reqRow = (m, right, onclick) => h('button', { class: 'rank-row', onclick }, h('span', { class: 'rank-main' }, h('strong', {}, m.name), h('small', {}, [GENDER_LABEL[m.gender], m.ntrp && `${levelLabel()} ${ntrpText(m.ntrp)}`, m.linkTo && '명단 연결 요청', m.msg].filter(Boolean).join(' · '))), h('span', { class: 'sp' }, right));
+
+/** 회원 관리 아래: 계정 연결된 회원 (접어 둠) */
+export function linkedBlock() {
+  const linked = state.members.filter(isLiveMember).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  if (!linked.length) return null;
+  return h(
+    'details',
+    { class: 'block' },
+    h('summary', {}, h('h2', { class: 'inline' }, `계정 연결된 회원 ${linked.length}명`)),
+    h('p', { class: 'muted small' }, `${SERVICE_NAME} 계정으로 들어오는 회원이에요. 연결을 풀면 그 계정은 다시 신청해야 해요 (기록은 그대로).`),
     h(
-      'section',
-      { class: 'block stack' },
-      h('h2', {}, `승인 대기 ${pend.length}명`),
-      pend.length ? h('div', { class: 'rank-list' }, pend.map((m) => row(m, '확인 ›', () => approveSheet(m)))) : h('p', { class: 'muted small' }, '새 신청이 없어요. 초대 링크는 클럽 설정에서 복사할 수 있어요.')
-    ),
-    h(
-      'section',
-      { class: 'block stack' },
-      h('h2', {}, `계정 연결된 회원 ${linked.length}명`),
-      h('p', { class: 'muted small' }, `${SERVICE_NAME} 계정으로 들어오는 회원이에요. 연결을 풀면 그 계정은 다시 신청해야 해요 (기록은 그대로).`),
-      h(
-        'div',
-        { class: 'rank-list' },
-        linked.map((m) =>
-          m.playerId === settings().adminId ? row(m, '관리자', () => {}) : row(m, '연결 해제', async () => {
-            if (!(await confirmSheet('연결 해제', `${m.name}님의 계정 연결을 풀까요? 경기 기록은 그대로예요.`, '해제', true))) return;
-            const p = state.players.find((x) => x.id === m.playerId);
-            try {
-              const { uid, ...rest } = p || {};
-              await batch([{ type: 'put', col: 'members', doc: { ...m, id: m.uid, status: 'rejected', decidedAt: Date.now() } }, ...(p && uid === m.uid ? [{ type: 'put', col: 'players', doc: rest }] : [])]);
-            } catch (e) {
-              toast(niceError(e));
-            }
-          })
-        )
+      'div',
+      { class: 'rank-list' },
+      linked.map((m) =>
+        m.playerId === settings().adminId ? reqRow(m, '관리자', () => {}) : reqRow(m, '연결 해제', async () => {
+          if (!(await confirmSheet('연결 해제', `${m.name}님의 계정 연결을 풀까요? 경기 기록은 그대로예요.`, '해제', true))) return;
+          const p = state.players.find((x) => x.id === m.playerId);
+          try {
+            const { uid, ...rest } = p || {};
+            await batch([{ type: 'put', col: 'members', doc: { ...m, id: m.uid, status: 'rejected', decidedAt: Date.now() } }, ...(p && uid === m.uid ? [{ type: 'put', col: 'players', doc: rest }] : [])]);
+          } catch (e) {
+            toast(niceError(e));
+          }
+        })
       )
     )
   );
+}
+
+/** 예전 주소 (알림 링크 등) → 회원 관리 */
+export function requestsAdmin() {
+  location.replace('#/admin/players');
+  return h('div');
 }
 
 // ── 관리자 '클럽 설정': 서비스 공개 정보 ─────────────────────

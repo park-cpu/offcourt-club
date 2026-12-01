@@ -76,8 +76,8 @@ export function ballsAdmin() {
     'div',
     { class: 'page' },
     backLink('#/admin', '관리자'),
-    pageHead('볼 지급 · 미션 설정', 'Balls'),
-    grantSection(),
+    pageHead('볼 적립 · 주간 미션', 'Balls'),
+    h('p', { class: 'muted small' }, '회원에게 볼을 직접 주거나 회수하는 건 관리자 › 코인 · 볼 지급에서 해요.'),
     h('p', { class: 'muted small' }, '바꾼 날부터 적용돼요. 지난 기록으로 받은 볼은 바뀌지 않아요. 미션 성공은 출석 · 경기 기록으로 자동 체크돼요.'),
     h(
       'section',
@@ -108,7 +108,7 @@ export function ballsAdmin() {
 }
 
 // ── 관리자: 회원에게 볼 지급 · 회수 (ballLogs) ──
-function grantSection() {
+export function grantSection() {
   const { balls } = derived();
   const bal = (id) => balls.bal.get(id) ?? 0;
   const list = state.players.filter((p) => p.active !== false).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -139,7 +139,7 @@ function grantSection() {
   return h(
     'section',
     { class: 'block' },
-    h('h2', {}, '회원에게 볼 지급'),
+    h('h2', {}, '회원에게 볼 지급 · 회수'),
     h('p', { class: 'muted small' }, `모든 회원은 처음에 볼 ${RULES.balls.start}개를 받고 시작해요. 여기서 추가로 주거나(+) 회수(−)할 수 있어요. 숫자 = 지금 가진 볼`),
     h('div', { class: 'row between' }, h('strong', { class: 'small' }, '회원 선택'), h('button', { class: 'link small', onclick: all }, '전체 선택 / 해제')),
     h('div', { class: 'pick-grid' }, chips),

@@ -6,7 +6,7 @@ import { h, toast, field } from '../ui.js';
 import { settings } from '../store.js';
 import { put } from '../db.js';
 import { fileToImage } from '../pixelate.js';
-import { BRAND_COLORS, BRAND_PALETTE } from '../brand.js';
+import { BRAND_COLORS, BRAND_PALETTE, ACCENT_COLORS } from '../brand.js';
 import { featureOn, PLAN_TABLE, BETA_ALL_FREE, clubPlan } from '../features.js';
 import { PLANS } from '../service.js';
 import { CLUB_ID, isHomeClub } from '../club.js';
@@ -25,31 +25,41 @@ async function logoData(file) {
   return url;
 }
 
-export function clubBlock() {
-  const st = settings();
-  const v = { name: st.clubName || '', color: st.clubColor || '', logo: st.clubLogo || '', features: { ...(st.features || {}) } };
-  const name = h('input', { class: 'input', value: v.name, maxLength: 20, placeholder: '예) Offcourt' });
-
-  const colorBox = h('div');
-  const custom = h('input', { type: 'color', class: 'color-pick', value: v.color || '#1d5294', 'aria-label': '직접 고르기', oninput: (e) => { v.color = e.target.value; drawColors(); } });
-  const drawColors = () =>
-    colorBox.replaceChildren(
+// 색 고르기 상자: 기본 6가지 + 다른 색 24가지 + 직접 고르기. 기본색(def)을 고르면 ''로 저장(= 기본값)
+function colorPicker(v, key, def, base) {
+  const box = h('div');
+  const cur = () => v[key] || def;
+  const pick = (c) => { v[key] = c === def ? '' : c; draw(); };
+  const isCustom = () => v[key] && !base.some(([c]) => c === v[key]) && !BRAND_PALETTE.includes(v[key]);
+  const custom = h('input', { type: 'color', class: 'color-pick', value: cur(), 'aria-label': '직접 고르기', oninput: (e) => { v[key] = e.target.value; draw(); } });
+  const draw = () =>
+    box.replaceChildren(
       h(
         'div',
         { class: 'swatches' },
-        BRAND_COLORS.map(([c, label]) => h('button', { type: 'button', class: 'swatch' + ((v.color || '#1d5294') === c ? ' on' : ''), style: { background: c }, 'aria-label': label, onclick: () => { v.color = c === '#1d5294' ? '' : c; drawColors(); } })),
-        h('label', { class: 'swatch custom' + (v.color && !BRAND_COLORS.some(([c]) => c === v.color) && !BRAND_PALETTE.includes(v.color) ? ' on' : ''), style: { background: v.color && !BRAND_COLORS.some(([c]) => c === v.color) && !BRAND_PALETTE.includes(v.color) ? v.color : '' }, 'aria-label': '직접 고르기' }, '+', custom)
+        base.map(([c, label]) => h('button', { type: 'button', class: 'swatch' + (cur() === c ? ' on' : ''), style: { background: c }, 'aria-label': label, onclick: () => pick(c) })),
+        h('label', { class: 'swatch custom' + (isCustom() ? ' on' : ''), style: { background: isCustom() ? v[key] : '' }, 'aria-label': '직접 고르기' }, '+', custom)
       ),
-      // 6가지 밖의 색 (v1.35.0~)
       h(
         'details',
-        { class: 'palette', open: !!v.color && !BRAND_COLORS.some(([c]) => c === v.color) },
+        { class: 'palette', open: !!v[key] && !base.some(([c]) => c === v[key]) },
         h('summary', {}, '다른 색 더 보기'),
-        h('div', { class: 'palette-grid' }, BRAND_PALETTE.map((c) => h('button', { type: 'button', class: 'swatch sm' + (v.color === c || (!v.color && c === '#1d5294') ? ' on' : ''), style: { background: c }, 'aria-label': c, onclick: () => { v.color = c === '#1d5294' ? '' : c; drawColors(); } }))),
+        h('div', { class: 'palette-grid' }, BRAND_PALETTE.map((c) => h('button', { type: 'button', class: 'swatch sm' + (cur() === c ? ' on' : ''), style: { background: c }, 'aria-label': c, onclick: () => pick(c) }))),
         h('p', { class: 'muted small' }, '+ 를 누르면 원하는 색을 직접 고를 수 있어요')
       )
     );
-  drawColors();
+  draw();
+  return box;
+}
+
+export function clubBlock() {
+  const st = settings();
+  const v = { name: st.clubName || '', color: st.clubColor || '', accent: st.clubAccent || '', logo: st.clubLogo || '', features: { ...(st.features || {}) } };
+  const name = h('input', { class: 'input', value: v.name, maxLength: 20, placeholder: '예) Offcourt' });
+
+  // 대표색 · 강조색 (강조색 v1.45.0~) — 같은 고르기 상자
+  const colorBox = colorPicker(v, 'color', '#1d5294', BRAND_COLORS);
+  const accentBox = colorPicker(v, 'accent', '#e94c2b', ACCENT_COLORS);
 
   const logoBox = h('div');
   const drawLogo = () =>
@@ -73,7 +83,7 @@ export function clubBlock() {
   const save = async () => {
     const n = name.value.trim();
     if (!n) return toast('클럽 이름을 입력해 주세요');
-    await put('settings', { ...settings(), clubName: n, clubColor: v.color, clubLogo: v.logo });
+    await put('settings', { ...settings(), clubName: n, clubColor: v.color, clubAccent: v.accent, clubLogo: v.logo });
     toast('저장했어요');
   };
 
@@ -84,7 +94,8 @@ export function clubBlock() {
       h('h2', {}, '클럽 정보'),
       field('클럽 이름', name, '공유 글 · 창 제목에 쓰여요'),
       // 로고 · 대표색은 프로 기능 (베타 기간엔 모두)
-      featureOn('brand') ? field('대표 색', colorBox, '버튼 · 홈 바탕 · 강조 색이 모두 이 색으로 바뀌어요') : h('p', { class: 'muted small' }, '대표색 · 로고는 프로 요금제 기능이에요'),
+      featureOn('brand') ? field('대표 색', colorBox, '버튼 · 홈 바탕 · 탭 색이 이 색으로 바뀌어요') : h('p', { class: 'muted small' }, '대표색 · 로고는 프로 요금제 기능이에요'),
+      featureOn('brand') && field('강조 색', accentBox, '인원 수 · 대기 번호 · 1등 · 게스트 표시처럼 눈에 띄어야 하는 곳에 쓰여요'),
       featureOn('brand') && field('로고', logoBox),
       !isHomeClub && h('p', { class: 'muted small' }, `클럽 주소: ${location.origin + location.pathname}?c=${CLUB_ID}`),
       h('button', { class: 'btn primary block', onclick: save }, '클럽 정보 저장')
