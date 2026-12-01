@@ -6,8 +6,9 @@ import { h, toast, field } from '../ui.js';
 import { settings } from '../store.js';
 import { put } from '../db.js';
 import { fileToImage } from '../pixelate.js';
-import { BRAND_COLORS } from '../brand.js';
-import { featureList, featureEnabled } from '../features.js';
+import { BRAND_COLORS, BRAND_PALETTE } from '../brand.js';
+import { featureOn, PLAN_TABLE, BETA_ALL_FREE, clubPlan } from '../features.js';
+import { PLANS } from '../service.js';
 import { CLUB_ID, isHomeClub } from '../club.js';
 import { publicBlock } from './join.js';
 
@@ -37,7 +38,15 @@ export function clubBlock() {
         'div',
         { class: 'swatches' },
         BRAND_COLORS.map(([c, label]) => h('button', { type: 'button', class: 'swatch' + ((v.color || '#1d5294') === c ? ' on' : ''), style: { background: c }, 'aria-label': label, onclick: () => { v.color = c === '#1d5294' ? '' : c; drawColors(); } })),
-        h('label', { class: 'swatch custom' + (v.color && !BRAND_COLORS.some(([c]) => c === v.color) ? ' on' : ''), style: { background: v.color && !BRAND_COLORS.some(([c]) => c === v.color) ? v.color : '' } }, '+', custom)
+        h('label', { class: 'swatch custom' + (v.color && !BRAND_COLORS.some(([c]) => c === v.color) && !BRAND_PALETTE.includes(v.color) ? ' on' : ''), style: { background: v.color && !BRAND_COLORS.some(([c]) => c === v.color) && !BRAND_PALETTE.includes(v.color) ? v.color : '' }, 'aria-label': '직접 고르기' }, '+', custom)
+      ),
+      // 6가지 밖의 색 (v1.35.0~)
+      h(
+        'details',
+        { class: 'palette', open: !!v.color && !BRAND_COLORS.some(([c]) => c === v.color) },
+        h('summary', {}, '다른 색 더 보기'),
+        h('div', { class: 'palette-grid' }, BRAND_PALETTE.map((c) => h('button', { type: 'button', class: 'swatch sm' + (v.color === c || (!v.color && c === '#1d5294') ? ' on' : ''), style: { background: c }, 'aria-label': c, onclick: () => { v.color = c === '#1d5294' ? '' : c; drawColors(); } }))),
+        h('p', { class: 'muted small' }, '+ 를 누르면 원하는 색을 직접 고를 수 있어요')
       )
     );
   drawColors();
@@ -61,19 +70,10 @@ export function clubBlock() {
   drawLogo();
   name.addEventListener('input', () => !v.logo && drawLogo());
 
-  const featBox = h(
-    'div',
-    { class: 'stack' },
-    featureList().map(([k, label, desc]) => {
-      const box = h('input', { type: 'checkbox', checked: featureEnabled(k), onchange: (e) => (v.features[k] = e.target.checked) });
-      return h('label', { class: 'check feat' }, box, h('span', {}, h('strong', {}, label), h('small', { class: 'muted' }, desc)));
-    })
-  );
-
   const save = async () => {
     const n = name.value.trim();
     if (!n) return toast('클럽 이름을 입력해 주세요');
-    await put('settings', { ...settings(), clubName: n, clubColor: v.color, clubLogo: v.logo, features: v.features });
+    await put('settings', { ...settings(), clubName: n, clubColor: v.color, clubLogo: v.logo });
     toast('저장했어요');
   };
 
@@ -83,16 +83,34 @@ export function clubBlock() {
       { class: 'block stack' },
       h('h2', {}, '클럽 정보'),
       field('클럽 이름', name, '공유 글 · 창 제목에 쓰여요'),
-      field('대표 색', colorBox, '버튼 · 홈 바탕 · 강조 색이 모두 이 색으로 바뀌어요'),
-      field('로고', logoBox),
+      // 로고 · 대표색은 프로 기능 (베타 기간엔 모두)
+      featureOn('brand') ? field('대표 색', colorBox, '버튼 · 홈 바탕 · 강조 색이 모두 이 색으로 바뀌어요') : h('p', { class: 'muted small' }, '대표색 · 로고는 프로 요금제 기능이에요'),
+      featureOn('brand') && field('로고', logoBox),
       !isHomeClub && h('p', { class: 'muted small' }, `클럽 주소: ${location.origin + location.pathname}?c=${CLUB_ID}`),
-      h('h2', { class: 'sub' }, '기능 켜기 · 끄기'),
-      h('p', { class: 'muted small' }, '끈 기능은 회원에게 메뉴 · 화면이 숨겨져요. 기록은 지워지지 않아서 다시 켜면 그대로 보여요.'),
-      featBox,
       h('button', { class: 'btn primary block', onclick: save }, '클럽 정보 저장')
     ),
     // 서비스 공개 정보 · 초대 링크 · 요금제 (v1.34.0~)
     ...publicBlock(),
+    planBlock(),
   ];
 }
 
+
+// 요금제별 기능 안내 (v1.35.0~)
+export function planBlock() {
+  const cur = clubPlan();
+  return h(
+    'section',
+    { class: 'block stack' },
+    h('h2', {}, '요금제와 기능'),
+    h('p', { class: 'muted small' }, BETA_ALL_FREE ? `지금은 베타 기간이라 모든 기능을 무료로 써요. 지금 요금제: ${PLANS[cur].label}` : `지금 요금제: ${PLANS[cur].label}`),
+    h(
+      'div',
+      { class: 'plan-grid' },
+      PLAN_TABLE.map(([k, items]) =>
+        h('div', { class: 'plan-col' + (k === cur ? ' on' : '') }, h('strong', {}, PLANS[k].label), h('span', { class: 'plan-price' }, PLANS[k].price ? `월 ${PLANS[k].price.toLocaleString()}원` : '0원'), h('ul', {}, items.map((x) => h('li', {}, x))))
+      )
+    ),
+    h('p', { class: 'muted small' }, '금액은 베타 뒤 확정돼요.')
+  );
+}

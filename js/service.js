@@ -12,9 +12,11 @@ import { FIREBASE_CONFIG } from './config.js';
 import { db as clubDb, firebase, uid as newId } from './db.js';
 import { CLUB_ID, HOME_CLUB_ID } from './club.js';
 
-// 서비스 이름 (가칭 — 정해지면 여기만 바꾸면 됨)
-export const SERVICE_NAME = 'Rallio';
-export const SPORT_NAMES = { tennis: '테니스', pickleball: '피클볼', badminton: '배드민턴' };
+// 서비스 이름 (2026-12-01 사용자 결정 — 바꿀 땐 여기만)
+export const SERVICE_NAME = '코트메이트';
+export const SERVICE_NAME_EN = 'Courtmate';
+// 종목: 지금은 테니스만 출시, 피클볼은 나중에 (배드민턴은 안 함)
+export const SPORT_NAMES = { tennis: '테니스', pickleball: '피클볼' };
 // 요금제 (베타 — 금액은 운영진 인터뷰 뒤 확정). limit = 회원 수 (null = 제한 없음)
 export const PLANS = {
   free: { label: '무료', price: 0, limit: 30 },

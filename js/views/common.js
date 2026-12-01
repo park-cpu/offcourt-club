@@ -185,7 +185,7 @@ export function matchCard(m, { onEdit, showDate = false } = {}) {
 
 // 클럽 로고 (v1.32.0~): 관리자가 올린 로고 → Offcourt 기본 워드마크 → 클럽 이름 글자
 export function clubMark(cls = '') {
-  const logo = settings().clubLogo;
+  const logo = featureOn('brand') && settings().clubLogo; // 로고는 프로 기능 (베타엔 모두)
   if (logo) return h('img', { class: 'wordmark-img ' + cls, src: logo, alt: clubName() });
   if (isHomeClub) return h('img', { class: 'wordmark-img ' + cls, src: 'assets/wordmark.png', alt: 'Offcourt' });
   return h('span', { class: 'wordmark-text ' + cls }, clubName());

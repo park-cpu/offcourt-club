@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────
 import { settings, clubName } from './store.js';
 import { isHomeClub } from './club.js';
+import { featureOn } from './features.js';
 
 export const BRAND_COLORS = [
   ['#1d5294', '블루'],
@@ -13,6 +14,13 @@ export const BRAND_COLORS = [
   ['#6a3fa0', '퍼플'],
   ['#c27c1e', '오렌지'],
   ['#2b2b2b', '블랙'],
+];
+// 대표색 팔레트 (v1.35.0~): 흰 글자가 잘 보이는 진한 색 위주 24가지
+export const BRAND_PALETTE = [
+  '#0f3b73', '#1d5294', '#2563eb', '#0e7490', '#0f766e', '#15803d',
+  '#1f7a4d', '#4d7c0f', '#3f6212', '#a16207', '#c27c1e', '#c2410c',
+  '#b8462e', '#b91c1c', '#9f1239', '#be185d', '#a21caf', '#6a3fa0',
+  '#4338ca', '#334155', '#57534e', '#78350f', '#2b2b2b', '#111827',
 ];
 
 const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c.toLowerCase() : null);
@@ -24,7 +32,7 @@ const mix = (c, to, t) => {
 
 let last = '';
 export function applyBrand() {
-  const c = hex(settings().clubColor);
+  const c = featureOn('brand') ? hex(settings().clubColor) : null; // 대표색은 프로 기능 (베타엔 모두)
   const title = isHomeClub ? 'Offcourt Club' : clubName();
   const key = c + '|' + title;
   if (key === last) return;

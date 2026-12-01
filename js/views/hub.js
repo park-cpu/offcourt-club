@@ -10,7 +10,7 @@ import { h, sheet, toast, field, confirmSheet, levelInput, levelLabel } from '..
 import { today, weekStart, addDays, fmtDate } from '../store.js';
 import { authUser, authReady, isDemoAuth, signOutAccount } from '../auth.js';
 import { account } from '../account.js';
-import { SERVICE_NAME, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, schedulesOf, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget } from '../service.js';
+import { SERVICE_NAME, SERVICE_NAME_EN, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, schedulesOf, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget } from '../service.js';
 import { CLUB_ID } from '../club.js';
 import { sport } from '../sport.js';
 import { accountLoginBlock, applySheet } from './join.js';
@@ -46,7 +46,7 @@ export function hubView(sub) {
 // ── 내 클럽 ─────────────────────────────────────────────
 function homeHub() {
   const u = authUser();
-  const head = [backLink('#/me', '내 정보'), pageHead(SERVICE_NAME, 'My Clubs')];
+  const head = [backLink('#/me', '내 정보'), pageHead(SERVICE_NAME, SERVICE_NAME_EN)];
   if (!authReady()) return h('div', { class: 'page' }, ...head, loading());
   if (!u)
     return h(
@@ -56,8 +56,8 @@ function homeHub() {
       h(
         'section',
         { class: 'block stack' },
-        h('h2', {}, '계정 하나로 여러 클럽을'),
-        h('ul', { class: 'hub-points' }, h('li', {}, '가입한 모든 클럽의 이번 주 일정을 한 번에'), h('li', {}, '클럽을 찾아 가입 신청 · 관리자 승인'), h('li', {}, '우리 클럽 만들기 (회원 30명까지 무료)')),
+        h('h2', {}, '테니스 클럽 운영, 계정 하나로'),
+        h('ul', { class: 'hub-points' }, h('li', {}, '가입한 모든 클럽의 이번 주 일정을 한 번에'), h('li', {}, '클럽을 찾아 가입 신청 · 관리자 승인'), h('li', {}, '코트 예약 오픈 알림 (고양 · 파주)'), h('li', {}, '우리 클럽 만들기 (베타 기간 모든 기능 무료)')),
         accountLoginBlock(() => (forget(), rerender()))
       )
     );
@@ -234,7 +234,6 @@ function newView() {
       'section',
       { class: 'block stack' },
       h('h2', {}, '클럽 정보'),
-      field('종목', h('div', { class: 'seg small' }, h('button', { type: 'button', class: 'on' }, '테니스'), h('button', { type: 'button', disabled: true }, '피클볼 (준비 중)'), h('button', { type: 'button', disabled: true }, '배드민턴 (준비 중)'))),
       field('클럽 이름', name),
       field('지역', region),
       field('소개', intro),
@@ -244,7 +243,7 @@ function newView() {
       'section',
       { class: 'block stack' },
       h('h2', {}, '나 (관리자)'),
-      h('p', { class: 'muted small' }, '만든 사람이 관리자가 돼요. 회원 30명까지 무료 (베타 기간에는 제한 없음).'),
+      h('p', { class: 'muted small' }, '만든 사람이 관리자가 돼요. 베타 기간에는 모든 기능이 무료예요.'),
       field('이름', myName),
       field('성별', gender.node),
       h('div', { class: 'grid2' }, field(levelLabel(), level), field('구력 (시작 연월)', since))

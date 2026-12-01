@@ -11,6 +11,8 @@ import { addGuest, canEditSchedule } from './schedule.js';
 import { trainingBlock } from './training.js';
 import { shareButton, drawText, resultsText } from '../share.js';
 import { featureOn } from '../features.js';
+// 고를 수 있는 경기 유형: 코인전은 요금제 기능 (v1.35.0~, 베타 기간엔 모두)
+const typeEntries = () => Object.entries(MATCH_TYPES).filter(([k]) => k !== 'coin' || featureOn('coin'));
 
 // 대진 옵션은 기기에 기억
 const prefs = {
@@ -275,7 +277,7 @@ function drawTab(s) {
           const few = [['남', cnt('M')], ['여', cnt('F')]].filter(([, c]) => c > 0 && c < 4);
           return few.length ? h('p', { class: 'warn small' }, `${few.map(([g, c]) => `${g} ${c}명`).join(' · ')}은 같은 성별 4명이 안 돼 복식 자동 대진에 못 들어가요. 혼복으로 바꾸거나 직접 대진으로 넣어 주세요`) : null;
         })(),
-      h('div', { class: 'seg small' }, Object.entries(MATCH_TYPES).map(([k, v]) => segBtn('type', k, v.label))),
+      h('div', { class: 'seg small' }, typeEntries().map(([k, v]) => segBtn('type', k, v.label))),
       h('p', { class: 'muted small' }, MATCH_TYPES[p.type].desc),
       h('button', { class: 'btn primary block', disabled: !canAuto, onclick: () => autoDraw(s, p) }, autoLabel),
       h('button', { class: 'btn ghost block', onclick: () => manualSheet(s, pool, freeCourts.length ? freeCourts : courts, p) }, '직접 대진 만들기')
@@ -340,6 +342,7 @@ const queueOf = (ms) => ms.filter((m) => m.status === 'queued').sort((a, b) => (
 // 코인전인데 게스트 · 코인 부족이면 공식전으로
 function fixType(type, teamIds, notes, where) {
   if (type !== 'coin') return type;
+  if (!featureOn('coin')) return 'official';
   const why = coinBlockReason(teamIds);
   if (!why) return type;
   notes?.push(`${where}: ${why} → 공식전`);
@@ -559,7 +562,7 @@ function manualSheet(s, pool, courts, p, edit) {
     const opts = [['', '선택'], ...all.map((id) => [id, label(id)])];
     const court = select({ class: 'input' }, courtList.map((c) => [c, `코트 ${c}`]), edit?.court && courtList.includes(edit.court) ? edit.court : courtList[0]);
     const format = select({ class: 'input' }, Object.entries(FORMAT_LABEL), edit?.format || p.format);
-    const type = select({ class: 'input' }, Object.entries(MATCH_TYPES).map(([k, v]) => [k, v.label]), edit?.type || p.type);
+    const type = select({ class: 'input' }, typeEntries().map(([k, v]) => [k, v.label]), edit?.type || p.type);
     const pre = edit ? (edit.teamA.length === 1 ? [edit.teamA[0], '', edit.teamB[0], ''] : [...edit.teamA, ...edit.teamB]) : ['', '', '', ''];
     const slots = pre.map((v) => select({ class: 'input' }, opts, v));
     const b2 = h('div', { class: 'grid2' }, h('div', { class: 'team-col' }, h('p', { class: 'eyebrow' }, 'Team A'), slots[0], slots[1]), h('div', { class: 'team-col' }, h('p', { class: 'eyebrow' }, 'Team B'), slots[2], slots[3]));
@@ -672,7 +675,7 @@ export function scoreSheet(m) {
         h(
           'div',
           { class: 'seg small' },
-          Object.entries(MATCH_TYPES).map(([k, v]) =>
+          typeEntries().map(([k, v]) =>
             h('button', { class: type === k ? 'on' : '', onclick: () => { if (k === 'coin' && [...m.teamA, ...m.teamB].some(isGuestId)) return toast('게스트가 있어 코인전 불가'); type = k; render(); } }, v.label)
           )
         ),

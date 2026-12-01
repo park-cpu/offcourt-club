@@ -6,6 +6,8 @@ import { settings } from '../store.js';
 import { put, uid } from '../db.js';
 import { pageHead, backLink } from './common.js';
 import { venueList, mapLink } from './schedule.js';
+import { venueBookingField } from './booking.js';
+import { bookingOfVenue } from '../booking.js';
 
 const saveList = (venues) => put('settings', { ...settings(), id: 'main', venues });
 
@@ -45,9 +47,13 @@ function editVenue(v) {
     const name = h('input', { class: 'input', value: v?.name || '', placeholder: '예) 법원읍 테니스장' });
     const address = h('input', { class: 'input', value: v?.address || '', placeholder: '예) 경기 파주시 법원읍 …' });
     const mapUrl = h('input', { class: 'input', type: 'url', value: v?.mapUrl || '', placeholder: '선택 · 비우면 주소로 지도 검색' });
+    const booking = venueBookingField(v); // 코트 예약 연결 (v1.35.0~)
     const save = async () => {
       const doc = { ...(v || {}), id: v?.id || uid('v_'), name: name.value.trim(), address: address.value.trim(), mapUrl: mapUrl.value.trim() };
       if (!doc.name) return toast('경기장 이름을 입력해 주세요');
+      const bk = booking.value();
+      if (bk) doc.booking = bk;
+      else delete doc.booking;
       const list = venueList();
       if (list.some((x) => x.name === doc.name && x.id !== doc.id)) return toast('같은 이름의 경기장이 있어요');
       // 새 경기장이거나 주소 · 이름이 바뀌면 날씨 위치를 다시 찾음
@@ -78,6 +84,7 @@ function editVenue(v) {
       field('이름', name),
       field('주소', address, '주소를 넣으면 지도가 자동으로 연결돼요'),
       field('네이버 지도 링크', mapUrl, '선택 사항 · 주소 검색이 정확하지 않을 때만'),
+      booking.node,
       v && h('p', { class: 'muted small' }, `날씨: ${wxText(v)}`),
       saveBtn,
       v && h('button', { class: 'btn ghost block danger-text', onclick: del }, '목록에서 삭제')
@@ -101,7 +108,7 @@ export function venuesAdmin() {
             h(
               'div',
               { class: 'link-row', onclick: () => editVenue(v) },
-              h('span', {}, h('strong', {}, v.name), h('small', { class: 'venue-addr muted' }, v.address || '주소 미등록'), h('small', { class: 'venue-addr muted' }, wxText(v))),
+              h('span', {}, h('strong', {}, v.name), h('small', { class: 'venue-addr muted' }, v.address || '주소 미등록'), h('small', { class: 'venue-addr muted' }, wxText(v)), bookingOfVenue(v) && h('small', { class: 'venue-addr muted' }, `🎾 예약: ${bookingOfVenue(v).site ? bookingOfVenue(v).site.short + ' · ' : ''}${bookingOfVenue(v).label}`)),
               h('span', { onclick: (e) => e.stopPropagation() }, mapLink({ venue: v.name, address: v.address, mapUrl: v.mapUrl }))
             )
           )

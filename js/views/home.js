@@ -8,6 +8,7 @@ import { hallBlock } from './hall.js';
 import { clubMark } from './common.js';
 import { featureOn } from '../features.js';
 import { joinBanner } from './join.js';
+import { bookingCard } from './booking.js';
 
 export function homeView() {
   const t = today();
@@ -52,7 +53,7 @@ export function homeView() {
     );
 
   const game = featureOn('rally') && h('a', { class: 'game-banner', href: '#/rally' }, h('span', { class: 'game-px' }, 'RALLY'), h('span', {}, h('strong', {}, '랠리 게임'), h('small', {}, '타이밍 · 힘 · 방향으로 혼자 랠리 연습')), h('span', { class: 'muted' }, '›'));
-  return h('div', { class: 'page home-page' }, hero, joinBanner(), sessions, podium, featureOn('hall') && hallBlock(t), game);
+  return h('div', { class: 'page home-page' }, hero, joinBanner(), sessions, bookingCard('home'), podium, featureOn('hall') && hallBlock(t), game);
 }
 
 // ── 주간 일정 카드 (좌우로 넘기기) ─────────────────────

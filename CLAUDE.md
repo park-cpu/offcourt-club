@@ -91,6 +91,13 @@
 - 예전 이름 export(`NTRP_OPTIONS`, training.js의 `FOCUS · DRILLS · LEVEL_HINT`, drill-anim.js의 `ANIM`)는 배포 직후 캐시 섞임 대비로 남김
 - TODO: 규칙 설명 화면(rank.js `rulesView`)은 아직 테니스 글. 새 종목 팩 = 피클볼(DUPR 등급, 11점 · 2점차, 키친 드릴) · 배드민턴(급수, 21점 랠리 포인트)
 
+## 코트 예약 · 요금제 (v1.35.0~)
+- 서비스 이름 '코트메이트'(Courtmate, `SERVICE_NAME` in service.js). 종목은 테니스만 출시, 피클볼은 나중에, 배드민턴은 안 함
+- 예약 연결 `js/booking.js` `BOOKING_SITES`(goyang: 매월 25일 22:00 다음 달 오픈 · 타지역 27일 07:00 / paju: 매일 07:00에 7일 뒤 날짜, 코트 번호 = 사이트 /daily/번호). 경기장 `settings.venues[].booking = {site, court} | {site:'link', url}` (경기장 관리에서 고름, `venueBookingField`). 일정은 경기장 이름으로 찾아 `bookingRow`(일정 상세) · `bookingCard`(일정 탭, 홈은 이틀 안 매월 오픈만) — views/booking.js. 협회가 규칙을 바꾸면 BOOKING_SITES만 고침
+- 오픈 알림 = 서버 없이 .ics(`addToCalendar`, 알림 10분 전 · 정각, 매월 오픈은 RRULE 반복) + 구글 캘린더 링크. 진짜 푸시는 나중에 (FCM + Cloud Functions 예약 실행 필요)
+- 요금제 `features.js`: `FEATURE_PLAN`(coin · avatar · hall · training · brand · bookingAlert = pro, analysis = plus), `BETA_ALL_FREE = true`(지금은 모두 무료 → 유료 전환 때 false), 클럽 요금제 = clubs/{id}.plan(운영자가 바꿈). 클럽 관리자 기능 스위치는 없앰(settings.features 안 읽음). 코인전 막힘 = 경기 유형 목록에서 빠지고 `fixType`이 공식전으로. 표 `PLAN_TABLE` → 클럽 설정 '요금제와 기능'
+- 대표색 = 6색 + 팔레트 24색(`BRAND_PALETTE`) + 직접 고르기. 로고 없는 클럽 이름(.wordmark-text)은 산세리프
+
 ## 나중에 할 것
 - 카카오 로그인 연동 (보류 중). 간단 버전 = 카카오 계정을 기존 회원에 연결(GitHub Pages 그대로), 보안 강화 버전 = Firebase Blaze + Cloud Functions 커스텀 토큰
 

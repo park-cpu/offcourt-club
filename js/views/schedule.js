@@ -6,6 +6,7 @@ import {
 import { put, remove, batch, uid } from '../db.js';
 import { settings, scheduleEnded } from '../store.js';
 import { weatherChip } from '../weather.js';
+import { bookingRow, bookingCard } from './booking.js';
 import { shareButton, scheduleText } from '../share.js';
 import { trainingBlock } from './training.js';
 import { featureOn } from '../features.js';
@@ -83,7 +84,8 @@ export function weekView(param) {
     pageHead('일정', 'Weekly', h('button', { class: 'btn primary small', onclick: () => editSchedule(null, t > start && t <= end ? t : start < t ? t : start) }, '+ 등록')),
     h('div', { class: 'sticky-bar' }, nav),
     h('div', { class: 'week' }, days),
-    h('p', { class: 'muted small center' }, '굵은 테두리 = 내가 참가한 일정')
+    h('p', { class: 'muted small center' }, '굵은 테두리 = 내가 참가한 일정'),
+    bookingCard() // 코트 예약 오픈 (v1.35.0~)
   );
 }
 
@@ -121,6 +123,8 @@ export function scheduleView(id) {
         h('dt', {}, '예약자'), h('dd', {}, s.booker || '-'),
         cap > 0 && [h('dt', {}, '정원'), h('dd', {}, `${cap}명`)],
         weatherChip(s) && [h('dt', {}, '날씨'), h('dd', {}, weatherChip(s, 'on-blue'))],
+        // 코트 예약 사이트 · 오픈 시각 · 알림 (v1.35.0~)
+        s.date >= t && bookingRow(s),
         s.note && [h('dt', {}, '메모'), h('dd', {}, s.note)]
       )
     ),

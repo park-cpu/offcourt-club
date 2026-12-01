@@ -1,42 +1,56 @@
 // ─────────────────────────────────────────────────────────────
-// 기능 켜기 · 끄기 (v1.19.0~, 클럽별 v1.32.0~)
-//   false = 회원에게 메뉴 · 버튼 · 화면을 숨김 (코드 · 저장된 데이터는 그대로)
-//   클럽 관리자가 '클럽 설정'에서 바꾸면 settings.features[키]에 저장 → 없으면 아래 기본값
+// 기능 · 요금제 (v1.19.0~, 요금제별 v1.35.0~)
+//   기능마다 필요한 요금제(FEATURE_PLAN)를 정해 두고, 클럽 요금제(clubs/{id}.plan)로 켜짐/꺼짐을 정함
+//   베타 기간(BETA_ALL_FREE = true)에는 모든 클럽이 모든 기능을 씀 → 유료 전환 때 false로만 바꾸면 됨
+//   클럽 관리자가 기능을 켜고 끄는 스위치는 없앰 (v1.35.0, 사용자 결정)
+//   종목에 없는 기능(랠리 게임 · 영상 분석은 테니스만)은 종목 팩 extras가 켜야 씀
 // ─────────────────────────────────────────────────────────────
 import { isAdmin, settings } from './store.js';
 import { sport } from './sport.js';
+import { clubProfile } from './account.js';
 
-// 기본값
-export const FEATURES = {
-  // 영상 분석: 정확도가 아직 부족해 숨김 (2026-11-25). 관리자는 '내 정보 → 영상 분석 (숨김 중)'으로 계속 볼 수 있음
-  analysis: false,
-  rally: true, // 랠리 게임
-  avatar: true, // 아바타 · 볼 · 상점 · 미션
-  hall: true, // 홈 명예의 전당
-  training: true, // 연습 일정 훈련 커리큘럼
+// 베타: 요금제와 상관없이 모두 무료
+export const BETA_ALL_FREE = true;
+
+const RANK = { free: 0, pro: 1, plus: 2 };
+// 기능 → 필요한 요금제 (여기 없는 기능은 무료)
+export const FEATURE_PLAN = {
+  coin: 'pro', // 코인전 · 대출
+  avatar: 'pro', // 아바타 · 볼 · 미션
+  hall: 'pro', // 명예의 전당
+  training: 'pro', // 훈련 커리큘럼
+  brand: 'pro', // 클럽 로고 · 대표색
+  bookingAlert: 'pro', // 코트 예약 오픈 알림
+  analysis: 'plus', // 영상 분석
 };
-
-// 관리자 '클럽 설정'에 보이는 목록 (순서 · 이름 · 설명)
-export const FEATURE_LIST = [
-  ['avatar', '아바타 · 볼', '경기 · 출석으로 볼을 모아 아바타 꾸미기, 주간 미션'],
-  ['hall', '명예의 전당', '홈에 주간 · 월간 연승왕 · 다승왕 …'],
-  ['training', '훈련 커리큘럼', '연습 일정에 레벨별 훈련 순서'],
-  ['rally', '랠리 게임', '혼자 하는 타이밍 랠리 게임 · 클럽 랭킹'],
-  ['analysis', '영상 분석 (시험 중)', '꺼져 있으면 관리자만 볼 수 있어요'],
+// 요금제 안내 표 (관리자 클럽 설정 · 클럽 만들기)
+export const PLAN_TABLE = [
+  ['free', ['일정 · 참가 신청 · 출석', '대진 짜기 · 점수 기록', '레이팅 · 시즌 순위 · 단식 순위', '코트 예약 바로가기', '랠리 게임', '회원 30명까지']],
+  ['pro', ['회원 수 제한 없음', '코인전 · 코인 대출', '아바타 · 볼 · 주간 미션', '명예의 전당', '연습 훈련 커리큘럼', '클럽 로고 · 대표색', '코트 예약 오픈 알림']],
+  ['plus', ['프로 기능 전부', '영상 분석 (시험 중)']],
 ];
 
+// 기능별 기본 상태: 영상 분석은 정확도가 아직 부족해 숨김 (2026-11-25, 관리자만)
+const HIDDEN = { analysis: true };
 // 종목 팩이 켜 줘야 쓸 수 있는 기능
 const SPORT_ONLY = { rally: 1, analysis: 1 };
-/** 이 종목에 있는 기능만 (관리자 '클럽 설정' 목록) */
-export const featureList = () => (settings(), FEATURE_LIST.filter(([k]) => sportHas(k)));
+const sportHas = (key) => !(key in SPORT_ONLY) || !!sport().extras?.[key];
+
+export const clubPlan = () => clubProfile()?.plan || 'free';
+/** 이 클럽 요금제로 쓸 수 있는지 (베타 기간에는 항상) */
+export const planAllows = (key) => BETA_ALL_FREE || RANK[clubPlan()] >= RANK[FEATURE_PLAN[key] || 'free'];
+export const planNeeded = (key) => FEATURE_PLAN[key] || 'free';
 
 /** 이 클럽에서 켜져 있는지 */
 export const featureEnabled = (key) => {
-  const v = settings().features?.[key]; // settings()가 클럽 종목 팩도 맞춰 둠
-  if (!sportHas(key)) return false; // 종목에 없는 기능(랠리 게임 · 영상 분석은 테니스만)은 항상 꺼짐 (v1.33.0~)
-  return typeof v === 'boolean' ? v : FEATURES[key] !== false;
+  settings(); // 클럽 종목 팩을 맞춰 둠
+  return sportHas(key) && planAllows(key) && !HIDDEN[key];
 };
-const sportHas = (key) => !(key in SPORT_ONLY) || !!sport().extras?.[key];
 
-/** 이 사람에게 보여 줄지: 켜져 있으면 모두, 꺼져 있으면 관리자만(adminToo = true일 때) */
-export const featureOn = (key, adminToo = false) => featureEnabled(key) || (adminToo && isAdmin() && sportHas(key));
+/** 이 사람에게 보여 줄지: 켜져 있으면 모두, 숨김 기능은 관리자만(adminToo = true일 때) */
+export const featureOn = (key, adminToo = false) => featureEnabled(key) || (adminToo && isAdmin() && sportHas(key) && planAllows(key));
+
+// 예전 이름 (배포 직후 캐시 섞임 대비)
+export const FEATURES = { analysis: false, rally: true, avatar: true, hall: true, training: true };
+export const FEATURE_LIST = [];
+export const featureList = () => [];
