@@ -116,7 +116,8 @@
 
 ## 화면 정리 (v1.43.0~, 사용자 지정)
 - 일정 탭 위 `weekTabs`(schedule.js) '주간 일정 | 내 일정 모아보기' → `#/week/mine` = `mySchedPage`(hub.js): 이번 주 월요일 ~ 35일, 내 참가 신청만. 지금 클럽은 state, 다른 클럽은 `clubs/{id}/schedules`(날짜 범위) + `attendance`(date ≥) 읽어 members.playerId로 거름(1분 캐시). 내 클럽(#/hub)엔 일정 없음
-- 내 정보 메뉴 순서: 나의 경기정보(#/p/나) · 내 아바타 꾸미기 · 내 클럽 · 내 정보 수정(#/me/edit 화면, `meEditView`) · 알림 · 앱 설치 · 관리자 · 로그아웃. 점수 규칙은 순위 화면 맨 아래 링크로만
+- 내 정보 카드(v1.44.0~): 아바타 + 아래 '아바타 꾸미기' 버튼 / `dl.me-kv` 내 클럽 · 이름 · NTRP · 시작일(`sinceText`) · 코인 · 볼 — 큰 이름 · 프로필 사진 없음(사용자 지정). 프로필 사진 고르기엔 계정 사진 버튼 없음
+- 내 정보 메뉴 순서: 나의 경기정보(#/p/나) · 내 클럽(오른쪽 = 지금 클럽 이름) · 내 정보 수정(#/me/edit 화면, `meEditView`) · 알림 · 앱 설치 · 관리자 · 로그아웃. 점수 규칙은 순위 화면 맨 아래 링크로만
 - 아바타 '구경' 탭(`#/avatar/gallery`, `galleryGrid`), 회원 페이지엔 아바타 없음(`avatarBlock`은 안 씀)
 - 순위: `.seg.sub-seg` 밑줄 탭, `.season-band.two`(시즌 이름 / 유형 · 복식, 기간 nowrap), 점수 설명 `.rank-notes` 맨 아래
 

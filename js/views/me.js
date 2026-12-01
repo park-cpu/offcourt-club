@@ -13,6 +13,12 @@ import { accountSheet, joinBanner } from './join.js';
 import { SERVICE_NAME } from '../service.js';
 import { pushRow } from './push.js';
 
+// 테니스 시작 연월 → '2016년 4월' (v1.44.0~ 구력 대신)
+const sinceText = (ym) => {
+  const [y, m] = String(ym || '').split('-').map(Number);
+  return y && m ? `${y}년 ${m}월` : '-';
+};
+
 export function meView() {
   const u = me();
   const foot = h(
@@ -46,7 +52,7 @@ export function meView() {
             h('p', { class: 'muted small' }, '회원 등록은 관리자가 해요. PIN을 모르면 관리자에게 물어보세요.')
           ),
       joinBanner(),
-      h('nav', { class: 'menu' }, linkRow('내 클럽', '#/hub', authUser() ? `${authUser().name || '계정'} ›` : '›')),
+      h('nav', { class: 'menu' }, linkRow('내 클럽', '#/hub', authUser() ? `${clubName()} ›` : '›')),
       h('nav', { class: 'menu' }, installRow()),
       foot
     );
@@ -56,26 +62,34 @@ export function meView() {
     'div',
     { class: 'page' },
     pageHead('내 정보', isAdmin() ? 'Admin · Member' : 'Member'),
-    // 첫 화면에 아바타 + 이름 · NTRP · 구력 · 코인 (v1.29.5~)
+    // 아바타(+ 꾸미기 버튼) · 내 클럽 · 이름 · NTRP · 시작일 · 코인 · 볼 (v1.44.0~ 사용자 지정 — 이름 강조 · 프로필 사진 없음)
     h(
       'section',
       { class: 'block me-card' + (featureOn('avatar') ? '' : ' no-avatar') },
-      featureOn('avatar') && h('a', { class: 'me-avatar', href: '#/avatar', 'aria-label': '내 아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())),
+      featureOn('avatar') &&
+        h('div', { class: 'me-avatar-col' }, h('a', { class: 'me-avatar', href: '#/avatar', 'aria-label': '아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())), h('a', { class: 'btn small ghost block', href: '#/avatar' }, '아바타 꾸미기')),
       h(
-        'div',
-        { class: 'me-info' },
-        h('a', { class: 'me-name-row', href: '#/me/edit', 'aria-label': '내 정보 수정' }, faceImg(u, 44), h('strong', { class: 'me-name' }, u.name)),
-        h('dl', { class: 'kv' }, h('dt', {}, levelLabel()), h('dd', {}, ntrpText(u.ntrp)), h('dt', {}, '구력'), h('dd', {}, careerText(u.since)), h('dt', {}, '코인'), h('dd', {}, coins.bal.get(u.id) ?? 0))
+        'dl',
+        { class: 'kv me-kv' },
+        ...[
+          ['내 클럽', clubName()],
+          ['이름', u.name],
+          [levelLabel(), ntrpText(u.ntrp)],
+          ['시작일', sinceText(u.since)],
+          ['코인', coins.bal.get(u.id) ?? 0],
+          featureOn('avatar') && ['볼', `🎾 ${derived().balls.bal.get(u.id) ?? 0}`],
+        ]
+          .filter(Boolean)
+          .flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])
       )
     ),
     h(
       'nav',
       { class: 'menu' },
       linkRow('나의 경기정보', `#/p/${u.id}`), // v1.43.0~ 맨 위 (예전 '내 전적 · 코인 내역')
-      featureOn('avatar') && linkRow('내 아바타 꾸미기', '#/avatar', `🎾 ${derived().balls.bal.get(u.id) ?? 0} ›`), // 회원 아바타 구경은 그 안 '구경' 탭
       // 계정 · 여러 클럽 (v1.34.0~)
       authUser() && myMember()?.status === 'approved'
-        ? linkRow('내 클럽', '#/hub', `${authUser().name || '계정'} ›`)
+        ? linkRow('내 클럽', '#/hub', `${clubName()} ›`)
         : h('button', { class: 'link-row', onclick: accountSheet }, h('span', {}, `${SERVICE_NAME} 계정 연결`), h('span', { class: 'muted' }, myMember()?.status === 'pending' ? '승인 대기 ›' : 'PIN 없이 로그인 ›')),
       linkRow(isOpenClub() ? '내 정보 · PIN 변경' : '내 정보 수정', '#/me/edit'),
       pushRow(),

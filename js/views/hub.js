@@ -50,7 +50,8 @@ export function hubView(sub, sub2, { main = false } = {}) {
 function homeHub(main = false) {
   const u = authUser();
   // main = 그냥 사이트로 온 로그인한 사람의 첫 화면 (v1.41.1~) — 클럽 화면으로 돌아갈 '내 정보' 링크 없음
-  const head = [!main && backLink('#/me', '내 정보'), pageHead(SERVICE_NAME, SERVICE_NAME_EN)].filter(Boolean);
+  // 제목은 '내 클럽' (v1.44.0~), 로그인 전 소개만 서비스 이름
+  const head = [!main && backLink('#/me', '내 정보'), pageHead(u ? '내 클럽' : SERVICE_NAME, SERVICE_NAME_EN)].filter(Boolean);
   if (!authReady()) return h('div', { class: 'page' }, ...head, loading());
   if (!u)
     return h(

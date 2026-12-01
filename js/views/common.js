@@ -249,12 +249,9 @@ export function photoPicker(p) {
   let val = p?.photo || '';
   const face = h('span', { class: 'photo-face' });
   const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
-  const acc = authUser();
-  const accPhoto = acc?.photo ? acc.photo.replace(/^http:/, 'https:') : '';
   const draw = () => {
     face.replaceChildren(faceImg({ name: p?.name, photo: val }, 72));
     clear.hidden = !val;
-    useAcc.hidden = !accPhoto || val === accPhoto;
   };
   file.addEventListener('change', async () => {
     const f = file.files?.[0];
@@ -268,8 +265,7 @@ export function photoPicker(p) {
     file.value = '';
   });
   const pick = h('button', { type: 'button', class: 'btn small ghost', onclick: () => file.click() }, '사진 고르기');
-  const useAcc = h('button', { type: 'button', class: 'btn small ghost', onclick: () => ((val = accPhoto), draw()) }, `${acc?.provider === 'kakao' ? '카카오' : '구글'} 사진 쓰기`);
   const clear = h('button', { type: 'button', class: 'btn small ghost', onclick: () => ((val = ''), draw()) }, '지우기');
   draw();
-  return { node: h('div', { class: 'photo-pick' }, face, h('div', { class: 'row gap wrap' }, pick, useAcc, clear), file), value: () => val };
+  return { node: h('div', { class: 'photo-pick' }, face, h('div', { class: 'row gap wrap' }, pick, clear), file), value: () => val };
 }
