@@ -50,7 +50,7 @@
 - 지도 = `mapUrl`(선택) → 없으면 `https://map.naver.com/p/search/주소(없으면 경기장명)`
 
 ## 일정 종류 (v1.29.0~)
-- 일정 `kind`: 'match'(매치) | 'practice'(연습), 없으면 매치 (`kindOf` · `SESSION_KINDS` in store.js, 표시 `kindBadge` in schedule.js). 새 일정 기본값 = 마지막 등록 일정의 종류. 경기 · 대진 동작은 종류와 관계없이 같음
+- 일정 `kind`: 'match'(매치) | 'practice'(연습), 없으면 매치 (`kindOf` · `SESSION_KINDS` in store.js, 표시 `kindBadge` in schedule.js). 새 일정 기본값 = 마지막 등록 일정의 종류. 연습 일정의 경기 화면(v1.31.2~)은 탭이 커리큘럼(`plan`, 기본) · 출석뿐 — 대진 없음, 경기 기록 없음(예전 기록이 있으면 결과 탭만). 출석은 참여 횟수 · 코인 · 볼 때문에 남김
 - 훈련 커리큘럼(v1.31.0~): 연습 일정 상세의 `trainingBlock`(js/views/training.js). 드릴 목록 · `buildPlan`은 `js/training.js` (`DRILLS` id는 바꾸지 말 것 — 일정 문서 `training {level 1~3, focus, minutes, items:[{id,min}], by, at}`에 id만 저장). 만들기 · 다시 짜기 · 드릴 바꾸기(↻) · 지우기는 일정 등록자 + 관리자(`canEditSchedule`). 레벨 기본값 = 참가자 평균 NTRP
 - 일정 등록 폼(v1.31.1~): 날짜는 `datePicker`(schedule.js, 앱 달력 — 누르면 바로 선택 · 닫힘, `type=date` 안 씀), 시작 시간을 바꾸면 종료 = 시작 + 2시간(`autoEnd`)
 - 참여 횟수 = 도착 체크(arrived)한 일정 수, 게스트 제외 (`sessionCounts(range)`). 회원 페이지 `activityBlock`, 순위 '참여' 탭 `#/rank/activity[/시즌 id]` (`activityView` in rank.js)

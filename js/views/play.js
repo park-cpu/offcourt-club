@@ -1,12 +1,13 @@
 import { h, sheet, toast, field, select, go, confirmSheet, empty } from '../ui.js';
 import {
-  state, me, isAdmin, today, fmtDate, attendanceOf, matchesOf, scheduleById, courtsOf, person, derived, activePlayers, isGuestId, ratingOf, ratingMap, rosterOf, scheduleEnded, scheduleTime, addDays,
+  state, me, isAdmin, today, fmtDate, attendanceOf, matchesOf, scheduleById, courtsOf, person, derived, activePlayers, isGuestId, ratingOf, ratingMap, rosterOf, scheduleEnded, scheduleTime, addDays, kindOf,
 } from '../store.js';
 import { put, remove, batch, uid, db } from '../db.js';
 import { generate, capacity, groupOk, splitsOf } from '../matchmaker.js';
 import { MATCH_TYPES, coinStake, RULES } from '../rules.js';
 import { requireLogin, pageHead, backLink, nameTag, matchCard, canRecord, recordDeniedMsg, teamNames, FORMAT_LABEL } from './common.js';
-import { addGuest } from './schedule.js';
+import { addGuest, canEditSchedule } from './schedule.js';
+import { trainingBlock } from './training.js';
 import { shareButton, drawText, resultsText } from '../share.js';
 import { featureOn } from '../features.js';
 
@@ -31,7 +32,12 @@ export function playView(sid, tab) {
     // 지난 일정 결과는 최근 7일만 (v1.13.4~)
     const from = addDays(t, -7);
     const recent = state.schedules.filter((s) => s.date >= from && s.date <= t && scheduleEnded(s)).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
-    const item = (s) => h('a', { class: 'link-row', href: scheduleEnded(s) ? `#/play/${s.id}/done` : `#/play/${s.id}` }, h('span', {}, h('strong', {}, fmtDate(s.date)), h('br'), h('span', { class: 'muted small' }, `${s.start}–${s.end} · ${s.venue}`)), h('span', { class: 'muted' }, scheduleEnded(s) ? `${matchesOf(s.id).filter((m) => m.status === 'done').length}경기 ›` : `${attendanceOf(s.id).length}명 ›`));
+    const item = (s) => {
+      const practice = kindOf(s) === 'practice';
+      const ended = scheduleEnded(s);
+      const right = practice ? `연습 · ${attendanceOf(s.id).filter((a) => !ended || a.arrived).length}명 ›` : ended ? `${matchesOf(s.id).filter((m) => m.status === 'done').length}경기 ›` : `${attendanceOf(s.id).length}명 ›`;
+      return h('a', { class: 'link-row', href: ended && !practice ? `#/play/${s.id}/done` : `#/play/${s.id}` }, h('span', {}, h('strong', {}, fmtDate(s.date)), h('br'), h('span', { class: 'muted small' }, `${s.start}–${s.end} · ${s.venue}`)), h('span', { class: 'muted' }, right));
+    };
     return h(
       'div',
       { class: 'page' },
@@ -48,13 +54,21 @@ export function playView(sid, tab) {
   if (!s) return h('div', { class: 'page' }, empty('없는 일정이에요'));
   cleanQueue(s);
   // 경기 시간이 끝난 일정은 결과 탭부터 (v1.13.0~)
-  if (!tab) tab = scheduleEnded(s) ? 'done' : 'draw';
-  const tabs = [
-    ['att', '출석'],
-    ['draw', '대진'],
-    ['done', '결과'],
-  ];
-  const body = tab === 'att' ? attendanceTab(s) : tab === 'done' ? resultsTab(s) : drawTab(s);
+  const doneN = matchesOf(s.id).filter((m) => m.status === 'done').length;
+  let tabs;
+  // 연습 일정 (v1.31.2~): 대진 대신 출석 + 커리큘럼. 예전에 기록한 경기가 있으면 결과 탭만 남김
+  if (kindOf(s) === 'practice') {
+    tabs = [['plan', '커리큘럼'], ['att', '출석'], doneN > 0 && ['done', '결과']].filter(Boolean);
+    if (!tabs.some(([k]) => k === tab)) tab = 'plan';
+  } else {
+    if (!tab) tab = scheduleEnded(s) ? 'done' : 'draw';
+    tabs = [
+      ['att', '출석'],
+      ['draw', '대진'],
+      ['done', '결과'],
+    ];
+  }
+  const body = tab === 'att' ? attendanceTab(s) : tab === 'done' ? resultsTab(s) : tab === 'plan' ? trainingBlock(s, canEditSchedule(s)) : drawTab(s);
   // 뒤로 가기 (v1.29.7~): 들어온 곳(app.js가 적어 둠) → 없으면 끝난 일정은 경기 목록으로
   let back = null;
   try {
@@ -67,13 +81,14 @@ export function playView(sid, tab) {
     { class: 'page' },
     back && backLink(...back),
     pageHead(s.venue, `${fmtDate(s.date)} · ${s.start}–${s.end}`, !scheduleEnded(s) && h('a', { class: 'btn small ghost', href: `#/s/${s.id}` }, '일정')), // 끝난 일정은 버튼 없음 (v1.29.6~)
-    h('div', { class: 'sticky-bar' }, h('nav', { class: 'seg' }, tabs.map(([k, l]) => h('a', { class: k === tab ? 'on' : '', href: `#/play/${s.id}/${k}` }, l, k === 'done' ? h('small', {}, ` ${matchesOf(s.id).filter((m) => m.status === 'done').length}`) : null)))),
+    h('div', { class: 'sticky-bar' }, h('nav', { class: 'seg' }, tabs.map(([k, l]) => h('a', { class: k === tab ? 'on' : '', href: `#/play/${s.id}/${k}` }, l, k === 'done' ? h('small', {}, ` ${doneN}`) : null)))),
     body
   );
 }
 
 // ── 출석 탭 ───────────────────────────────────────────
 function attendanceTab(s) {
+  const practice = kindOf(s) === 'practice'; // 연습은 대진이 없어 '귀가' 필요 없음
   const att = rosterOf(s);
   const arrived = att.filter((a) => a.arrived);
   const notIn = activePlayers().filter((p) => !att.some((a) => a.playerId === p.id));
@@ -85,7 +100,7 @@ function attendanceTab(s) {
       { class: 'att-row' + (a.arrived ? ' on' : '') + (a.left ? ' left' : '') },
       h('button', { class: 'att-toggle', onclick: () => setArrived(a, !a.arrived), 'aria-pressed': a.arrived }, h('span', { class: 'box' }, a.arrived ? '✓' : ''), nameTag(a.playerId)),
       a.arrived
-        ? h('button', { class: 'chip' + (a.left ? ' on' : ''), onclick: () => setLeft(a, !a.left) }, a.left ? '귀가함' : '귀가')
+        ? practice ? h('span', { class: 'muted small' }, '도착') : h('button', { class: 'chip' + (a.left ? ' on' : ''), onclick: () => setLeft(a, !a.left) }, a.left ? '귀가함' : '귀가')
         : h('span', { class: 'muted small' }, a.waiting ? `대기 ${a.waitNo}` : '미도착')
     );
 
@@ -97,7 +112,7 @@ function attendanceTab(s) {
       { class: 'block' },
       h('div', { class: 'row between' }, h('h2', {}, `도착 ${arrived.length} / ${att.length}명`), h('span', { class: 'muted small' }, `도착 체크 시 코인 +${coin}`)),
       att.length ? h('ul', { class: 'att-list' }, att.map(row)) : h('p', { class: 'muted' }, '참가 신청한 사람이 없어요. 아래에서 바로 추가하세요.'),
-      h('p', { class: 'muted small' }, '귀가: 출석은 유지하고 다음 대진에서만 빠져요.')
+      !practice && h('p', { class: 'muted small' }, '귀가: 출석은 유지하고 다음 대진에서만 빠져요.')
     ),
     h(
       'section',

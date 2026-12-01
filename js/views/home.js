@@ -1,5 +1,5 @@
 import { h, fmtShortRange, onMount } from '../ui.js';
-import { state, me, today, scheduleEnded, attendanceOf, rosterOf, capacityOf, countText, derived, currentSeason, courtsOf, dowOf, parseYmd, weekStart, addDays, playersMap } from '../store.js';
+import { state, me, today, kindOf, scheduleEnded, attendanceOf, rosterOf, capacityOf, countText, derived, currentSeason, courtsOf, dowOf, parseYmd, weekStart, addDays, playersMap } from '../store.js';
 import { computeStats } from '../rules.js';
 import { toggleRsvp, kindBadge } from './schedule.js';
 import { weatherChip } from '../weather.js';
@@ -157,8 +157,8 @@ function slide(s, t, u) {
   const tag = isToday ? 'Today' : past ? (s.date === t ? '오늘 · 종료' : '지난 일정') : `D-${days}`;
   let action;
   if (!u && (isToday || past)) action = h('a', { class: 'btn ghost grow', href: `#/s/${s.id}` }, '일정 보기');
-  else if (isToday) action = h('a', { class: 'btn primary grow', href: `#/play/${s.id}` }, '경기 시작하기');
-  else if (past) action = h('a', { class: 'btn ghost grow', href: `#/play/${s.id}/done` }, '결과 보기');
+  else if (isToday) action = h('a', { class: 'btn primary grow', href: `#/play/${s.id}` }, kindOf(s) === 'practice' ? '연습 시작하기' : '경기 시작하기');
+  else if (past) action = kindOf(s) === 'practice' ? h('a', { class: 'btn ghost grow', href: `#/play/${s.id}` }, '연습 보기') : h('a', { class: 'btn ghost grow', href: `#/play/${s.id}/done` }, '결과 보기');
   else action = h('button', { class: 'btn grow ' + (mine ? 'ghost' : 'primary'), onclick: () => toggleRsvp(s) }, mine ? (myRow.waiting ? '대기 취소' : '참가 취소') : full ? '대기 신청' : '참가하기');
   return h(
     'div',
