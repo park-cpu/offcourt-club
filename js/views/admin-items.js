@@ -1,9 +1,11 @@
 // ─────────────────────────────────────────────────────────────
-// 관리자: 아바타 아이템 등록 · 수정 (사진 · 글자 → 픽셀 이미지 자동 변환)
+// 서비스 운영자: 아바타 아이템 등록 · 수정 (사진 · 글자 → 픽셀 이미지 자동 변환)
+//   v1.40.0~ 클럽 관리자 메뉴에서 서비스 운영자 화면(#/hub/ops/items)으로 옮김 → catalog.js(서비스 전체)에 저장
 // ─────────────────────────────────────────────────────────────
 import { h, sheet, toast, field, select, confirmSheet, empty } from '../ui.js';
 import { state, itemsMap, customItems } from '../store.js';
-import { put, remove, uid, batch } from '../db.js';
+import { uid, remove } from '../db.js';
+import { putCatalog, removeCatalog, catalogItems } from '../catalog.js';
 import { BUILTIN_ITEMS } from '../avatar-items.js';
 import { stageCanvas, itemThumb, scaleTo, SLOTS, SLOT_LABEL, BG_LABEL, DEFAULT_LOOK, STAGE_W } from '../pixel.js';
 import { pixelate, fileToImage, textToCanvas } from '../pixelate.js';
@@ -55,9 +57,10 @@ export function itemsAdmin() {
   return h(
     'div',
     { class: 'page' },
-    backLink('#/admin', '관리자'),
+    backLink('#/hub/ops', '서비스 운영'),
     pageHead('아바타 아이템', 'Items', h('button', { class: 'btn primary small', onclick: () => itemSheet() }, '+ 추가')),
-    h('p', { class: 'muted small' }, '종류를 골라서 보고, 아이템을 누르면 이름 · 가격 · 판매 여부를 고칠 수 있어요.'),
+    h('p', { class: 'muted small' }, '모든 클럽이 같은 상점을 써요. 종류를 골라서 보고, 아이템을 누르면 이름 · 가격 · 판매 여부를 고칠 수 있어요. 구매 수는 지금 들어와 있는 클럽 기준이에요.'),
+    legacyBox(),
     h('div', { class: 'sticky-bar' }, h('div', { class: 'chips-scroll' }, FILTERS.map(([k, l]) => h('button', { class: 'chip' + (view.filter === k ? ' on' : ''), onclick: () => { view.filter = k; rerender(); } }, `${l} ${count(k)}`)))),
     view.filter !== 'all' && onSale.length + mine.length > 0 &&
       h('button', { class: 'btn ghost block', onclick: () => bulkPriceSheet(catLabel, [...mine.filter((it) => it.active !== false), ...onSale]) }, `${catLabel} 가격 한꺼번에 바꾸기`),
@@ -94,14 +97,12 @@ function bulkPriceSheet(label, list) {
           onclick: async () => {
             if (!d()) return toast('바꿀 볼 수를 입력해 주세요');
             const now = Date.now();
-            await batch(
-              list.map((it) => ({
-                type: 'put',
-                col: 'items',
-                doc: BUILTIN_ITEMS.some((b) => b.id === it.id)
+            await putCatalog(
+              ...list.map((it) =>
+                BUILTIN_ITEMS.some((b) => b.id === it.id)
                   ? { id: it.id, name: it.name, price: Math.max(0, it.price + d()), active: it.active !== false, updatedAt: now }
-                  : { ...state.items.find((x) => x.id === it.id), price: Math.max(0, it.price + d()), updatedAt: now },
-              }))
+                  : { ...customItems().find((x) => x.id === it.id), price: Math.max(0, it.price + d()), updatedAt: now }
+              )
             );
             close();
             toast(`${list.length}개 가격을 바꿨어요`);
@@ -134,7 +135,7 @@ function builtinSheet(it) {
           class: 'btn primary block',
           onclick: async () => {
             if (!name.value.trim()) return toast('이름을 입력해 주세요');
-            await put('items', { id: it.id, name: name.value.trim(), price: Math.max(0, Number(price.value) || 0), active: active.checked, updatedAt: Date.now() });
+            await putCatalog({ id: it.id, name: name.value.trim(), price: Math.max(0, Number(price.value) || 0), active: active.checked, updatedAt: Date.now() });
             close();
             toast('저장했어요');
           },
@@ -147,7 +148,7 @@ function builtinSheet(it) {
           {
             class: 'btn ghost block',
             onclick: async () => {
-              await remove('items', it.id);
+              await removeCatalog(it.id);
               close();
               toast('원래대로 되돌렸어요');
             },
@@ -319,14 +320,16 @@ function itemSheet(orig = null) {
       if (editing) it.updatedAt = Date.now();
       if (cat === 'wear') Object.assign(it, { x: Number(px.value), y: Number(py.value) });
       if (slot === 'deco' && (newPic || !editing)) Object.assign(it, decoPos(st.canvas));
-      await put('items', it);
+      await putCatalog(it);
       close();
       toast(editing ? '저장했어요' : '아이템을 등록했어요');
     };
 
     const del = async () => {
       if (!(await confirmSheet('아이템 삭제', `${orig.name}을(를) 지울까요?\n이미 산 사람의 아바타에서도 사라져요. 볼은 돌려주지 않아요.`, '삭제', true))) return;
-      await remove('items', orig.id);
+      await removeCatalog(orig.id).catch(() => {});
+      // 예전 클럽에만 있던 아이템이면 그쪽도 지움
+      if (state.items.some((x) => x.id === orig.id)) await remove('items', orig.id).catch(() => {});
       close();
       toast('삭제했어요');
     };
@@ -350,4 +353,34 @@ function itemSheet(orig = null) {
       editing && h('button', { class: 'btn ghost block danger-text', onclick: del }, '삭제')
     );
   });
+}
+
+// 예전 클럽(지금 들어와 있는 클럽)에만 있는 아이템 → 서비스 상점으로 옮기기 (한 번만 하면 됨)
+function legacyBox() {
+  const ids = new Set(catalogItems().map((x) => x.id));
+  const left = state.items.filter((x) => !ids.has(x.id));
+  if (!left.length) return null;
+  return h(
+    'section',
+    { class: 'block stack' },
+    h('p', {}, `이 클럽에만 있는 아이템 · 가격 수정 기록 ${left.length}개가 있어요.`),
+    h('p', { class: 'muted small' }, '모든 클럽 상점으로 옮기면 다른 클럽에서도 팔 수 있어요. 이미 산 사람은 그대로예요.'),
+    h(
+      'button',
+      {
+        class: 'btn primary block',
+        onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try {
+            await putCatalog(...left.map((x) => ({ ...x })));
+            toast(`${left.length}개를 옮겼어요`);
+          } catch (err) {
+            toast(String(err?.message || err));
+            e.currentTarget.disabled = false;
+          }
+        },
+      },
+      '모든 클럽 상점으로 옮기기'
+    )
+  );
 }

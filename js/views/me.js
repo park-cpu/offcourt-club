@@ -8,7 +8,7 @@ import { APP_VERSION } from '../version.js';
 import { installRow } from '../install.js';
 import { featureOn } from '../features.js';
 import { authUser, signOutAccount } from '../auth.js';
-import { myMember } from '../account.js';
+import { myMember, isOpenClub } from '../account.js';
 import { accountSheet, joinBanner } from './join.js';
 import { SERVICE_NAME } from '../service.js';
 import { pushRow } from './push.js';
@@ -68,7 +68,7 @@ export function meView() {
         ? linkRow('내 클럽 · 클럽 바꾸기', '#/hub', `${authUser().name || '계정'} ›`)
         : h('button', { class: 'link-row', onclick: accountSheet }, h('span', {}, `${SERVICE_NAME} 계정 연결`), h('span', { class: 'muted' }, myMember()?.status === 'pending' ? '승인 대기 ›' : 'PIN 없이 로그인 ›')),
       linkRow('내 전적 · 코인 내역', `#/p/${u.id}`),
-      h('button', { class: 'link-row', onclick: () => editMe(u) }, h('span', {}, '내 정보 · PIN 변경'), h('span', { class: 'muted' }, '›')),
+      h('button', { class: 'link-row', onclick: () => editMe(u) }, h('span', {}, isOpenClub() ? '내 정보 · PIN 변경' : '내 정보 수정'), h('span', { class: 'muted' }, '›')),
       linkRow('점수 · 코인 규칙', '#/rules'),
       pushRow(),
       installRow(),
@@ -79,8 +79,10 @@ export function meView() {
           class: 'link-row',
           onclick: async () => {
             if (await confirmSheet('로그아웃', '이 기기에서 로그아웃할까요?', '로그아웃')) {
+              // 계정 먼저 로그아웃 → 그다음 클럽 로그인 해제 (반대로 하면 그 사이 화면이 다시 그려질 때
+              //   계정 연결로 클럽 로그인이 되살아남, v1.40.0 고침)
+              await signOutAccount().catch(() => {});
               session.clear();
-              await signOutAccount().catch(() => {}); // 계정도 같이 (안 그러면 바로 다시 로그인됨)
               window.dispatchEvent(new Event('rerender'));
             }
           },

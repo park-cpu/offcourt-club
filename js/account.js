@@ -13,10 +13,20 @@ let profile; // undefined = 읽는 중, null = 서비스 등록 전
 export const account = () => acc;
 export const clubProfile = () => profile;
 export const setClubProfile = (p) => (profile = p);
+/**
+ * 회원 한 명 = 계정 하나 (v1.40.0~): 회원 문서(players)에 uid가 있으면 그 계정 연결만 살아 있음
+ *   다른 계정(구글 → 카카오 등)으로 PIN 확인 · 관리자 승인 연결을 하면 그 계정으로 바뀜 → 예전 연결은 'replaced'
+ */
+export const isLiveMember = (m) => {
+  if (m?.status !== 'approved') return false;
+  const p = state.players.find((x) => x.id === m.playerId);
+  return !p?.uid || p.uid === m.uid;
+};
 /** 지금 계정의 이 클럽 가입 상태 */
 export const myMember = () => {
   const u = authUser();
-  return u ? state.members.find((m) => m.uid === u.uid) || null : null;
+  const m = u ? state.members.find((x) => x.uid === u.uid) || null : null;
+  return m && m.status === 'approved' && !isLiveMember(m) ? { ...m, status: 'replaced' } : m;
 };
 /** 이름 + PIN만으로 쓰던 클럽이고 아직 열어 두는 중 (본인 확인 PIN으로 바로 연결 가능) */
 export const isOpenClub = () => LEGACY_CLUBS.includes(CLUB_ID) && (!profile || profile.open !== false);

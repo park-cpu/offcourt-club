@@ -30,6 +30,8 @@ export function loginSheet(onDone) {
       { class: 'stack' },
       // 계정 로그인 (v1.34.0~): 구글 · 체험 계정 → 처음이면 명단 연결 또는 가입 신청
       accountLoginBlock(close),
+      // 이름 + PIN은 예전부터 쓰던 클럽(Offcourt)이 'PIN 로그인 계속 허용' 중일 때만 (v1.40.0~)
+      isOpenClub() &&
       h(
         'details',
         { class: 'old-login', open: isOpenClub() && players.length > 0 },
@@ -66,6 +68,8 @@ export function playerForm(existing, { admin = false, onSaved } = {}) {
   const canNtrp = admin || isAdmin();
   const ntrp = levelInput(p.ntrp ?? sport().level.newbie, !canNtrp);
   const pin = h('input', { class: 'input', type: 'password', inputMode: 'numeric', maxLength: 4, placeholder: existing ? '변경할 때만 입력' : '숫자 4자리' });
+  // PIN은 이름 + PIN 로그인을 쓰는 예전 클럽에서만 (새 클럽은 구글 · 카카오 계정으로만 들어옴, v1.40.0~)
+  const usePin = isOpenClub();
   const active = h('input', { type: 'checkbox', checked: p.active !== false });
   const gender = genderPicker(p.gender);
   const save = async () => {
@@ -73,7 +77,7 @@ export function playerForm(existing, { admin = false, onSaved } = {}) {
     if (!n) return toast('이름을 입력해 주세요');
     if (state.players.some((x) => x.name === n && x.id !== p.id && !x.deleted)) return toast('같은 이름이 이미 있어요');
     if (!gender.value()) return toast('성별을 선택해 주세요');
-    if (!existing && !/^\d{4}$/.test(pin.value)) return toast('PIN은 숫자 4자리예요');
+    if (usePin && !existing && !/^\d{4}$/.test(pin.value)) return toast('PIN은 숫자 4자리예요');
     if (pin.value && !/^\d{4}$/.test(pin.value)) return toast('PIN은 숫자 4자리예요');
     const id = p.id || uid('p_');
     const doc = {
@@ -98,7 +102,7 @@ export function playerForm(existing, { admin = false, onSaved } = {}) {
       field('성별', gender.node, '혼복 대진에 사용'),
       field('테니스 시작 (구력)', since, '처음 레슨/입문한 연·월'),
       field(levelLabel(), ntrp, canNtrp ? `${sport().level.hint} · 바꾸면 지난 경기까지 레이팅 재계산` : `${levelLabel()}는 레이팅 시작점이라 관리자만 바꿀 수 있어요. 수정이 필요하면 관리자에게 요청해 주세요`),
-      field(existing ? 'PIN 변경' : 'PIN (로그인용)', pin),
+      usePin && field(existing ? 'PIN 변경' : 'PIN (로그인용)', pin),
       admin && existing && h('label', { class: 'check' }, active, ' 활동 중 (해제하면 목록·대진에서 숨김)'),
       h('button', { class: 'btn primary block', onclick: save }, existing ? '저장' : '등록')
     ),

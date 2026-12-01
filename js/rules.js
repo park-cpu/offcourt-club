@@ -136,8 +136,12 @@ export function computeStats(players, matches, deltas, range, type) {
   for (const id of players.keys())
     stats.set(id, { adapt: 0, games: 0, wins: 0, losses: 0, gw: 0, gl: 0, sp: 0, coins: 0, streak: 0, best: 0, form: [] });
   const inRange = (m) => !range || ((!range.start || m.date >= range.start) && (!range.end || m.date <= range.end));
-  // type 'singles' = 단식(1:1) 공식전 · 코인전 합산
-  const typeOk = (m) => !type || (type === 'singles' ? m.teamA.length === 1 && m.teamB.length === 1 && (m.type === 'official' || m.type === 'coin') : m.type === type);
+  // type: 'official' · 'coin' (복식 · 단식 합산) · 'official:d' · 'official:s' · 'coin:d' · 'coin:s' (복식 · 단식 따로, v1.40.0~)
+  //       'singles' = 단식(1:1) 공식전 · 코인전 합산 (예전)
+  const [kind, fmt] = String(type || '').split(':');
+  const single = (m) => m.teamA.length === 1 && m.teamB.length === 1;
+  const typeOk = (m) =>
+    !type || (kind === 'singles' ? single(m) && (m.type === 'official' || m.type === 'coin') : m.type === kind && (!fmt || (fmt === 's' ? single(m) : !single(m))));
   const list = matches.filter((m) => isRated(m, players) && inRange(m) && typeOk(m)).sort(matchOrder);
   for (const m of list) {
     const w = winnerSide(m);
@@ -155,7 +159,7 @@ export function computeStats(players, matches, deltas, range, type) {
         s.gl += them;
         const c = won ? stake : -stake;
         s.coins += c;
-        s.sp += (d.get(id) || 0) + RULES.participationBonus + (type === 'coin' ? c * RULES.coinPoint : 0);
+        s.sp += (d.get(id) || 0) + RULES.participationBonus + (kind === 'coin' ? c * RULES.coinPoint : 0);
         s.streak = won ? Math.max(1, s.streak + 1) : Math.min(-1, s.streak - 1);
         s.best = Math.max(s.best, s.streak);
         s.form.push(won ? 'W' : 'L');

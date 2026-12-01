@@ -18,8 +18,8 @@ export function withPlaces(rows, score) {
   return rows;
 }
 
-// type: 'official'(공식전 시즌 순위) | 'coin'(코인전 랭킹)
-export function rankList(season, type = 'official') {
+// type: 'official:d'(공식전 복식, 기본) · 'official:s' · 'coin:d' · 'coin:s' (rules.js computeStats)
+export function rankList(season, type = 'official:d') {
   const st = seasonStats(season, type);
   const min = settings().minGames;
   const rows = activePlayers().map((p) => ({ ...p, ...st.get(p.id) }));
@@ -31,25 +31,27 @@ export function rankList(season, type = 'official') {
   };
 }
 
+// 공식전 · 코인전 안에 복식 · 단식 (v1.40.0~, 예전 '단식' 탭은 공식전 · 코인전 합산이었음)
 const RANK_TABS = [
   ['official', '공식전'],
   ['coin', '코인전'],
-  ['singles', '단식'],
   ['rating', '레이팅'],
   ['activity', '참여'],
 ];
+// 화면 이름(주소) → 계산 type
+const MODE_TYPE = { official: 'official:d', 'official-s': 'official:s', coin: 'coin:d', 'coin-s': 'coin:s' };
 
 // #/rank → 공식전(현재 시즌) · #/rank/coin[/시즌] · #/rank/official/시즌 · #/rank/rating
 export function rankView(a, b) {
   const seasons = seasonList();
-  const mode = ['rating', 'coin', 'official', 'singles', 'activity'].includes(a) ? a : 'official';
+  const mode = a === 'singles' ? 'official-s' : ['rating', 'coin', 'official', 'official-s', 'coin-s', 'activity'].includes(a) ? a : 'official';
   const sid = mode !== 'rating' && a === mode ? b : a;
   const season = mode !== 'rating' ? seasons.find((s) => s.id === sid) || currentSeason() : null;
 
   const tabs = h(
     'nav',
     { class: 'seg' },
-    RANK_TABS.map(([k, label]) => h('a', { class: mode === k ? 'on' : '', href: k === 'rating' ? '#/rank/rating' : `#/rank/${k}${season ? '/' + season.id : ''}` }, label))
+    RANK_TABS.map(([k, label]) => h('a', { class: mode.split('-')[0] === k ? 'on' : '', href: k === 'rating' ? '#/rank/rating' : `#/rank/${k}${season ? '/' + season.id : ''}` }, label))
   );
 
   if (mode === 'rating') return h('div', { class: 'page' }, pageHead('순위', 'Ranking'), h('div', { class: 'sticky-bar' }, tabs), ratingTable());
@@ -59,9 +61,17 @@ export function rankView(a, b) {
   if (!season)
     return h('div', { class: 'page' }, pageHead('순위', 'Ranking'), tabs, empty('등록된 시즌이 없어요. 관리자 메뉴에서 시즌을 만들어 주세요.'));
 
-  const isCoin = mode === 'coin';
-  const label = { official: '공식전', coin: '코인전', singles: '단식' }[mode];
-  const { ranked, pending, min } = rankList(season, mode);
+  const base = mode.split('-')[0]; // official | coin
+  const isSingles = mode.endsWith('-s');
+  const isCoin = base === 'coin';
+  const label = `${isCoin ? '코인전' : '공식전'} ${isSingles ? '단식' : '복식'}`;
+  const { ranked, pending, min } = rankList(season, MODE_TYPE[mode]);
+  // 복식 · 단식 고르기
+  const sub = h(
+    'nav',
+    { class: 'seg small sub-seg' },
+    [[base, '복식'], [`${base}-s`, '단식']].map(([k, t]) => h('a', { class: mode === k ? 'on' : '', href: `#/rank/${k}/${season.id}` }, t))
+  );
   const myId = me()?.id;
   const coinText = (n) => `코인 ${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
   const row = (r, i) =>
@@ -86,6 +96,7 @@ export function rankView(a, b) {
       'div',
       { class: 'sticky-bar' },
       tabs,
+      sub,
       seasons.length > 1 &&
         h('div', { class: 'chips-scroll' }, seasons.map((s) => h('a', { class: 'chip' + (s.id === season.id ? ' on' : ''), href: `#/rank/${mode}/${s.id}` }, s.name)))
     ),
@@ -94,11 +105,10 @@ export function rankView(a, b) {
       'p',
       { class: 'muted small' },
       isCoin
-        ? `코인전 경기만 반영 · 포인트 = 레이팅 변동 + 경기당 ${RULES.participationBonus}점 + 코인 순수익 × ${RULES.coinPoint}점`
-        : mode === 'singles'
-          ? `단식(1:1) 공식전 · 코인전 경기만 반영 · 포인트 = 레이팅 변동 + 경기당 ${RULES.participationBonus}점`
-          : `공식전 경기만 반영 · 포인트 = 레이팅 변동 + 경기당 ${RULES.participationBonus}점`
+        ? `포인트 = 레이팅 변동 + 경기당 ${RULES.participationBonus}점 + 코인 순수익 × ${RULES.coinPoint}점`
+        : `포인트 = 레이팅 변동 + 경기당 ${RULES.participationBonus}점`
     ),
+    h('p', { class: 'muted small' }, `${isCoin ? '코인전' : '공식전'} ${isSingles ? '단식(1:1)' : '복식(2:2)'} 경기만 반영`),
     h('p', { class: 'muted small' }, `회원마다 처음 ${RULES.provisionalGames}경기는 적응 기간이라 순위에 들어가지 않아요 (레이팅만 반영)`),
     ranked.length ? h('div', { class: 'rank-list' }, ranked.map((r, i) => row(r, i))) : empty(`아직 ${label} ${min}경기 이상 치른 사람이 없어요`),
     pending.length > 0 &&
@@ -149,9 +159,10 @@ export function profileView(id) {
   if (!p) return h('div', { class: 'page' }, backLink('#/rank'), empty('없는 회원이에요'));
   const { ratings, allStats, coins } = derived();
   const season = currentSeason();
-  const ss = season ? seasonStats(season, 'official').get(id) : null;
-  const cs = season ? seasonStats(season, 'coin').get(id) : null;
-  const gs = season ? seasonStats(season, 'singles').get(id) : null;
+  const ss = season ? seasonStats(season, 'official:d').get(id) : null;
+  const cs = season ? seasonStats(season, 'coin:d').get(id) : null;
+  const os = season ? seasonStats(season, 'official:s').get(id) : null;
+  const ks = season ? seasonStats(season, 'coin:s').get(id) : null;
   const rankOf = (type) => {
     if (!season) return '';
     const r = rankList(season, type).ranked.find((x) => x.id === id);
@@ -184,9 +195,10 @@ export function profileView(id) {
       big('코인', bal, bal <= 0 ? 'warn' : '', (coins.debt.get(id) ?? 0) > 0 ? `남은 대출 ${coins.debt.get(id)}` : ''),
       big('레이팅', Math.round(r), '', `추정 ${levelLabel()} ${ntrpText(ratingToNtrp(r))}`),
       big('통산', `${s.wins}-${s.losses}`, '', `승률 ${pct(s.winRate)}`),
-      big('공식전 포인트', ss && ss.games ? Math.round(ss.sp) : '-', '', ss && ss.games ? `${ss.wins}승 ${ss.losses}패${rankOf('official')}` : '이번 시즌 기록 없음'),
-      big('코인전 포인트', cs && cs.games ? Math.round(cs.sp) : '-', '', cs && cs.games ? `${cs.wins}승 ${cs.losses}패 · 코인 ${fmtNum(cs.coins)}${rankOf('coin')}` : '이번 시즌 기록 없음'),
-      gs && gs.games ? big('단식 포인트', Math.round(gs.sp), '', `${gs.wins}승 ${gs.losses}패${rankOf('singles')}`) : ''
+      big('공식전 복식', ss && ss.games ? Math.round(ss.sp) : '-', '', ss && ss.games ? `${ss.wins}승 ${ss.losses}패${rankOf('official:d')}` : '이번 시즌 기록 없음'),
+      big('코인전 복식', cs && cs.games ? Math.round(cs.sp) : '-', '', cs && cs.games ? `${cs.wins}승 ${cs.losses}패 · 코인 ${fmtNum(cs.coins)}${rankOf('coin:d')}` : '이번 시즌 기록 없음'),
+      os && os.games ? big('공식전 단식', Math.round(os.sp), '', `${os.wins}승 ${os.losses}패${rankOf('official:s')}`) : '',
+      ks && ks.games ? big('코인전 단식', Math.round(ks.sp), '', `${ks.wins}승 ${ks.losses}패 · 코인 ${fmtNum(ks.coins)}${rankOf('coin:s')}`) : ''
     ),
     activityBlock(id, season),
     loanBlock(p, coins),

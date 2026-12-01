@@ -2,6 +2,7 @@
 // 앱 상태 + 파생 데이터(레이팅/전적/코인) + 로그인 세션
 // ─────────────────────────────────────────────────────────────
 import { db, COLLECTIONS } from './db.js';
+import { catalogItems } from './catalog.js';
 import { computeRatings, computeStats, computeCoins, computeBalls, ntrpToRating, RULES } from './rules.js';
 import { setSport } from './sport.js';
 import { BUILTIN_ITEMS } from './avatar-items.js';
@@ -239,13 +240,20 @@ export async function hashPin(pin, salt) {
 // 기본 아이템을 관리자가 고치면 같은 id의 items 문서에 이름·가격·판매 여부만 저장 (그림은 코드 그대로)
 const BUILTIN_IDS = new Set(BUILTIN_ITEMS.map((it) => it.id));
 export const isBuiltinId = (id) => BUILTIN_IDS.has(id);
+// v1.40.0~ 서비스 전체 아이템(catalog.js, 운영자가 관리)이 먼저, 예전 클럽 items는 같은 id가 없을 때만
+const allItemDocs = () => {
+  const cat = catalogItems();
+  const ids = new Set(cat.map((x) => x.id));
+  return [...state.items.filter((x) => !ids.has(x.id)), ...cat];
+};
 /** 관리자가 새로 등록한 아이템만 (기본 아이템 수정 기록 제외) */
-export const customItems = () => state.items.filter((it) => !BUILTIN_IDS.has(it.id));
-let itemsCache = null, itemsSrc = null;
+export const customItems = () => allItemDocs().filter((it) => !BUILTIN_IDS.has(it.id));
+let itemsCache = null, itemsSrc = null, catSrc = null;
 export const itemsMap = () => {
-  if (itemsSrc !== state.items) {
+  if (itemsSrc !== state.items || catSrc !== catalogItems()) {
     itemsSrc = state.items;
-    const over = new Map(state.items.filter((it) => BUILTIN_IDS.has(it.id)).map((it) => [it.id, it]));
+    catSrc = catalogItems();
+    const over = new Map(allItemDocs().filter((it) => BUILTIN_IDS.has(it.id)).map((it) => [it.id, it]));
     const builtins = BUILTIN_ITEMS.map((b) => {
       const o = over.get(b.id);
       return o ? { ...b, name: o.name || b.name, price: o.price ?? b.price, active: o.active !== false, edited: true } : b;

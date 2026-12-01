@@ -83,6 +83,8 @@ export async function signOutAccount() {
     return;
   }
   await mod?.signOut(auth);
+  user = null; // 바로 비움 (onAuthStateChanged를 기다리는 사이 예전 계정이 쓰이지 않게)
+  emit();
 }
 
 // ── 카카오 로그인 (v1.39.0~) ─────────────────────────────

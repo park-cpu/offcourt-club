@@ -55,6 +55,12 @@ service cloud.firestore {
       allow delete: if true;
     }
 
+    // 서비스 전체 아바타 아이템 (v1.40.0~): 누구나 읽기, 운영자만 쓰기
+    match /catalog/{id} {
+      allow read: if true;
+      allow write: if isOperator();
+    }
+
     // 클럽 공개 정보 (찾기 · 가입 신청)
     match /clubs/{c} {
       allow read: if true;

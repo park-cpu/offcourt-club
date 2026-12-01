@@ -44,7 +44,7 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const [head, a, b] = parts;
   // 서비스 화면 '내 클럽'은 어느 클럽에서든 (v1.34.0~)
-  if (head === 'hub') return ['hub', hubView(a)];
+  if (head === 'hub') return ['hub', hubView(a, b)];
   if (!settings().adminId && !state.players.length) return ['', setupView()];
   // 로그인하지 않은 방문자는 일정(홈 · 주간 · 일정 상세)만 볼 수 있음
   const PUBLIC = ['', 'home', 'week', 's', 'me', 'rally'];
@@ -151,7 +151,8 @@ async function boot() {
   window.addEventListener('rerender', render);
   render();
   loadWeather();
-  import('./push.js').then((m) => m.listenForeground()).catch(() => {}); // 앱이 열려 있을 때 온 알림 (v1.36.0~)
+  import('./push.js').then((m) => m.listenForeground()).catch(() => {});
+  import('./catalog.js').then((m) => m.loadCatalog()).catch(() => {}); // 서비스 전체 아바타 아이템 (v1.40.0~) // 앱이 열려 있을 때 온 알림 (v1.36.0~)
   // 앱을 오래 켜두면 1시간마다 예보 갱신
   setInterval(loadWeather, 30 * 60 * 1000);
 }

@@ -7,7 +7,9 @@
 //   지금 클럽(?c=)과 상관없이 서비스 데이터(js/service.js)를 읽음
 // ─────────────────────────────────────────────────────────────
 import { h, sheet, toast, field, confirmSheet, levelInput, levelLabel } from '../ui.js';
-import { today, weekStart, addDays, fmtDate } from '../store.js';
+import { itemsAdmin } from './admin-items.js';
+import { customItems } from '../store.js';
+import { today, weekStart, addDays, fmtDate, session } from '../store.js';
 import { authUser, authReady, isDemoAuth, signOutAccount } from '../auth.js';
 import { account } from '../account.js';
 import { SERVICE_NAME, SERVICE_NAME_EN, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, schedulesOf, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget, clubActivity, activityLevel, ACT_LABEL } from '../service.js';
@@ -34,12 +36,12 @@ function load(key, fn, maxAge = 30000) {
 const forget = () => cache.clear();
 const loading = () => h('p', { class: 'muted small' }, '불러오는 중…');
 
-const STATUS = { pending: '승인 대기', approved: '회원', rejected: '거절됨' };
+const STATUS = { pending: '승인 대기', approved: '회원', rejected: '거절됨', replaced: '다른 계정 사용 중' };
 
-export function hubView(sub) {
+export function hubView(sub, sub2) {
   if (sub === 'find') return findView();
   if (sub === 'new') return newView();
-  if (sub === 'ops') return opsView();
+  if (sub === 'ops') return opsView(sub2);
   return homeHub();
 }
 
@@ -79,7 +81,7 @@ function homeHub() {
       { class: 'block hub-me' },
       u.photo ? h('img', { src: u.photo, alt: '', class: 'hub-photo', referrerPolicy: 'no-referrer' }) : h('span', { class: 'hub-photo blank' }, (u.name || '?').slice(0, 1)),
       h('span', { class: 'grow' }, h('strong', {}, u.name || '내 계정'), h('small', { class: 'muted' }, isDemoAuth ? '체험 계정' : '구글 계정')),
-      h('button', { class: 'btn small ghost', onclick: async () => { if (await confirmSheet('계정 로그아웃', '이 기기에서 계정 로그아웃할까요? 클럽 로그인도 같이 풀려요.', '로그아웃')) { await signOutAccount(); forget(); rerender(); } } }, '로그아웃')
+      h('button', { class: 'btn small ghost', onclick: async () => { if (await confirmSheet('계정 로그아웃', '이 기기에서 계정 로그아웃할까요? 클럽 로그인도 같이 풀려요.', '로그아웃')) { await signOutAccount(); session.clear(); forget(); rerender(); } } }, '로그아웃')
     ),
     // 이번 주 내 일정
     h(
@@ -253,7 +255,7 @@ function newView() {
 }
 
 // ── 서비스 운영자 ─────────────────────────────────────────
-function opsView() {
+function opsView(sub) {
   const u = authUser();
   const head = [backLink('#/hub', '내 클럽'), pageHead('서비스 운영', 'Operator')];
   if (!u) return h('div', { class: 'page' }, ...head, h('p', { class: 'muted' }, '계정으로 로그인해 주세요.'));
@@ -273,6 +275,13 @@ function opsView() {
       )
     );
   if (!isOperatorOf(cfg.data, u)) return h('div', { class: 'page' }, ...head, h('p', { class: 'muted' }, '운영자만 볼 수 있어요.'));
+  // 서비스 전체 메뉴 (v1.40.0~): 클럽마다가 아니라 서비스 하나에 하나인 것들
+  if (sub === 'items') return itemsAdmin();
+  const opsMenu = h(
+    'nav',
+    { class: 'menu' },
+    h('a', { class: 'link-row', href: '#/hub/ops/items' }, h('span', {}, '아바타 아이템 (모든 클럽 상점)'), h('span', { class: 'muted' }, `${customItems().length}개 ›`))
+  );
   const res = load('all', allClubs, 30000);
   const clubs = res.data || [];
   // 클럽별 활동 (개수 세기, 5분 기억)
@@ -290,6 +299,7 @@ function opsView() {
     'div',
     { class: 'page' },
     ...head,
+    opsMenu,
     h('section', { class: 'block stats3' }, h('div', {}, h('b', {}, clubs.length), h('small', {}, '클럽')), h('div', {}, h('b', {}, allLoaded ? active.length : '…'), h('small', {}, '활동 중 (4주)')), h('div', {}, h('b', {}, paid.length), h('small', {}, '유료'))),
     h(
       'section',

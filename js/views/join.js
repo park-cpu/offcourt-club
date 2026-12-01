@@ -9,7 +9,7 @@ import { h, sheet, toast, field, select, confirmSheet, levelInput, levelLabel, n
 import { state, me, session, settings, hashPin, clubName, activePlayers } from '../store.js';
 import { batch, put } from '../db.js';
 import { authUser, isDemoAuth, signInGoogle, signInDemo, signInKakao, kakaoReady, onAuth } from '../auth.js';
-import { account, myMember, isOpenClub, clubProfile, setClubProfile } from '../account.js';
+import { account, myMember, isOpenClub, clubProfile, setClubProfile, isLiveMember } from '../account.js';
 import { applyJoin, cancelJoin, rememberClub, niceError, sbatch, putOp, SERVICE_NAME, planOf, PLANS, LEGACY_CLUBS } from '../service.js';
 import { CLUB_ID } from '../club.js';
 import { sport } from '../sport.js';
@@ -82,12 +82,14 @@ export function joinSheet() {
 export async function linkMe(p) {
   const u = authUser();
   if (!u || !p) return;
+  if (p.uid && p.uid !== u.uid && state.members.some((x) => x.uid === p.uid && isLiveMember(x)) && !(await confirmSheet('계정 바꾸기', `${p.name}님은 이미 다른 계정으로 연결돼 있어요. 지금 계정으로 바꿀까요? 예전 계정으로는 더 이상 들어올 수 없어요.`, '이 계정으로 바꾸기'))) return;
   try {
     if (isOpenClub() && p.pinHash) {
       await batch([
         { type: 'put', col: 'members', doc: { id: u.uid, uid: u.uid, name: p.name, photo: u.photo || '', status: 'approved', playerId: p.id, at: Date.now(), by: 'session' } },
         { type: 'put', col: 'players', doc: { ...p, uid: u.uid } },
       ]);
+      await retireOthers(p.id, u.uid); // 회원 한 명 = 계정 하나
       await rememberClub(account(), CLUB_ID).catch(() => {});
       toast(`${p.name}님 계정을 연결했어요. 다음부터 계정으로 바로 들어와요`);
     } else {
@@ -108,11 +110,12 @@ export function accountSheet() {
 /** 예전 회원: 명단 고르기 + PIN 확인 → 연결 */
 function linkSheet() {
   const u = authUser();
-  // 한 회원이 계정 여러 개(구글 · 카카오)를 연결할 수 있음 (v1.39.1~) → 이미 연결된 이름도 보여 줌
-  const linked = new Set(state.members.filter((m) => m.status === 'approved' && m.playerId).map((m) => m.playerId));
+  // 회원 한 명 = 계정 하나 (v1.40.0~). 이미 다른 계정과 연결된 이름도 보여 주고, 연결하면 그 계정으로 바뀜
+  const linked = new Set(state.members.filter(isLiveMember).map((m) => m.playerId));
   const players = activePlayers().filter((p) => !p.deleted);
+  const taken = (p) => linked.has(p.id) && p.uid !== u.uid;
   sheet('내 이름 찾기', (close) => {
-    const sel = select({ class: 'input' }, [['', '이름 선택'], ...players.map((p) => [p.id, p.uid || linked.has(p.id) ? `${p.name} (다른 계정 연결됨)` : p.name])], '');
+    const sel = select({ class: 'input' }, [['', '이름 선택'], ...players.map((p) => [p.id, taken(p) ? `${p.name} (다른 계정 연결됨)` : p.name])], '');
     const pin = h('input', { class: 'input', type: 'password', inputMode: 'numeric', maxLength: 4, placeholder: '숫자 4자리', autocomplete: 'off' });
     const ok = async () => {
       const p = players.find((x) => x.id === sel.value);
@@ -120,14 +123,15 @@ function linkSheet() {
       // PIN이 없는 회원(관리자가 등록만 한 회원)은 관리자 확인으로
       const pinOk = p.pinHash && (await hashPin(pin.value, p.id)) === p.pinHash;
       if (p.pinHash && !pinOk) return toast('PIN이 맞지 않아요');
+      if (taken(p) && !(await confirmSheet('계정 바꾸기', `${p.name}님은 이미 다른 계정으로 연결돼 있어요. 이 계정으로 바꾸면 예전 계정으로는 더 이상 들어올 수 없어요.`, '이 계정으로 바꾸기'))) return;
       try {
         if (pinOk && isOpenClub()) {
           // 옮기는 중인 예전 클럽: PIN 확인만으로 바로 연결
           await batch([
             { type: 'put', col: 'members', doc: { id: u.uid, uid: u.uid, name: p.name, photo: u.photo || '', status: 'approved', playerId: p.id, at: Date.now(), by: 'pin' } },
-            // 첫 계정만 회원 문서에 적음 (두 번째 계정부터는 members 문서로만 연결)
-            ...(p.uid ? [] : [{ type: 'put', col: 'players', doc: { ...p, uid: u.uid } }]),
+            { type: 'put', col: 'players', doc: { ...p, uid: u.uid } },
           ]);
+          await retireOthers(p.id, u.uid);
           await rememberClub(account(), CLUB_ID).catch(() => {});
           session.set(p.id);
           toast(`${p.name}님, 연결됐어요. 이제 ${isDemoAuth ? '체험 계정으로' : u.provider === 'kakao' ? '카카오로' : '구글로'} 바로 들어와요`);
@@ -150,6 +154,13 @@ function linkSheet() {
       h('button', { class: 'btn ghost block', onclick: () => { close(); applySheet(); } }, '명단에 없어요 · 가입 신청')
     );
   });
+}
+
+/** 같은 회원에 붙어 있던 다른 계정 연결을 'replaced'로 (권한이 없으면 그냥 둠 — isLiveMember가 걸러 냄) */
+async function retireOthers(playerId, uid) {
+  const olds = state.members.filter((x) => x.playerId === playerId && x.uid !== uid && x.status === 'approved');
+  if (!olds.length) return;
+  await batch(olds.map((x) => ({ type: 'put', col: 'members', doc: { ...x, id: x.uid, status: 'replaced', decidedAt: Date.now() } }))).catch(() => {});
 }
 
 /** 새로 가입 신청. target = 다른 클럽에 신청할 때 { id, name, onDone } (클럽 찾기) */
@@ -202,6 +213,8 @@ export function joinBanner() {
       h('p', { class: 'muted small' }, `${m.name}님의 신청을 관리자가 확인하고 있어요. 승인되면 바로 회원 화면이 열려요.`),
       h('button', { class: 'btn small ghost', onclick: async () => { if (!(await confirmSheet('신청 취소', '가입 신청을 취소할까요?', '취소하기', true))) return; try { await cancelJoin(u, account(), CLUB_ID); rerender(); } catch (e) { toast(niceError(e)); } } }, '신청 취소')
     );
+  if (m?.status === 'replaced')
+    return h('section', { class: 'block join-banner' }, h('strong', {}, '다른 계정으로 바뀌었어요'), h('p', { class: 'muted small' }, `${m.name}님은 지금 다른 계정(구글 · 카카오)으로 연결돼 있어요. 이 계정으로 바꾸려면 명단에서 이름 + PIN으로 다시 연결해 주세요.`), h('button', { class: 'btn small primary', onclick: joinSheet }, '이 계정으로 연결'));
   if (m?.status === 'rejected')
     return h('section', { class: 'block join-banner' }, h('strong', {}, '가입이 승인되지 않았어요'), h('p', { class: 'muted small' }, '궁금한 점은 클럽 관리자에게 물어봐 주세요.'), h('button', { class: 'btn small ghost', onclick: () => applySheet() }, '다시 신청'));
   return h('section', { class: 'block join-banner' }, h('strong', {}, `${clubName()} 회원이 아니에요`), h('p', { class: 'muted small' }, '예전 회원이면 명단에서 연결하고, 처음이면 가입 신청해 주세요.'), h('button', { class: 'btn small primary', onclick: joinSheet }, '연결 · 가입 신청'));
@@ -224,7 +237,9 @@ async function approve(m, linkId) {
   const ops = [];
   if (pid) {
     const p = state.players.find((x) => x.id === pid);
-    ops.push({ type: 'put', col: 'players', doc: { ...p, uid: p.uid || m.uid, active: true } });
+    ops.push({ type: 'put', col: 'players', doc: { ...p, uid: m.uid, active: true } });
+    // 같은 회원의 예전 계정 연결은 끝냄 (회원 한 명 = 계정 하나)
+    state.members.filter((x) => x.playerId === pid && x.uid !== m.uid && x.status === 'approved').forEach((x) => ops.push({ type: 'put', col: 'members', doc: { ...x, id: x.uid, status: 'replaced', decidedAt: now } }));
   } else {
     pid = 'p_' + now.toString(36) + Math.random().toString(36).slice(2, 7);
     ops.push({ type: 'put', col: 'players', doc: { id: pid, name: m.name, gender: m.gender || '', ntrp: Number(m.ntrp) || sport().level.start, since: m.since || '', active: true, createdAt: now, uid: m.uid } });
@@ -236,10 +251,10 @@ async function approve(m, linkId) {
 
 function approveSheet(m) {
   sheet(`${m.name} 승인`, (close) => {
-    const linked = new Set(state.members.filter((x) => x.status === 'approved').map((x) => x.playerId));
+    const linked = new Set(state.members.filter(isLiveMember).map((x) => x.playerId));
     const free = activePlayers().filter((p) => !p.deleted);
     const guess = m.linkTo || free.find((p) => p.name === m.name)?.id || '';
-    const sel = select({ class: 'input' }, [['', '새 회원으로 등록'], ...free.map((p) => [p.id, `명단의 ${p.name}와 연결 (기록 이어짐)${p.uid || linked.has(p.id) ? ' · 다른 계정 연결됨' : ''}`])], guess);
+    const sel = select({ class: 'input' }, [['', '새 회원으로 등록'], ...free.map((p) => [p.id, `명단의 ${p.name}와 연결 (기록 이어짐)${linked.has(p.id) ? ' · 예전 계정 대신' : ''}`])], guess);
     const ok = async () => {
       try {
         await approve(m, sel.value);
@@ -262,7 +277,7 @@ function approveSheet(m) {
 
 export function requestsAdmin() {
   const pend = pendingMembers();
-  const linked = state.members.filter((m) => m.status === 'approved').sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const linked = state.members.filter(isLiveMember).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   const plan = planOf(clubProfile());
   const n = state.players.filter((p) => p.active !== false && !p.deleted).length;
   const row = (m, right, onclick) => h('button', { class: 'rank-row', onclick }, h('span', { class: 'rank-main' }, h('strong', {}, m.name), h('small', {}, [GENDER_LABEL[m.gender], m.ntrp && `${levelLabel()} ${ntrpText(m.ntrp)}`, m.linkTo && '명단 연결 요청', m.msg].filter(Boolean).join(' · '))), h('span', { class: 'sp' }, right));
@@ -292,7 +307,6 @@ export function requestsAdmin() {
             const p = state.players.find((x) => x.id === m.playerId);
             try {
               const { uid, ...rest } = p || {};
-              // 회원 문서의 계정이 이 계정일 때만 지움 (구글 · 카카오 둘 다 연결된 경우 다른 쪽은 그대로)
               await batch([{ type: 'put', col: 'members', doc: { ...m, id: m.uid, status: 'rejected', decidedAt: Date.now() } }, ...(p && uid === m.uid ? [{ type: 'put', col: 'players', doc: rest }] : [])]);
             } catch (e) {
               toast(niceError(e));

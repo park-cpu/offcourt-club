@@ -1,4 +1,5 @@
 import { h, sheet, toast, field, select, go, confirmSheet, empty, ntrpText, levelLabel, levelInput } from '../ui.js';
+import { isOpenClub } from '../account.js';
 import { state, me, isAdmin, settings, derived, today, fmtShort, careerText, hashPin, session, customItems, seasonList, currentSeason } from '../store.js';
 import { ratingToNtrp, RULES } from '../rules.js';
 import { put, remove, batch, uid, db, COLLECTIONS } from '../db.js';
@@ -25,7 +26,8 @@ export function adminView(sub) {
   if (sub === 'seasons') return seasonsAdmin();
   if (sub === 'settings') return settingsAdmin();
   if (sub === 'data') return dataAdmin();
-  if (sub === 'items') return itemsAdmin();
+  // 아바타 아이템은 서비스 운영자 화면으로 옮김 (v1.40.0~)
+  if (sub === 'items') return location.replace('#/hub/ops/items'), h('div');
   if (sub === 'balls') return ballsAdmin();
   if (sub === 'venues') return venuesAdmin();
   if (sub === 'requests') return requestsAdmin();
@@ -63,7 +65,6 @@ export function adminView(sub) {
       linkRow('코인 지급 · 회수', '#/admin/coins', zero ? `코인 0개 ${zero}명 ›` : '›'),
       linkRow('경기장 관리', '#/admin/venues', `${venueList().length}곳 ›`),
       linkRow('시즌', '#/admin/seasons', `${currentSeason()?.name || ''} ›`),
-      linkRow('아바타 아이템', '#/admin/items', `${customItems().length}개 ›`),
       linkRow('볼 지급 · 미션 설정', '#/admin/balls'),
       linkRow('클럽 설정', '#/admin/settings'),
       linkRow('백업 · 복원', '#/admin/data')
@@ -109,7 +110,7 @@ function playersAdmin() {
     { class: 'page' },
     backLink('#/admin', '관리자'),
     pageHead('회원 관리', 'Members', h('button', { class: 'btn primary small', onclick: () => open(null) }, '+ 추가')),
-    h('p', { class: 'muted small' }, 'PIN을 잊은 회원은 수정 → PIN 변경에 새 PIN을 입력해 알려주세요.'),
+    isOpenClub() && h('p', { class: 'muted small' }, 'PIN을 잊은 회원은 수정 → PIN 변경에 새 PIN을 입력해 알려주세요.'),
     h(
       'div',
       { class: 'rank-list' },

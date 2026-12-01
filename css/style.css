@@ -823,3 +823,6 @@ img { -webkit-user-drag: none; user-drag: none; }
 .act-chip.act-ok { background: var(--blue-soft, #d6e2f2); color: var(--blue-deep, #1D5294); }
 .act-chip.act-quiet { background: #fde4df; color: var(--point, #E94C2B); }
 .act-chip.act-new { background: #fff1d6; color: #9a6a12; }
+
+/* 순위 복식 · 단식 (v1.40.0~) */
+.sub-seg { margin-top: 8px; max-width: 220px; }
