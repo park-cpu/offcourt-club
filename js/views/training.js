@@ -4,10 +4,10 @@
 //   드릴을 누르면 하는 방법 · 포인트가 펼쳐짐, 드릴마다 '↻'로 다른 드릴로 바꿀 수 있음
 // ─────────────────────────────────────────────────────────────
 import { h, sheet, toast, confirmSheet } from '../ui.js';
-import { me, person, rosterOf, scheduleTime } from '../store.js';
+import { me, person, rosterOf, scheduleTime, courtsOf } from '../store.js';
 import { put } from '../db.js';
 import { drillAnim, ANIM } from '../drill-anim.js';
-import { LEVELS, LEVEL_HINT, FOCUS, PHASES, drillById, phaseOf, buildPlan, swapDrill, levelFromNtrp } from '../training.js';
+import { LEVELS, LEVEL_HINT, FOCUS, PHASES, drillById, phaseOf, buildPlan, swapDrill, levelFromNtrp, groupsOf } from '../training.js';
 
 const durationOf = (s) => Math.round((scheduleTime(s, 'end') - scheduleTime(s, 'start')) / 60000) || 120;
 const hm = (base, add) => {
@@ -15,6 +15,10 @@ const hm = (base, add) => {
   const t = hh * 60 + mm + add;
   return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
+
+// 인원 기준 (v1.31.4~): 참가 확정 인원(대기 제외, 게스트 포함) · 일정 코트 수 → 코트당 인원
+const groupOf = (s) => groupsOf(rosterOf(s).filter((a) => !a.waiting).length, courtsOf(s).length);
+const groupText = (g) => (g ? `${g.people}명 · 코트 ${g.courts}면 → 코트당 ${g.per}명${g.extra ? `(${g.extra}코트는 ${g.per + 1}명)` : ''}` : '');
 
 async function save(s, training) {
   await put('schedules', { ...s, training: training && { ...training, by: me().id, at: Date.now() } });
@@ -70,7 +74,13 @@ export function trainingBlock(s, canEdit) {
     { class: 'block train' },
     h('h2', {}, '훈련 커리큘럼'),
     // 레벨 · 집중은 버튼처럼 안 보이게 글자로 (v1.31.3~)
-    h('p', { class: 'train-meta' }, h('b', {}, LEVELS[t.level]), ' · ', h('b', {}, FOCUS[t.focus]?.label || '종합'), ' 집중 · ', `총 ${at}분`),
+    h('p', { class: 'train-meta' }, h('b', {}, LEVELS[t.level]), ' · ', h('b', {}, FOCUS[t.focus]?.label || '종합'), ' 집중 · ', `총 ${at}분`, t.per ? ` · 코트당 ${t.per}명 기준` : ''),
+    // 만든 뒤 인원이 바뀌어 지금 인원으로 못 하는 드릴이 있으면 안내
+    canEdit && (() => {
+      const g = groupOf(s);
+      const short = g && t.items.some((it) => (drillById(it.id)?.need || 1) > g.per);
+      return short && h('p', { class: 'train-warn' }, `인원이 바뀌어 코트당 ${g.per}명으로는 못 하는 드릴이 있어요. '다시 짜기'를 눌러 주세요.`);
+    })(),
     h('ul', { class: 'train-list' }, rows),
     h('p', { class: 'muted small' }, '드릴을 누르면 하는 방법과 포인트가 보여요. 인원이 많으면 코트마다 같은 드릴을 나눠서 해요.'),
     canEdit &&
@@ -94,13 +104,14 @@ function animToggle(det, id) {
 
 async function reroll(s) {
   const t = s.training;
-  await save(s, { ...t, items: buildPlan(t) });
+  const per = groupOf(s)?.per || 0;
+  await save(s, { ...t, per, items: buildPlan({ ...t, per }) });
   toast('새로 짰어요');
 }
 
 async function swap(s, i) {
   const t = s.training;
-  const items = swapDrill(t.items, i, t.level, t.focus);
+  const items = swapDrill(t.items, i, t.level, t.focus, groupOf(s)?.per || 0);
   if (!items) return toast('바꿀 수 있는 다른 드릴이 없어요');
   await save(s, { ...t, items });
 }
@@ -137,8 +148,10 @@ function planSheet(s) {
       );
     };
     draw();
+    const g = groupOf(s);
     const ok = async () => {
-      await save(s, { ...v, items: buildPlan(v) });
+      const per = g?.per || 0;
+      await save(s, { ...v, per, items: buildPlan({ ...v, per }) });
       close();
       toast('커리큘럼을 만들었어요');
     };
@@ -148,6 +161,7 @@ function planSheet(s) {
       h('div', {}, h('p', { class: 'eyebrow' }, '레벨'), levelBox),
       h('div', {}, h('p', { class: 'eyebrow' }, '집중할 기술'), focusBox),
       h('div', {}, h('p', { class: 'eyebrow' }, '훈련 시간'), minBox),
+      h('p', { class: 'muted small' }, g ? `참가 ${groupText(g)} 기준으로, 이 인원이 할 수 있는 드릴만 골라요.` : '아직 참가자가 없어 인원과 상관없이 짜요. 참가자가 생기면 다시 짜기를 눌러 주세요.'),
       h('button', { class: 'btn primary block', onclick: ok }, t ? '이 설정으로 다시 짜기' : '만들기')
     );
   });
