@@ -8,7 +8,7 @@
 import { h, sheet, toast, field, select, confirmSheet, levelInput, levelLabel, ntrpText } from '../ui.js';
 import { state, me, session, settings, hashPin, clubName, activePlayers } from '../store.js';
 import { batch, put } from '../db.js';
-import { authUser, isDemoAuth, signInGoogle, signInDemo, signInKakao, kakaoReady, onAuth, signOutAccount, providerName } from '../auth.js';
+import { authUser, isDemoAuth, signInGoogle, signInDemo, signInKakao, kakaoReady, onAuth, providerName } from '../auth.js';
 import { account, myMember, isOpenClub, clubProfile, setClubProfile, isLiveMember, landingWanted } from '../account.js';
 import { applyJoin, cancelJoin, rememberClub, niceError, sbatch, putOp, SERVICE_NAME, planOf, PLANS, LEGACY_CLUBS } from '../service.js';
 import { CLUB_ID } from '../club.js';
@@ -117,8 +117,7 @@ export function accountSheet() {
       { class: 'stack' },
       intro,
       h('p', {}, `지금 ${providerName(u)} 계정(${u.name || '이름 없음'})으로 로그인돼 있어요.`),
-      h('button', { class: 'btn primary block', onclick: () => { close(); me() ? linkMe(me()) : linkSheet(); } }, `이 ${providerName(u)} 계정으로 연결`),
-      h('button', { class: 'btn ghost block', onclick: async () => { await signOutAccount().catch(() => {}); close(); accountSheet(); } }, '다른 계정으로 로그인')
+      h('button', { class: 'btn primary block', onclick: () => { close(); me() ? linkMe(me()) : linkSheet(); } }, `이 ${providerName(u)} 계정으로 연결`)
     );
   });
 }
@@ -236,10 +235,8 @@ export function joinBanner() {
       'section',
       { class: 'block join-banner stack' },
       h('strong', {}, `${m.name}님은 ${other} 계정으로 연결돼 있어요`),
-      h('p', { class: 'muted small' }, `한 회원에는 계정 하나만 연결돼요. 지금 ${providerName(u)} 계정으로 바꾸거나, 원래 ${other} 계정으로 다시 로그인하세요.`),
-      h('div', { class: 'row gap' },
-        h('button', { class: 'btn small primary', onclick: linkSheet }, `${providerName(u)} 계정으로 바꾸기`),
-        h('button', { class: 'btn small ghost', onclick: async () => { await signOutAccount().catch(() => {}); rerender(); } }, `${providerName(u)} 로그아웃`))
+      h('p', { class: 'muted small' }, `한 회원에는 계정 하나만 연결돼요. 이름 + PIN을 확인하면 지금 ${providerName(u)} 계정으로 바뀌어요.`),
+      h('button', { class: 'btn small primary', onclick: linkSheet }, `${providerName(u)} 계정으로 바꾸기`)
     );
   }
   if (m?.status === 'rejected')
