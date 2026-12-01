@@ -4,7 +4,8 @@
 //   - localStorage (체험 모드)  : 이 브라우저에만 저장
 // 두 어댑터 모두 같은 인터페이스: start(onChange) / put / remove / batch
 // ─────────────────────────────────────────────────────────────
-import { FIREBASE_CONFIG, CLUB_ID } from './config.js';
+import { FIREBASE_CONFIG } from './config.js';
+import { CLUB_ID, clubKey } from './club.js'; // 지금 클럽 (v1.32.0~ 주소 ?c=)
 
 export const COLLECTIONS = ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'analyses'];
 
@@ -13,7 +14,7 @@ const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 class LocalDB {
   constructor() {
     this.mode = 'local';
-    this.key = 'offcourt-db-v1';
+    this.key = clubKey('offcourt-db-v1');
     this.chan = 'BroadcastChannel' in window ? new BroadcastChannel(this.key) : null;
   }
   read() {

@@ -7,6 +7,7 @@ import { settings, scheduleEnded } from '../store.js';
 import { weatherChip } from '../weather.js';
 import { shareButton, scheduleText } from '../share.js';
 import { trainingBlock } from './training.js';
+import { featureOn } from '../features.js';
 
 // 네이버 지도: 지도 링크가 있으면 그것, 없으면 주소(없으면 경기장명)로 검색
 export const mapUrlOf = (s) => (s.mapUrl && /^https?:\/\//.test(s.mapUrl) ? s.mapUrl : `https://map.naver.com/p/search/${encodeURIComponent(s.address || s.venue || '')}`);
@@ -131,7 +132,7 @@ export function scheduleView(id) {
       u && s.date <= t && !scheduleEnded(s) && h('a', { class: 'btn primary grow', href: `#/play/${s.id}` }, kindOf(s) === 'practice' ? '출석 · 커리큘럼 ›' : '출석 · 대진 ›')
     ),
     // 연습 일정은 훈련 커리큘럼 (v1.31.0~)
-    kindOf(s) === 'practice' && trainingBlock(s, canEdit),
+    kindOf(s) === 'practice' && featureOn('training') && trainingBlock(s, canEdit),
     h(
       'section',
       { class: 'block' },

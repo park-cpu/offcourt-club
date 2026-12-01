@@ -58,8 +58,9 @@ export function playView(sid, tab) {
   let tabs;
   // 연습 일정 (v1.31.2~): 대진 대신 출석 + 커리큘럼. 예전에 기록한 경기가 있으면 결과 탭만 남김
   if (kindOf(s) === 'practice') {
-    tabs = [['plan', '커리큘럼'], ['att', '출석'], doneN > 0 && ['done', '결과']].filter(Boolean);
-    if (!tabs.some(([k]) => k === tab)) tab = 'plan';
+    // 커리큘럼 기능이 꺼진 클럽은 출석만 (v1.32.0~)
+    tabs = [featureOn('training') && ['plan', '커리큘럼'], ['att', '출석'], doneN > 0 && ['done', '결과']].filter(Boolean);
+    if (!tabs.some(([k]) => k === tab)) tab = tabs[0][0];
   } else {
     if (!tab) tab = scheduleEnded(s) ? 'done' : 'draw';
     tabs = [

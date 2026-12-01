@@ -2,12 +2,14 @@
 // 카톡 공유: 휴대폰은 공유 창(카카오톡 선택), 안 되면 클립보드 복사
 // ─────────────────────────────────────────────────────────────
 import { h, toast, sheet } from './ui.js';
-import { attendanceOf, rosterOf, capacityOf, matchesOf, courtsOf, person, parseYmd, DOW, kindOf, SESSION_KINDS } from './store.js';
+import { attendanceOf, rosterOf, capacityOf, matchesOf, courtsOf, person, parseYmd, DOW, kindOf, SESSION_KINDS, clubName } from './store.js';
+import { CLUB_ID, isHomeClub } from './club.js';
 import { weatherFor } from './weather.js';
 import { MATCH_TYPES, winnerSide } from './rules.js';
 
 const FORMAT = { doubles: '복식', mixed: '혼복', singles: '단식' };
-const appUrl = (hash) => location.origin + location.pathname + hash;
+// 다른 클럽은 주소에 ?c=클럽코드를 붙여 받는 사람도 같은 클럽으로 (v1.32.0~)
+const appUrl = (hash) => location.origin + location.pathname + (isHomeClub ? '' : `?c=${CLUB_ID}`) + hash;
 const names = (ids) => ids.map((id) => person(id).name).join('·');
 const dateLabel = (s) => {
   const d = parseYmd(s.date);
@@ -47,7 +49,7 @@ export function scheduleText(s) {
   const ok = roster.filter((a) => !a.waiting);
   const wait = roster.filter((a) => a.waiting);
   return [
-    `[Offcourt ${SESSION_KINDS[kindOf(s)]}] ${dateLabel(s)} ${s.start}–${s.end}`,
+    `[${clubName()} ${SESSION_KINDS[kindOf(s)]}] ${dateLabel(s)} ${s.start}–${s.end}`,
     `📍 ${s.venue} · 코트 ${courtsOf(s).join(', ') || '-'}`,
     s.address ? `🏠 ${s.address}` : null,
     s.venue ? `🗺 지도: ${mapUrlOf(s)}` : null,
@@ -66,7 +68,7 @@ export function drawText(s) {
   const busy = new Set(playing.flatMap((m) => [...m.teamA, ...m.teamB]));
   const waiting = attendanceOf(s.id).filter((a) => a.arrived && !a.left && !busy.has(a.playerId));
   return [
-    `[Offcourt 대진] ${dateLabel(s)} ${s.venue}`,
+    `[${clubName()} 대진] ${dateLabel(s)} ${s.venue}`,
     ...playing.map((m) => `🎾 코트 ${m.court} (${FORMAT[m.format] || '복식'}·${MATCH_TYPES[m.type].label})\n   ${names(m.teamA)}  vs  ${names(m.teamB)}`),
     ...matchesOf(s.id)
       .filter((m) => m.status === 'queued')
@@ -82,7 +84,7 @@ export function drawText(s) {
 export function resultsText(s) {
   const done = matchesOf(s.id).filter((m) => m.status === 'done');
   return [
-    `[Offcourt 결과] ${dateLabel(s)} ${s.venue} · ${done.length}경기`,
+    `[${clubName()} 결과] ${dateLabel(s)} ${s.venue} · ${done.length}경기`,
     ...done.map((m, i) => {
       if (m.type === 'friendly') return `${i + 1}. ${names(m.teamA)} vs ${names(m.teamB)} (친선)`;
       const w = winnerSide(m);

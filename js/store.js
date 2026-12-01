@@ -5,6 +5,7 @@ import { db, COLLECTIONS } from './db.js';
 import { computeRatings, computeStats, computeCoins, computeBalls, ntrpToRating, RULES } from './rules.js';
 import { BUILTIN_ITEMS } from './avatar-items.js';
 import { DEFAULT_LOOK, LOOK_VERSION, DEFAULT_WEAR, HAIRS_BY_SEX } from './pixel.js';
+import { clubKey } from './club.js';
 
 export const state = Object.fromEntries(COLLECTIONS.map((c) => [c, []]));
 state.ready = false;
@@ -44,6 +45,8 @@ export const ballRulesAt = (date) => {
 };
 export const weekRules = (wk) => ballRulesAt(addDays(wk, 6));
 export const settings = () => ({ ...DEFAULT_SETTINGS, ...(state.settings.find((s) => s.id === 'main') || {}) });
+// 클럽 이름 (v1.32.0~ 화면 · 공유 글 · 창 제목에 씀)
+export const clubName = () => (settings().clubName || '').trim() || 'Offcourt';
 
 // ── 조회 헬퍼 ─────────────────────────────────────────
 export const playersMap = () => new Map(state.players.map((p) => [p.id, p]));
@@ -195,7 +198,7 @@ export const careerText = (ym) => {
 };
 
 // ── 로그인 세션 (이 기기에 저장) ───────────────────────
-const SESSION_KEY = 'offcourt-session';
+const SESSION_KEY = clubKey('offcourt-session'); // 클럽마다 로그인 따로 (v1.32.0~)
 export const session = {
   get() {
     try {

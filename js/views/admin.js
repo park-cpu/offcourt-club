@@ -8,6 +8,8 @@ import { itemsAdmin } from './admin-items.js';
 import { ballsAdmin } from './admin-balls.js';
 import { venuesAdmin } from './admin-venues.js';
 import { venueList } from './schedule.js';
+import { clubBlock } from './admin-club.js';
+import { CLUB_ID, isHomeClub } from '../club.js';
 
 const guard = () => {
   if (isAdmin()) return null;
@@ -337,9 +339,11 @@ function settingsAdmin() {
     { class: 'page' },
     backLink('#/admin', '관리자'),
     pageHead('클럽 설정', 'Settings'),
+    ...clubBlock(),
     h(
       'section',
       { class: 'block stack' },
+      h('h2', {}, '코인 · 순위 · 관리자'),
       h('div', { class: 'grid2' }, field('가입 지급 코인', f.initialCoins), field('출석 코인', f.attendCoin)),
       field('순위 최소 경기 수', f.minGames),
       field('대출 1회 지급 코인', f.loanAmount, '잔액 0 이하 · 남은 대출 없을 때 신청 가능'),
@@ -400,7 +404,9 @@ export function setupView() {
   const pin = h('input', { class: 'input', type: 'password', inputMode: 'numeric', maxLength: 4, placeholder: '숫자 4자리' });
   const gender = genderPicker('');
   const seasonName = h('input', { class: 'input', value: `${new Date().getFullYear()} S${new Date().getMonth() < 6 ? 1 : 2}` });
+  const club = h('input', { class: 'input', maxLength: 20, value: isHomeClub ? 'Offcourt' : '', placeholder: '예) 일산 테니스 클럽' });
   const go1 = async () => {
+    if (!club.value.trim()) return toast('클럽 이름을 입력해 주세요');
     if (!name.value.trim()) return toast('이름을 입력해 주세요');
     if (!gender.value()) return toast('성별을 선택해 주세요');
     if (!/^\d{4}$/.test(pin.value)) return toast('PIN은 숫자 4자리예요');
@@ -409,7 +415,7 @@ export function setupView() {
     const half = new Date().getMonth() < 6;
     await batch([
       { type: 'put', col: 'players', doc: { id, name: name.value.trim(), since: since.value, ntrp: Number(ntrp.value) || 3, gender: gender.value(), active: true, createdAt: Date.now(), pinHash: await hashPin(pin.value, id) } },
-      { type: 'put', col: 'settings', doc: { ...settings(), id: 'main', adminId: id, seasons: [{ id: uid('season_'), name: seasonName.value.trim() || `${y}`, start: half ? `${y}-01-01` : `${y}-07-01`, end: half ? `${y}-06-30` : `${y}-12-31` }] } },
+      { type: 'put', col: 'settings', doc: { ...settings(), id: 'main', clubName: club.value.trim(), adminId: id, seasons: [{ id: uid('season_'), name: seasonName.value.trim() || `${y}`, start: half ? `${y}-01-01` : `${y}-07-01`, end: half ? `${y}-06-30` : `${y}-12-31` }] } },
     ]);
     session.set(id);
     toast('클럽 개설 완료!');
@@ -418,10 +424,11 @@ export function setupView() {
   return h(
     'div',
     { class: 'page setup' },
-    h('section', { class: 'hero' }, h('div', { class: 'hero-top' }, h('span', {}, 'Setup'), h('span', {}, 'Step 1/1')), h('div', { class: 'wordmark' }, h('em', {}, 'Off'), 'court'), h('div', { class: 'hero-bottom' }, h('span', {}, '클럽 첫 설정'), h('span', {}, ''))),
+    h('section', { class: 'hero' }, h('div', { class: 'hero-top' }, h('span', {}, 'Setup'), h('span', {}, 'Step 1/1')), isHomeClub ? h('div', { class: 'wordmark' }, h('em', {}, 'Off'), 'court') : h('div', { class: 'wordmark' }, '새 클럽'), h('div', { class: 'hero-bottom' }, h('span', {}, '클럽 첫 설정'), h('span', {}, isHomeClub ? '' : `?c=${CLUB_ID}`))),
     h(
       'section',
       { class: 'block stack' },
+      field('클럽 이름', club),
       h('h2', {}, '관리자 등록'),
       h('p', { class: 'muted small' }, '처음 등록하는 사람이 관리자가 됩니다. 나중에 다른 회원에게 넘길 수 있어요.'),
       field('이름', name),

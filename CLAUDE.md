@@ -77,6 +77,12 @@
 - 정확도 기록장 `analyzer/ACCURACY.md` (Claude가 주도 · 갱신). 결과 파일은 `analyzer/out/`(git 제외)
 - 계획: 1) 화면(완료) 2) Mac 시험판 분석기 `analyzer/` 3) 서버(Blaze) 자동 분석
 
+## 여러 클럽 서비스 (v1.32.0~ 진행 중)
+- 계획(사용자와 합의): 1) 클럽 설정 분리 ✅ v1.32.0 2) 로그인 · 보안(카카오 · 구글 · 애플 + Firestore 규칙, 기존 회원은 명단에서 고르고 PIN 확인으로 계정 연결 — 재가입 없음) 3) 클럽 검색 · 가입 신청 · 관리자 승인 · 여러 클럽 가입 · 클럽 바꾸기 · '내 일정 모아보기' 4) 서비스 운영자 화면 · 요금제(무료 30명 / 프로 19,900원 / 프로 플러스 29,900원, 베타 클럽 혜택 — 추정치, 베타 때 운영진 인터뷰로 확인) 5) 읽기 줄이기(지난 시즌 요약 저장). 코트 예약은 ① 예약 링크 → ② 오픈 알림 → ③ 사설 코트 제휴 순
+- 지금 클럽: `js/club.js` `CLUB_ID` = 주소 `?c=` → localStorage `oc-club` → config 기본 'offcourt'. 기기 저장값은 `clubKey(이름)` (기본 클럽은 예전 이름 그대로 → 기존 로그인 · 체험 데이터 유지). 공유 링크는 다른 클럽이면 `?c=` 붙임
+- 클럽 정보: settings.main `clubName · clubColor · clubLogo(PNG data URL, 세로 120px) · features{키: bool}` — 관리자 '클럽 설정' 위쪽(`admin-club.js`). 색은 `brand.js` `applyBrand`가 --blue · --blue-deep · --blue-soft · --win을 바꿈, 로고는 `clubMark`(common.js). 기능 스위치 `featureOn`/`featureEnabled`(features.js, 기본값 `FEATURES`) — 꺼진 기능은 관리자만 들어감
+- ⚠️ 아직 Firestore 규칙은 누구나 쓰기 가능 → 2단계 전에는 다른 클럽에 실제 공개하지 말 것
+
 ## 나중에 할 것
 - 카카오 로그인 연동 (보류 중). 간단 버전 = 카카오 계정을 기존 회원에 연결(GitHub Pages 그대로), 보안 강화 버전 = Firebase Blaze + Cloud Functions 커스텀 토큰
 

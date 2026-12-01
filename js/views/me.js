@@ -1,18 +1,19 @@
 import { h, sheet, toast, confirmSheet, ntrpText } from '../ui.js';
-import { me, isAdmin, session, derived, careerText, itemsMap, lookOf } from '../store.js';
+import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName } from '../store.js';
+import { isHomeClub } from '../club.js';
 import { stageCanvas } from '../pixel.js';
 import { db } from '../db.js';
 import { pageHead, loginSheet, linkRow, playerForm } from './common.js';
 import { APP_VERSION } from '../version.js';
 import { installRow } from '../install.js';
-import { FEATURES, featureOn } from '../features.js';
+import { featureOn, featureEnabled } from '../features.js';
 
 export function meView() {
   const u = me();
   const foot = h(
     'p',
     { class: 'muted small center' },
-    `Offcourt Club ${APP_VERSION}`,
+    isHomeClub ? `Offcourt Club ${APP_VERSION}` : `${clubName()} · 앱 ${APP_VERSION}`,
     db.mode === 'local' && h('span', { class: 'warn-inline' }, ' · 체험 모드 (이 기기에만 저장)')
   );
   if (!u)
@@ -41,8 +42,8 @@ export function meView() {
     // 첫 화면에 아바타 + 이름 · NTRP · 구력 · 코인 (v1.29.5~)
     h(
       'section',
-      { class: 'block me-card' },
-      h('a', { class: 'me-avatar', href: '#/avatar', 'aria-label': '내 아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())),
+      { class: 'block me-card' + (featureOn('avatar') ? '' : ' no-avatar') },
+      featureOn('avatar') && h('a', { class: 'me-avatar', href: '#/avatar', 'aria-label': '내 아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())),
       h(
         'div',
         { class: 'me-info' },
@@ -53,10 +54,10 @@ export function meView() {
     h(
       'nav',
       { class: 'menu' },
-      linkRow('내 아바타 꾸미기', '#/avatar', `🎾 ${derived().balls.bal.get(u.id) ?? 0} ›`),
-      linkRow('회원 아바타 구경', '#/avatars'),
+      featureOn('avatar') && linkRow('내 아바타 꾸미기', '#/avatar', `🎾 ${derived().balls.bal.get(u.id) ?? 0} ›`),
+      featureOn('avatar') && linkRow('회원 아바타 구경', '#/avatars'),
       linkRow('내 전적 · 코인 내역', `#/p/${u.id}`),
-      featureOn('analysis', true) && linkRow(FEATURES.analysis ? '🎥 영상 분석' : '🎥 영상 분석 (숨김 중 · 관리자만)', '#/analysis'),
+      featureOn('analysis', true) && linkRow(featureEnabled('analysis') ? '🎥 영상 분석' : '🎥 영상 분석 (숨김 중 · 관리자만)', '#/analysis'),
       h('button', { class: 'link-row', onclick: () => editMe(u) }, h('span', {}, '내 정보 · PIN 변경'), h('span', { class: 'muted' }, '›')),
       linkRow('점수 · 코인 규칙', '#/rules'),
       installRow(),

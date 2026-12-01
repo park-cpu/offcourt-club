@@ -1,5 +1,6 @@
 import { h, sheet, toast, field, select, go, fmtNum } from '../ui.js';
-import { state, me, isAdmin, session, scheduleById, recordOpen, hashPin, activePlayers, person, isGuestId, derived, fmtDate, settings } from '../store.js';
+import { state, me, isAdmin, session, scheduleById, recordOpen, hashPin, activePlayers, person, isGuestId, derived, fmtDate, settings, clubName } from '../store.js';
+import { isHomeClub } from '../club.js';
 import { MATCH_TYPES, winnerSide, coinStake } from '../rules.js';
 import { put, uid } from '../db.js';
 import { featureOn } from '../features.js';
@@ -37,7 +38,7 @@ export function membersOnly(title) {
   return h(
     'div',
     { class: 'page' },
-    pageHead(title || 'Offcourt', 'Members'),
+    pageHead(title || clubName(), 'Members'),
     h('div', { class: 'empty' }, h('p', {}, '회원만 볼 수 있어요'), h('p', { class: 'muted small' }, '일정은 로그인 없이 볼 수 있어요.'), h('div', { class: 'row gap center' }, h('a', { class: 'btn ghost', href: '#/week' }, '일정 보기'), h('button', { class: 'btn primary', onclick: () => loginSheet() }, '로그인')))
   );
 }
@@ -172,6 +173,14 @@ export function matchCard(m, { onEdit, showDate = false } = {}) {
     done && featureOn('analysis') && (state.analyses || []).some((a) => a.matchId === m.id && a.status === 'done') && h('a', { class: 'btn small ghost', href: `#/analysis/${state.analyses.find((a) => a.matchId === m.id && a.status === 'done').id}` }, '🎥 영상 분석'),
     onEdit && canRecord(m) && h('button', { class: 'btn small ghost', onclick: () => onEdit(m) }, done ? '기록 수정' : '점수 입력')
   );
+}
+
+// 클럽 로고 (v1.32.0~): 관리자가 올린 로고 → Offcourt 기본 워드마크 → 클럽 이름 글자
+export function clubMark(cls = '') {
+  const logo = settings().clubLogo;
+  if (logo) return h('img', { class: 'wordmark-img ' + cls, src: logo, alt: clubName() });
+  if (isHomeClub) return h('img', { class: 'wordmark-img ' + cls, src: 'assets/wordmark.png', alt: 'Offcourt' });
+  return h('span', { class: 'wordmark-text ' + cls }, clubName());
 }
 
 export const pageHead = (title, sub, right) =>

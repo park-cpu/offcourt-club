@@ -105,7 +105,7 @@ export function rankView(a, b) {
     ranked.length ? h('div', { class: 'rank-list' }, ranked.map((r, i) => row(r, i))) : empty(`아직 ${label} ${min}경기 이상 치른 사람이 없어요`),
     pending.length > 0 &&
       h('section', { class: 'block' }, h('h2', {}, `순위 산정 대기 (${min}경기 미만)`), h('div', { class: 'rank-list dim' }, pending.map((r) => row(r, null)))),
-    h('a', { class: 'link-row', href: '#/avatars' }, h('span', {}, '회원 아바타 구경'), h('span', { class: 'muted' }, '›')),
+    featureOn('avatar') && h('a', { class: 'link-row', href: '#/avatars' }, h('span', {}, '회원 아바타 구경'), h('span', { class: 'muted' }, '›')),
     h('a', { class: 'link-row', href: '#/rules' }, h('span', {}, '점수는 어떻게 계산되나요?'), h('span', { class: 'muted' }, '›'))
   );
 }

@@ -13,6 +13,7 @@ import { setupApp } from './install.js';
 import { membersOnly } from './views/common.js';
 import { rallyView } from './views/rally.js';
 import { featureOn } from './features.js';
+import { applyBrand } from './brand.js';
 
 const TABS = [
   ['#/', '홈', 'home', ['', 'home', 'rally']],
@@ -56,10 +57,11 @@ function route() {
     case 'p': return ['p', profileView(a)];
     case 'rules': return ['rules', rulesView()];
     case 'me': return ['me', meView()];
-    case 'avatar': return ['avatar', avatarView(a)];
-    case 'avatars': return ['avatars', galleryView()];
+    // 클럽이 끈 기능은 관리자만 (v1.32.0~)
+    case 'avatar': return featureOn('avatar', true) ? ['avatar', avatarView(a)] : ['', homeView()];
+    case 'avatars': return featureOn('avatar', true) ? ['avatars', galleryView()] : ['', homeView()];
     case 'admin': return ['admin', adminView(a)];
-    case 'rally': return ['rally', rallyView()];
+    case 'rally': return featureOn('rally', true) ? ['rally', rallyView()] : ['', homeView()];
     // 영상 분석은 숨김 중이면 관리자만 (v1.19.0~, js/features.js)
     case 'analysis': return featureOn('analysis', true) ? ['analysis', analysisView(a, b)] : ['', homeView()];
     default: return ['', homeView()];
@@ -111,6 +113,7 @@ function track() {
 let lastHash = null;
 function render() {
   const main = document.getElementById('main');
+  applyBrand(); // 클럽 색 · 제목 (v1.32.0~)
   track();
   const [key, view] = route();
   const y = window.scrollY;
