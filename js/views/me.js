@@ -3,7 +3,7 @@ import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName }
 import { isHomeClub } from '../club.js';
 import { stageCanvas } from '../pixel.js';
 import { db } from '../db.js';
-import { pageHead, loginSheet, linkRow, playerForm, faceImg, clubMark } from './common.js';
+import { pageHead, loginSheet, linkRow, playerForm, faceImg, clubMark, backLink } from './common.js';
 import { APP_VERSION } from '../version.js';
 import { installRow } from '../install.js';
 import { featureOn } from '../features.js';
@@ -46,8 +46,7 @@ export function meView() {
             h('p', { class: 'muted small' }, '회원 등록은 관리자가 해요. PIN을 모르면 관리자에게 물어보세요.')
           ),
       joinBanner(),
-      h('nav', { class: 'menu' }, linkRow(`내 클럽 · 클럽 찾기`, '#/hub', authUser() ? `${authUser().name || '계정'} ›` : '›')),
-      linkRow('점수 · 코인 규칙', '#/rules'),
+      h('nav', { class: 'menu' }, linkRow('내 클럽', '#/hub', authUser() ? `${authUser().name || '계정'} ›` : '›')),
       h('nav', { class: 'menu' }, installRow()),
       foot
     );
@@ -65,22 +64,20 @@ export function meView() {
       h(
         'div',
         { class: 'me-info' },
-        h('button', { class: 'me-name-row', onclick: () => editMe(u), 'aria-label': '프로필 사진 바꾸기' }, faceImg(u, 44), h('strong', { class: 'me-name' }, u.name)),
+        h('a', { class: 'me-name-row', href: '#/me/edit', 'aria-label': '내 정보 수정' }, faceImg(u, 44), h('strong', { class: 'me-name' }, u.name)),
         h('dl', { class: 'kv' }, h('dt', {}, levelLabel()), h('dd', {}, ntrpText(u.ntrp)), h('dt', {}, '구력'), h('dd', {}, careerText(u.since)), h('dt', {}, '코인'), h('dd', {}, coins.bal.get(u.id) ?? 0))
       )
     ),
     h(
       'nav',
       { class: 'menu' },
-      featureOn('avatar') && linkRow('내 아바타 꾸미기', '#/avatar', `🎾 ${derived().balls.bal.get(u.id) ?? 0} ›`),
-      featureOn('avatar') && linkRow('회원 아바타 구경', '#/avatars'),
+      linkRow('나의 경기정보', `#/p/${u.id}`), // v1.43.0~ 맨 위 (예전 '내 전적 · 코인 내역')
+      featureOn('avatar') && linkRow('내 아바타 꾸미기', '#/avatar', `🎾 ${derived().balls.bal.get(u.id) ?? 0} ›`), // 회원 아바타 구경은 그 안 '구경' 탭
       // 계정 · 여러 클럽 (v1.34.0~)
       authUser() && myMember()?.status === 'approved'
-        ? linkRow('내 클럽 · 클럽 바꾸기', '#/hub', `${authUser().name || '계정'} ›`)
+        ? linkRow('내 클럽', '#/hub', `${authUser().name || '계정'} ›`)
         : h('button', { class: 'link-row', onclick: accountSheet }, h('span', {}, `${SERVICE_NAME} 계정 연결`), h('span', { class: 'muted' }, myMember()?.status === 'pending' ? '승인 대기 ›' : 'PIN 없이 로그인 ›')),
-      linkRow('내 전적 · 코인 내역', `#/p/${u.id}`),
-      h('button', { class: 'link-row', onclick: () => editMe(u) }, h('span', {}, isOpenClub() ? '내 정보 · PIN 변경' : '내 정보 수정'), h('span', { class: 'muted' }, '›')),
-      linkRow('점수 · 코인 규칙', '#/rules'),
+      linkRow(isOpenClub() ? '내 정보 · PIN 변경' : '내 정보 수정', '#/me/edit'),
       pushRow(),
       installRow(),
       isAdmin() && linkRow('관리자 메뉴', '#/admin'),
@@ -103,13 +100,24 @@ export function meView() {
   );
 }
 
-function editMe(u) {
-  sheet('내 정보 수정', (close) =>
-    playerForm(u, {
-      onSaved: () => {
-        close();
-        toast('저장했어요');
-      },
-    }).node
+// 내 정보 수정 — 창(시트) 대신 화면 (v1.43.0~, #/me/edit)
+export function meEditView() {
+  const u = me();
+  if (!u) return meView();
+  return h(
+    'div',
+    { class: 'page' },
+    backLink('#/me', '내 정보'),
+    pageHead(isOpenClub() ? '내 정보 · PIN 변경' : '내 정보 수정', 'Profile'),
+    h(
+      'section',
+      { class: 'block' },
+      playerForm(u, {
+        onSaved: () => {
+          toast('저장했어요');
+          location.hash = '#/me';
+        },
+      }).node
+    )
   );
 }

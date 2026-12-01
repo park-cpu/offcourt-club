@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────
 // 서비스 화면 '내 클럽' (v1.34.0~ 여러 클럽 서비스 3 · 4단계)
-//   #/hub        내 계정 · 이번 주 내 일정(가입한 모든 클럽) · 내 클럽(바꾸기) · 클럽 찾기 · 만들기
+//   #/hub        내 계정 · 내 클럽(바꾸기) · 클럽 찾기 · 만들기 (이번 주 내 일정은 v1.43.0~ 일정 탭 '내 일정 모아보기')
 //   #/hub/find   클럽 검색(검색 공개 클럽) · 초대 링크/코드 → 클럽 정보 → 가입 신청
 //   #/hub/new    새 클럽 만들기 (만든 사람 = 관리자, 종목은 지금 테니스만)
 //   #/hub/ops    서비스 운영자: 모든 클럽 · 요금제
@@ -9,14 +9,15 @@
 import { h, sheet, toast, field, confirmSheet, levelInput, levelLabel } from '../ui.js';
 import { itemsAdmin } from './admin-items.js';
 import { customItems } from '../store.js';
-import { today, weekStart, addDays, fmtDate, session } from '../store.js';
+import { today, weekStart, addDays, fmtDate, session, state, me, clubName, attendanceOf } from '../store.js';
 import { authUser, authReady, isDemoAuth, signOutAccount, providerName } from '../auth.js';
 import { account, logoutAll } from '../account.js';
-import { SERVICE_NAME, SERVICE_NAME_EN, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, schedulesOf, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget, clubActivity, activityLevel, ACT_LABEL } from '../service.js';
+import { SERVICE_NAME, SERVICE_NAME_EN, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget, slist, clubActivity, activityLevel, ACT_LABEL } from '../service.js';
 import { CLUB_ID } from '../club.js';
 import { sport } from '../sport.js';
 import { accountLoginBlock, applySheet } from './join.js';
 import { backLink, pageHead, genderPicker } from './common.js';
+import { weekTabs } from './schedule.js';
 
 const rerender = () => window.dispatchEvent(new Event('rerender'));
 
@@ -69,8 +70,6 @@ function homeHub(main = false) {
   const clubs = acc ? load('clubs:' + u.uid + ':' + (acc.clubs || []).join(','), () => myClubs(u, acc)) : { data: undefined };
   const list = clubs.data;
   const joined = (list || []).filter((c) => c.member?.status === 'approved');
-  const wk = weekStart(today());
-  const sched = list ? load('week:' + wk + ':' + joined.map((c) => c.id).join(','), () => schedulesOf(joined, wk, addDays(wk, 6))) : { data: undefined };
   const cfg = load('cfg', serviceConfig, 300000);
 
   const page = h(
@@ -83,28 +82,6 @@ function homeHub(main = false) {
       u.photo ? h('img', { src: u.photo, alt: '', class: 'hub-photo', referrerPolicy: 'no-referrer' }) : h('span', { class: 'hub-photo blank' }, (u.name || '?').slice(0, 1)),
       h('span', { class: 'grow' }, h('strong', {}, u.name || '내 계정'), h('small', { class: 'muted' }, `${providerName(u)} 계정`)),
       h('button', { class: 'btn small ghost', onclick: async () => { if (await confirmSheet('로그아웃', '이 기기에서 로그아웃할까요? 클럽 로그인도 같이 풀려요.', '로그아웃')) logoutAll(); } }, '로그아웃')
-    ),
-    // 이번 주 내 일정
-    h(
-      'section',
-      { class: 'block stack' },
-      h('h2', {}, '이번 주 내 일정'),
-      sched.data === undefined
-        ? loading()
-        : !sched.data.length
-        ? h('p', { class: 'muted small' }, joined.length ? '이번 주에는 일정이 없어요.' : '가입한 클럽이 생기면 여기에 모여요.')
-        : h(
-            'div',
-            { class: 'rank-list' },
-            sched.data.map(({ clubId, clubName, s }) =>
-              h(
-                'button',
-                { class: 'rank-row' + (s.date < today() ? ' past' : ''), onclick: () => enterClub(clubId, `#/s/${s.id}`) },
-                h('span', { class: 'rank-main' }, h('strong', {}, `${fmtDate(s.date)} ${s.start}`), h('small', {}, `${clubName} · ${s.venue || ''}${s.kind === 'practice' ? ' · 연습' : ''}`)),
-                h('span', { class: 'sp' }, '›')
-              )
-            )
-          )
     ),
     // 내 클럽
     h(
@@ -134,8 +111,6 @@ function homeHub(main = false) {
     ),
     cfg.data !== undefined && (isOperatorOf(cfg.data, u) || !cfg.data?.operators?.length) && h('nav', { class: 'menu' }, h('a', { class: 'link-row', href: '#/hub/ops' }, h('span', {}, '서비스 운영자 화면'), h('span', { class: 'muted' }, '›')))
   );
-  // 첫 화면(클럽 고르기)에서는 내 클럽 목록을 맨 위로 (v1.42.0~)
-  if (main) page.querySelector('.hub-me')?.after(page.querySelector('.hub-clubs'));
   return page;
 }
 
@@ -377,4 +352,59 @@ function opsSheet(c, act) {
       h('button', { class: 'btn ghost block', onclick: () => enterClub(c.id) }, '클럽 열어 보기')
     )
   );
+}
+
+// ── 일정 탭 '내 일정 모아보기' (v1.43.0~) ─────────────────────
+//   내가 참가 신청한 일정만: 이번 주 월요일 ~ 5주 뒤. 지금 클럽은 이미 불러온 데이터,
+//   계정에 다른 클럽이 있으면 그 클럽 일정 · 참가 신청(날짜 조건 하나만 — 색인 필요 없음)을 읽어 내 회원 id로 거름
+const MINE_DAYS = 35;
+async function otherClubsMine(u, acc, from, to) {
+  const clubs = (await myClubs(u, acc)).filter((c) => c.id !== CLUB_ID && c.member?.status === 'approved' && c.member.playerId);
+  const lists = await Promise.all(
+    clubs.map(async (c) => {
+      const [scheds, att] = await Promise.all([
+        slist(`clubs/${c.id}/schedules`, [['date', '>=', from], ['date', '<=', to]]).catch(() => []),
+        slist(`clubs/${c.id}/attendance`, [['date', '>=', from]]).catch(() => []),
+      ]);
+      const mine = new Set(att.filter((a) => a.playerId === c.member.playerId).map((a) => a.scheduleId));
+      return scheds.filter((s) => mine.has(s.id)).map((s) => ({ clubId: c.id, clubName: c.name, s }));
+    })
+  );
+  return lists.flat();
+}
+
+export const mySchedPage = () => h('div', { class: 'page' }, pageHead('일정', 'My schedule'), h('div', { class: 'sticky-bar' }, weekTabs('mine')), mySchedView());
+
+function mySchedView() {
+  const t = today();
+  const from = weekStart(t);
+  const to = addDays(t, MINE_DAYS);
+  const u = authUser();
+  const acc = account();
+  const here = me()
+    ? state.schedules.filter((s) => s.date >= from && s.date <= to && attendanceOf(s.id).some((a) => a.playerId === me().id)).map((s) => ({ clubId: CLUB_ID, clubName: clubName(), s, here: true }))
+    : [];
+  const multi = !!(u && acc && (acc.clubs || []).some((id) => id !== CLUB_ID));
+  const others = multi ? load('mine:' + from + ':' + (acc.clubs || []).join(','), () => otherClubsMine(u, acc, from, to), 60000) : { data: [] };
+  const rows = [...here, ...(others.data || [])].sort((a, b) => (a.s.date + a.s.start).localeCompare(b.s.date + b.s.start));
+  const showClub = multi;
+  const open = (r) => (r.here ? (location.hash = `#/s/${r.s.id}`) : enterClub(r.clubId, `#/s/${r.s.id}`));
+  let body;
+  if (!me() && !u) body = h('p', { class: 'muted small' }, '로그인하면 내가 참가한 일정을 모아 볼 수 있어요.');
+  else if (!rows.length && others.data === undefined) body = loading();
+  else if (!rows.length) body = h('p', { class: 'muted small' }, `${MINE_DAYS}일 안에 참가 신청한 일정이 없어요.`);
+  else
+    body = h(
+      'div',
+      { class: 'rank-list' },
+      rows.map((r) =>
+        h(
+          'button',
+          { class: 'rank-row' + (r.s.date < t ? ' past' : ''), onclick: () => open(r) },
+          h('span', { class: 'rank-main' }, h('strong', {}, `${fmtDate(r.s.date)} ${r.s.start}${r.s.end ? '–' + r.s.end : ''}`), h('small', {}, [showClub && r.clubName, r.s.venue, r.s.kind === 'practice' && '연습'].filter(Boolean).join(' · '))),
+          h('span', { class: 'sp' }, '›')
+        )
+      )
+    );
+  return h('section', { class: 'block stack' }, body, others.data === undefined && rows.length > 0 && h('p', { class: 'muted small' }, '다른 클럽 일정 불러오는 중…'), multi && h('p', { class: 'muted small' }, '가입한 모든 클럽에서 내가 참가 신청한 일정이에요. 다른 클럽 일정을 누르면 그 클럽으로 들어가요.'));
 }

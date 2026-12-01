@@ -4,7 +4,6 @@ import { put, uid } from '../db.js';
 import { ratingToNtrp, RULES, MATCH_TYPES, winnerSide, matchOrder, isRated, canBorrow, computeRelations, missionLabel } from '../rules.js';
 import { pageHead, backLink, nameTag, canRecord, faceImg } from './common.js';
 import { scoreSheet } from './play.js';
-import { avatarBlock } from './avatar.js';
 import { featureOn } from '../features.js';
 
 // 화면에 보이는 점수(반올림)가 같으면 같은 등수 (1, 2, 2, 4 …). rows는 이미 정렬된 상태
@@ -101,20 +100,19 @@ export function rankView(a, b) {
       seasons.length > 1 &&
         h('div', { class: 'chips-scroll' }, seasons.map((s) => h('a', { class: 'chip' + (s.id === season.id ? ' on' : ''), href: `#/rank/${mode}/${s.id}` }, s.name)))
     ),
-    h('section', { class: 'season-band' }, h('strong', {}, `${season.name} · ${label}`), h('span', {}, `${fmtShort(season.start)} – ${fmtShort(season.end)}`)),
-    h(
-      'p',
-      { class: 'muted small' },
-      isCoin
-        ? `포인트 = 레이팅 변동 + 경기당 ${RULES.participationBonus}점 + 코인 순수익 × ${RULES.coinPoint}점`
-        : `포인트 = 레이팅 변동 + 경기당 ${RULES.participationBonus}점`
-    ),
-    h('p', { class: 'muted small' }, `${isCoin ? '코인전' : '공식전'} ${isSingles ? '단식(1:1)' : '복식(2:2)'} 경기만 반영`),
-    h('p', { class: 'muted small' }, `회원마다 처음 ${RULES.provisionalGames}경기는 적응 기간이라 순위에 들어가지 않아요 (레이팅만 반영)`),
+    // 시즌 이름 (줄바꿈) 공식전 · 복식 — 오른쪽 기간은 한 줄로 (v1.43.0~)
+    h('section', { class: 'season-band two' }, h('div', {}, h('strong', {}, season.name), h('b', {}, `${isCoin ? '코인전' : '공식전'} · ${isSingles ? '단식' : '복식'}`)), h('span', {}, `${fmtShort(season.start)} – ${fmtShort(season.end)}`)),
     ranked.length ? h('div', { class: 'rank-list' }, ranked.map((r, i) => row(r, i))) : empty(`아직 ${label} ${min}경기 이상 치른 사람이 없어요`),
     pending.length > 0 &&
       h('section', { class: 'block' }, h('h2', {}, `순위 산정 대기 (${min}경기 미만)`), h('div', { class: 'rank-list dim' }, pending.map((r) => row(r, null)))),
-    featureOn('avatar') && h('a', { class: 'link-row', href: '#/avatars' }, h('span', {}, '회원 아바타 구경'), h('span', { class: 'muted' }, '›')),
+    // 점수 설명은 맨 아래로 (v1.43.0~)
+    h(
+      'div',
+      { class: 'rank-notes' },
+      h('p', { class: 'muted small' }, isCoin ? `포인트 = 레이팅 변동 + 경기당 ${RULES.participationBonus}점 + 코인 순수익 × ${RULES.coinPoint}점` : `포인트 = 레이팅 변동 + 경기당 ${RULES.participationBonus}점`),
+      h('p', { class: 'muted small' }, `${isCoin ? '코인전' : '공식전'} ${isSingles ? '단식(1:1)' : '복식(2:2)'} 경기만 반영`),
+      h('p', { class: 'muted small' }, `회원마다 처음 ${RULES.provisionalGames}경기는 적응 기간이라 순위에 들어가지 않아요 (레이팅만 반영)`)
+    ),
     h('a', { class: 'link-row', href: '#/rules' }, h('span', {}, '점수는 어떻게 계산되나요?'), h('span', { class: 'muted' }, '›'))
   );
 }
@@ -190,7 +188,6 @@ export function profileView(id) {
       h('div', { class: 'pname-big' }, p.photo && faceImg(p, 56), p.name),
       h('div', { class: 'hero-bottom' }, h('span', {}, s.form.length ? s.form.join(' ') : '경기 기록 없음'), h('span', {}, `최고 ${s.best}연승`))
     ),
-    avatarBlock(id),
     h(
       'div',
       { class: 'stat-grid' },
@@ -266,7 +263,7 @@ function activityView(season, seasons, tabs) {
       tabs,
       seasons.length > 1 && h('div', { class: 'chips-scroll' }, seasons.map((s) => h('a', { class: 'chip' + (s.id === season.id ? ' on' : ''), href: `#/rank/activity/${s.id}` }, s.name)))
     ),
-    h('section', { class: 'season-band' }, h('strong', {}, `${season.name} · 참여`), h('span', {}, `매치 ${sum.match} · 연습 ${sum.practice}`)),
+    h('section', { class: 'season-band two' }, h('div', {}, h('strong', {}, season.name), h('b', {}, '참여')), h('span', {}, `매치 ${sum.match} · 연습 ${sum.practice}`)),
     h('p', { class: 'muted small' }, '일정에 도착 체크한 횟수예요. 일정 등록 때 고른 종류(매치 · 연습)로 나눠 셉니다'),
     ranked.length ? h('div', { class: 'rank-list' }, ranked.map((r) => row(r, r.place))) : empty('이번 시즌 참여 기록이 아직 없어요'),
     none.length > 0 && h('section', { class: 'block' }, h('h2', {}, `참여 없음 ${none.length}명`), h('div', { class: 'rank-list dim' }, none.map((r) => row(r, '–'))))

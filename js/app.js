@@ -4,7 +4,7 @@ import { homeView } from './views/home.js';
 import { weekView, scheduleView } from './views/schedule.js';
 import { playView } from './views/play.js';
 import { rankView, profileView, rulesView } from './views/rank.js';
-import { meView } from './views/me.js';
+import { meView, meEditView } from './views/me.js';
 import { avatarView, galleryView } from './views/avatar.js';
 import { adminView, setupView } from './views/admin.js';
 import { loadWeather } from './weather.js';
@@ -13,7 +13,7 @@ import { membersOnly } from './views/common.js';
 import { rallyView } from './views/rally.js';
 import { featureOn } from './features.js';
 import { applyBrand } from './brand.js';
-import { hubView } from './views/hub.js';
+import { hubView, mySchedPage } from './views/hub.js';
 import { landingView } from './views/landing.js';
 import { authUser } from './auth.js';
 import { startAccount, syncSession, landingWanted, pickWanted } from './account.js';
@@ -60,13 +60,13 @@ function route() {
     return [head, membersOnly(tab ? tab[1] : '')];
   }
   switch (head) {
-    case 'week': return ['week', weekView(a)];
+    case 'week': return ['week', a === 'mine' ? mySchedPage() : weekView(a)];
     case 's': return ['s', scheduleView(a)];
     case 'play': return ['play', playView(a, b)];
     case 'rank': return ['rank', rankView(a, b)];
     case 'p': return ['p', profileView(a)];
     case 'rules': return ['rules', rulesView()];
-    case 'me': return ['me', meView()];
+    case 'me': return ['me', a === 'edit' ? meEditView() : meView()];
     // 클럽이 끈 기능은 관리자만 (v1.32.0~)
     case 'avatar': return featureOn('avatar', true) ? ['avatar', avatarView(a)] : ['', homeView()];
     case 'avatars': return featureOn('avatar', true) ? ['avatars', galleryView()] : ['', homeView()];

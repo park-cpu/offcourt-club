@@ -114,6 +114,12 @@
 - 첫 화면 `js/views/landing.js` `landingView`: `landingWanted()`(account.js) = 클럽 고른 적 없음(`clubChosen` in club.js — 주소 ?c= · localStorage oc-club 둘 다 없음) + 회원 session 없음 + 승인된 계정 아님 → app.js route가 홈('' · home) 대신 띄우고 아래 탭 숨김. v1.41.1~ 로그인한 사람(authUser)은 소개 대신 `hubView(null, null, {main:true})`(내 클럽, 뒤로 링크 없음). 로그인 블록은 `accountLoginBlock(onIn, {club:false})`(클럽 가입 창 안 띄움) → `#/hub`. 카카오로 돌아온 뒤에도 landingWanted면 `#/hub`
 - 프로필 사진 `players.photo` = 128px JPEG data URL(기기에서 가운데 정사각으로 자름) 또는 계정 사진 주소. `faceImg(p, size)` · `photoPicker(p)` in common.js (사진 없으면 첫 글자 동그라미). playerForm(내 정보 · 회원 수정)에 칸, 순위 · 레이팅 · 참여 줄 · 회원 페이지 · 내 정보에 표시
 
+## 화면 정리 (v1.43.0~, 사용자 지정)
+- 일정 탭 위 `weekTabs`(schedule.js) '주간 일정 | 내 일정 모아보기' → `#/week/mine` = `mySchedPage`(hub.js): 이번 주 월요일 ~ 35일, 내 참가 신청만. 지금 클럽은 state, 다른 클럽은 `clubs/{id}/schedules`(날짜 범위) + `attendance`(date ≥) 읽어 members.playerId로 거름(1분 캐시). 내 클럽(#/hub)엔 일정 없음
+- 내 정보 메뉴 순서: 나의 경기정보(#/p/나) · 내 아바타 꾸미기 · 내 클럽 · 내 정보 수정(#/me/edit 화면, `meEditView`) · 알림 · 앱 설치 · 관리자 · 로그아웃. 점수 규칙은 순위 화면 맨 아래 링크로만
+- 아바타 '구경' 탭(`#/avatar/gallery`, `galleryGrid`), 회원 페이지엔 아바타 없음(`avatarBlock`은 안 씀)
+- 순위: `.seg.sub-seg` 밑줄 탭, `.season-band.two`(시즌 이름 / 유형 · 복식, 기간 nowrap), 점수 설명 `.rank-notes` 맨 아래
+
 ## 나중에 할 것
 - 애플 로그인
 

@@ -32,6 +32,10 @@ export const canEditSchedule = (s) => { const u = me(); return !!u && (s.created
 
 import { requireLogin, pageHead, backLink, nameTag, genderPicker, GENDER_LABEL } from './common.js';
 
+// 일정 탭 위 '주간 일정 | 내 일정 모아보기' (v1.43.0~)
+export const weekTabs = (cur) =>
+  h('div', { class: 'seg small' }, h('a', { href: '#/week', class: cur === 'week' ? 'on' : '' }, '주간 일정'), h('a', { href: '#/week/mine', class: cur === 'mine' ? 'on' : '' }, '내 일정 모아보기'));
+
 // ── 주간 일정 ─────────────────────────────────────────
 export function weekView(param) {
   const t = today();
@@ -82,7 +86,7 @@ export function weekView(param) {
     'div',
     { class: 'page' },
     pageHead('일정', 'Weekly', h('button', { class: 'btn primary small', onclick: () => editSchedule(null, t > start && t <= end ? t : start < t ? t : start) }, '+ 등록')),
-    h('div', { class: 'sticky-bar' }, nav),
+    h('div', { class: 'sticky-bar stack' }, weekTabs('week'), nav),
     h('div', { class: 'week' }, days),
     h('p', { class: 'muted small center' }, '굵은 테두리 = 내가 참가한 일정'),
     bookingCard() // 코트 예약 오픈 (v1.35.0~)

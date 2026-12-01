@@ -63,9 +63,9 @@ export function avatarView(tab) {
   const tabs = h(
     'div',
     { class: 'seg small' },
-    [['closet', '옷장'], ['shop', '상점'], ['missions', '미션']].map(([k, l]) => h('a', { class: ed.tab === k ? 'on' : '', href: `#/avatar/${k}` }, l))
+    [['closet', '옷장'], ['shop', '상점'], ['missions', '미션'], ['gallery', '구경']].map(([k, l]) => h('a', { class: ed.tab === k ? 'on' : '', href: `#/avatar/${k}` }, l))
   );
-  const body = ed.tab === 'shop' ? shopTab(u, items, owned, bal, change) : ed.tab === 'missions' ? missionsTab(u) : closetTab(items, owned, change);
+  const body = ed.tab === 'shop' ? shopTab(u, items, owned, bal, change) : ed.tab === 'missions' ? missionsTab(u) : ed.tab === 'gallery' ? galleryGrid() : closetTab(items, owned, change);
 
   return h(
     'div',
@@ -340,22 +340,16 @@ function missionsTab(u) {
 }
 
 // ── 구경하기 ───────────────────────────────────────────
-export function galleryView() {
+// 다른 회원 아바타 — v1.43.0~ 아바타 화면의 '구경' 탭 (#/avatar/gallery), #/avatars는 그쪽으로
+function galleryGrid() {
   const items = itemsMap();
-  const u = me();
   const updated = new Map(state.avatars.map((a) => [a.id, a.updatedAt || 0]));
   const list = activePlayers().sort((a, b) => (updated.get(b.id) || 0) - (updated.get(a.id) || 0));
-  return h(
-    'div',
-    { class: 'page' },
-    backLink('#/me', '내 정보'),
-    pageHead('아바타 구경', 'Gallery', u && h('a', { class: 'btn small primary', href: '#/avatar' }, '내 아바타')),
-    h(
-      'div',
-      { class: 'gallery' },
-      list.map((p) => h('a', { class: 'gallery-card', href: `#/p/${p.id}` }, stageCanvas(lookOf(p.id), items), h('strong', {}, p.name)))
-    )
-  );
+  return h('div', { class: 'gallery' }, list.map((p) => h('a', { class: 'gallery-card', href: `#/p/${p.id}` }, stageCanvas(lookOf(p.id), items), h('strong', {}, p.name))));
+}
+export function galleryView() {
+  if (me()) return avatarView('gallery');
+  return h('div', { class: 'page' }, pageHead('아바타 구경', 'Gallery'), galleryGrid());
 }
 
 /** 프로필 화면용 아바타 카드 */
