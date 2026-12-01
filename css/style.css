@@ -802,3 +802,19 @@ img { -webkit-user-drag: none; user-drag: none; }
 .plan-col.on { border: 2px solid var(--blue); }
 .plan-col ul { margin: 4px 0 0; padding-left: 14px; font-size: 12px; color: var(--ink-2); line-height: 1.5; }
 .plan-price { font-size: 12px; color: var(--ink-3); }
+
+/* ── 운영자 클럽 활동 (v1.38.0~) ─────────────────────── */
+.ops-row { align-items: center; gap: 10px; }
+.spark { display: inline-flex; align-items: flex-end; gap: 2px; width: 56px; height: 22px; flex: none; }
+.spark i { flex: 1; background: var(--blue-soft, #d6e2f2); border-radius: 2px 2px 0 0; min-height: 2px; }
+.spark i.now { background: var(--blue); }
+.spark.big { width: 100%; height: 90px; gap: 6px; }
+.spark.big i { position: relative; border-radius: 4px 4px 0 0; }
+.spark.big i::after { content: attr(data-v); position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.spark.big { margin-top: 14px; }
+.spark-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-2); margin-top: -4px; }
+.act-chip { margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; background: var(--grey-2); color: var(--ink-2); }
+.act-chip.act-hot { background: #dff3e4; color: #1e7a3c; }
+.act-chip.act-ok { background: var(--blue-soft, #d6e2f2); color: var(--blue-deep, #1D5294); }
+.act-chip.act-quiet { background: #fde4df; color: var(--point, #E94C2B); }
+.act-chip.act-new { background: #fff1d6; color: #9a6a12; }

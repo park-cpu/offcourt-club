@@ -50,6 +50,9 @@ const local = {
     const all = Object.values(p.length === 1 ? readJSON(SVC_KEY)[p[0]] || {} : readJSON(clubDbKey(p[1]))[p[2]] || {});
     return all.filter((d) => where.every(([k, op, v]) => (op === '==' ? d[k] === v : op === '>=' ? d[k] >= v : op === '<=' ? d[k] <= v : true)));
   },
+  async count(path, where = []) {
+    return (await local.list(path, where)).length;
+  },
   async batch(ops) {
     const svc = readJSON(SVC_KEY);
     const clubs = {};
@@ -84,6 +87,12 @@ const remote = {
     const q = fs.query(fs.collection(db, path), ...where.map(([k, op, v]) => fs.where(k, op, v)));
     return (await fs.getDocs(q)).docs.map((d) => d.data());
   },
+  // 개수만 세기 (문서를 내려받지 않음 — 1,000개당 읽기 1회 비용)
+  async count(path, where = []) {
+    const { fs, db } = await firebase();
+    const q = fs.query(fs.collection(db, path), ...where.map(([k, op, v]) => fs.where(k, op, v)));
+    return (await fs.getCountFromServer(q)).data().count;
+  },
   async batch(ops) {
     const { fs, db } = await firebase();
     const b = fs.writeBatch(db);
@@ -100,6 +109,7 @@ const S = FIREBASE_CONFIG ? remote : local;
 export const sget = (path) => S.get(path);
 export const slist = (path, where) => S.list(path, where);
 export const sbatch = (ops) => S.batch(ops);
+export const scount = (path, where) => S.count(path, where);
 const put = (path, data, merge = false) => ({ type: 'put', path, data, merge });
 
 // 권한 오류를 쉬운 말로
@@ -208,3 +218,54 @@ export function enterClub(id, hash = '#/') {
   location.href = `${location.pathname}?c=${encodeURIComponent(id)}${hash}`;
 }
 export const putOp = put;
+
+// ── 운영자: 클럽별 활동 (v1.38.0~) ────────────────────────
+//   개수 세기만 써서 싸게: 클럽당 읽기 약 12회 (회원 · 4주 일정 · 4주 참가 신청 · 주별 경기 8주 · 마지막 일정)
+//   경기 수는 날짜로만 셈 (대기 중 대진표 포함될 수 있음 — 끝난 일정은 cleanQueue가 지움)
+const ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const ACT_WEEKS = 8;
+/** 이번 주 월요일부터 거꾸로 n주: [{from, to}] (오래된 주 → 이번 주) */
+export function weekRanges(n = ACT_WEEKS, now = new Date()) {
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  return Array.from({ length: n }, (_, i) => {
+    const a = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7 * (n - 1 - i));
+    const b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6);
+    return { from: ymdOf(a), to: ymdOf(b) };
+  });
+}
+export async function clubActivity(clubId) {
+  const base = `clubs/${clubId}`;
+  const weeks = weekRanges();
+  const today = ymdOf(new Date());
+  const from4 = weeks[ACT_WEEKS - 4].from;
+  const c = (col, where) => scount(`${base}/${col}`, where).catch(() => null);
+  const [members, sched4, att4, matches, lastRows] = await Promise.all([
+    c('players', [['active', '==', true]]),
+    c('schedules', [['date', '>=', from4], ['date', '<=', weeks[ACT_WEEKS - 1].to]]),
+    c('attendance', [['date', '>=', from4], ['date', '<=', today]]),
+    Promise.all(weeks.map((w) => c('matches', [['date', '>=', w.from], ['date', '<=', w.to]]))),
+    lastSchedule(clubId, today),
+  ]);
+  return { members, sched4, att4, matches, weeks, last: lastRows };
+}
+/** 오늘까지 가장 최근 일정 날짜 */
+async function lastSchedule(clubId, today) {
+  const path = `clubs/${clubId}/schedules`;
+  if (!FIREBASE_CONFIG) {
+    const rows = await local.list(path, [['date', '<=', today]]);
+    return rows.map((r) => r.date).sort().pop() || null;
+  }
+  const { fs, db } = await firebase();
+  const snap = await fs.getDocs(fs.query(fs.collection(db, path), fs.where('date', '<=', today), fs.orderBy('date', 'desc'), fs.limit(1))).catch(() => null);
+  return snap?.docs[0]?.data().date || null;
+}
+/** 활동 상태: 'hot' 최근 2주 경기 있음 · 'ok' 4주 안 일정 있음 · 'quiet' 4주 동안 없음 · 'new' 만든 지 2주 안 */
+export function activityLevel(act, club) {
+  if (!act) return null;
+  const m = act.matches || [];
+  if ((m[m.length - 1] || 0) + (m[m.length - 2] || 0) > 0) return 'hot';
+  if (act.sched4 > 0) return 'ok';
+  if (club?.createdAt && Date.now() - club.createdAt < 14 * 86400000) return 'new';
+  return 'quiet';
+}
+export const ACT_LABEL = { hot: '활발', ok: '보통', quiet: '멈춤', new: '새 클럽' };

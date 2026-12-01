@@ -10,7 +10,7 @@ import { h, sheet, toast, field, confirmSheet, levelInput, levelLabel } from '..
 import { today, weekStart, addDays, fmtDate } from '../store.js';
 import { authUser, authReady, isDemoAuth, signOutAccount } from '../auth.js';
 import { account } from '../account.js';
-import { SERVICE_NAME, SERVICE_NAME_EN, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, schedulesOf, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget } from '../service.js';
+import { SERVICE_NAME, SERVICE_NAME_EN, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, schedulesOf, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget, clubActivity, activityLevel, ACT_LABEL } from '../service.js';
 import { CLUB_ID } from '../club.js';
 import { sport } from '../sport.js';
 import { accountLoginBlock, applySheet } from './join.js';
@@ -274,44 +274,91 @@ function opsView() {
     );
   if (!isOperatorOf(cfg.data, u)) return h('div', { class: 'page' }, ...head, h('p', { class: 'muted' }, '운영자만 볼 수 있어요.'));
   const res = load('all', allClubs, 30000);
-  const rows = (res.data || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const total = rows.reduce((s, c) => s + (c.memberCount || 0), 0);
-  const paid = rows.filter((c) => c.plan && c.plan !== 'free');
+  const clubs = res.data || [];
+  // 클럽별 활동 (개수 세기, 5분 기억)
+  const acts = new Map(clubs.map((c) => [c.id, load(`act-${c.id}`, () => clubActivity(c.id), 300000).data]));
+  const lv = (c) => activityLevel(acts.get(c.id), c);
+  const sum4 = (c) => (acts.get(c.id)?.matches || []).slice(-4).reduce((x, y) => x + (y || 0), 0);
+  const rows = clubs.slice().sort(opsSort === 'act' ? (a, b) => sum4(b) - sum4(a) || (b.createdAt || 0) - (a.createdAt || 0) : (a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const members = clubs.reduce((s, c) => s + (acts.get(c.id)?.members ?? c.memberCount ?? 0), 0);
+  const paid = clubs.filter((c) => c.plan && c.plan !== 'free');
+  const active = clubs.filter((c) => ['hot', 'ok'].includes(lv(c)));
+  const quiet = clubs.filter((c) => lv(c) === 'quiet');
+  const weekly = Array.from({ length: 8 }, (_, i) => clubs.reduce((s, c) => s + (acts.get(c.id)?.matches?.[i] || 0), 0));
+  const allLoaded = clubs.every((c) => acts.get(c.id));
   return h(
     'div',
     { class: 'page' },
     ...head,
-    h('section', { class: 'block stats3' }, h('div', {}, h('b', {}, rows.length), h('small', {}, '클럽')), h('div', {}, h('b', {}, total), h('small', {}, '회원')), h('div', {}, h('b', {}, paid.length), h('small', {}, '유료'))),
+    h('section', { class: 'block stats3' }, h('div', {}, h('b', {}, clubs.length), h('small', {}, '클럽')), h('div', {}, h('b', {}, allLoaded ? active.length : '…'), h('small', {}, '활동 중 (4주)')), h('div', {}, h('b', {}, paid.length), h('small', {}, '유료'))),
     h(
       'section',
       { class: 'block stack' },
-      h('h2', {}, '모든 클럽'),
+      h('h2', {}, '전체 경기 수 (주별)'),
+      allLoaded ? sparkBars(weekly, 'big') : loading(),
+      h('p', { class: 'muted small' }, `등록 회원 ${members}명${quiet.length ? ` · 4주 동안 활동 없는 클럽 ${quiet.length}곳` : ''}`)
+    ),
+    h(
+      'section',
+      { class: 'block stack' },
+      h('div', { class: 'row between' }, h('h2', {}, '모든 클럽'), h('div', { class: 'seg small' }, [['new', '최근 가입'], ['act', '활동 많은']].map(([k, t]) => h('button', { type: 'button', class: opsSort === k ? 'on' : '', onclick: () => ((opsSort = k), rerender()) }, t)))),
       res.data === undefined
         ? loading()
         : h(
             'div',
             { class: 'rank-list' },
             rows.map((c) => {
-              const over = planOf(c).limit && (c.memberCount || 0) > planOf(c).limit;
+              const act = acts.get(c.id);
+              const over = planOf(c).limit && (act?.members ?? c.memberCount ?? 0) > planOf(c).limit;
+              const l = lv(c);
               return h(
                 'button',
-                { class: 'rank-row', onclick: () => opsSheet(c) },
-                h('span', { class: 'rank-main' }, h('strong', {}, c.name), h('small', {}, [c.region, `${c.memberCount || 0}명`, c.visibility === 'invite' ? '초대 전용' : '검색 공개', c.createdAt && new Date(c.createdAt).toLocaleDateString('ko-KR')].filter(Boolean).join(' · '))),
+                { class: 'rank-row ops-row', onclick: () => opsSheet(c, act) },
+                h(
+                  'span',
+                  { class: 'rank-main' },
+                  h('strong', {}, c.name, l && h('span', { class: `act-chip act-${l}` }, ACT_LABEL[l])),
+                  h('small', {}, [c.region, `${act?.members ?? c.memberCount ?? 0}명`, act && `경기 4주 ${sum4(c)}`, act?.last && `마지막 일정 ${act.last.slice(5).replace('-', '/')}`].filter(Boolean).join(' · '))
+                ),
+                act ? sparkBars(act.matches) : h('span', { class: 'muted small' }, '…'),
                 h('span', { class: 'sp' + (over ? ' warn-inline' : '') }, planOf(c).label)
               );
             })
           )
     ),
+    h('p', { class: 'muted small' }, '활발 = 최근 2주 경기 있음 · 보통 = 4주 안 일정 있음 · 멈춤 = 4주 동안 일정 없음. 숫자는 5분마다 새로 셈.'),
     h('p', { class: 'muted small' }, `내 계정 ID: ${u.uid}`)
   );
 }
 
-function opsSheet(c) {
+let opsSort = 'new';
+/** 주별 막대 (오래된 주 → 이번 주) */
+function sparkBars(vals, size = '') {
+  const max = Math.max(1, ...vals.map((v) => v || 0));
+  return h(
+    'span',
+    { class: 'spark ' + size, title: vals.join(' · ') },
+    vals.map((v, i) => h('i', { class: i === vals.length - 1 ? 'now' : '', style: `height:${Math.max(6, Math.round(((v || 0) / max) * 100))}%`, 'data-v': size ? v || 0 : null }))
+  );
+}
+
+function opsSheet(c, act) {
+  const fmt = (d) => d.slice(5).replace('-', '/');
   sheet(c.name, (close) =>
     h(
       'div',
       { class: 'stack' },
-      h('p', { class: 'muted small' }, `클럽 코드 ${c.id} · 회원 ${c.memberCount || 0}명 · 관리자 계정 ${(c.admins || []).length}개`),
+      h('p', { class: 'muted small' }, `클럽 코드 ${c.id} · 관리자 계정 ${(c.admins || []).length}개${c.createdAt ? ` · ${new Date(c.createdAt).toLocaleDateString('ko-KR')} 가입` : ''}`),
+      act &&
+        h(
+          'div',
+          { class: 'stack' },
+          h('div', { class: 'stats3 block' }, h('div', {}, h('b', {}, act.members ?? '-'), h('small', {}, '회원')), h('div', {}, h('b', {}, act.sched4 ?? '-'), h('small', {}, '일정 (4주)')), h('div', {}, h('b', {}, act.att4 ?? '-'), h('small', {}, '참가 신청 (4주)'))),
+          h('p', { class: 'eyebrow' }, '주별 경기 수'),
+          sparkBars(act.matches, 'big'),
+          h('div', { class: 'spark-axis' }, h('span', {}, fmt(act.weeks[0].from)), h('span', {}, '이번 주')),
+          h('p', { class: 'muted small' }, act.last ? `마지막 일정 ${fmt(act.last)}` : '아직 지난 일정이 없어요')
+        ),
       field('요금제', h('div', { class: 'seg small' }, Object.entries(PLANS).map(([k, p]) => h('button', { type: 'button', class: (c.plan || 'free') === k ? 'on' : '', onclick: async () => { try { await setClubFields(c.id, { plan: k }); c.plan = k; forget(); close(); toast(`${p.label}로 바꿨어요`); } catch (e) { toast(niceError(e)); } } }, p.label)))),
       h('button', { class: 'btn ghost block', onclick: () => enterClub(c.id) }, '클럽 열어 보기')
     )

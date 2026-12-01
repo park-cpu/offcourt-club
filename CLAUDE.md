@@ -89,6 +89,9 @@
 - 요금제 `features.js`: `FEATURE_PLAN`(coin · avatar · hall · training · brand · bookingAlert = pro, push = free — 프로 플러스는 v1.36.0에 없앰, 예전 'plus' 값은 pro로 봄), `BETA_ALL_FREE = true`(지금은 모두 무료 → 유료 전환 때 false), 클럽 요금제 = clubs/{id}.plan(운영자가 바꿈). 클럽 관리자 기능 스위치는 없앰(settings.features 안 읽음). 코인전 막힘 = 경기 유형 목록에서 빠지고 `fixType`이 공식전으로. 표 `PLAN_TABLE` → 클럽 설정 '요금제와 기능'
 - 대표색 = 6색 + 팔레트 24색(`BRAND_PALETTE`) + 직접 고르기. 로고 없는 클럽 이름(.wordmark-text)은 산세리프
 
+## 운영자 클럽 활동 (v1.38.0~)
+- `#/hub/ops` (hub.js `opsView · opsSheet · sparkBars`): service.js `clubActivity(id)` = 개수 세기(`scount`, Firestore getCountFromServer) — 회원(active), 4주 일정 · 참가 신청(attendance 날짜), 주별 경기 8주(날짜로만 셈, 복합 색인 피하려고 status 조건 없음), 마지막 일정. `activityLevel` hot(최근 2주 경기) · ok(4주 일정) · quiet · new(가입 2주 안). 5분 캐시. Offcourt는 공개 정보를 등록해야 목록에 나옴
+
 ## 푸시 알림 (v1.36.0~)
 - 앱: `js/push.js`(`enablePush · disablePush · pushBlocker · listenForeground`, 기기 설정 localStorage `clubKey('oc-push')`) · `js/views/push.js`(내 정보 '🔔 알림 설정' `pushRow · pushSheet`). FCM 토큰(`config.js`의 `VAPID_KEY` 필요, 비어 있으면 '알림 서버 준비 중') → 최상위 `pushTokens/{토큰+클럽 해시}` {token, clubId, playerId, uid?, admin, prefs{schedule, join, booking[]}}. 규칙: 읽기 금지(서버만), 쓰기는 id · token 검사. 체험 모드는 저장만
 - 표시: `sw.js`의 push · notificationclick (데이터만 보내는 메시지 {title, body, link, tag}). 아이폰은 홈 화면 앱(iOS 16.4+)만
