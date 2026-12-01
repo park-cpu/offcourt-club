@@ -7,7 +7,7 @@ import { computeRatings, computeStats, computeCoins, computeBalls, ntrpToRating,
 import { setSport } from './sport.js';
 import { BUILTIN_ITEMS } from './avatar-items.js';
 import { DEFAULT_LOOK, LOOK_VERSION, DEFAULT_WEAR, HAIRS_BY_SEX } from './pixel.js';
-import { clubKey } from './club.js';
+import { clubKey, isHomeClub } from './club.js';
 
 export const state = Object.fromEntries(COLLECTIONS.map((c) => [c, []]));
 state.ready = false;
@@ -52,7 +52,7 @@ export const settings = () => {
   return st;
 };
 // 클럽 이름 (v1.32.0~ 화면 · 공유 글 · 창 제목에 씀)
-export const clubName = () => (settings().clubName || '').trim() || 'Offcourt';
+export const clubName = () => (settings().clubName || '').trim() || (isHomeClub ? 'Offcourt' : '클럽'); // 다른 클럽에 Offcourt 이름이 새지 않게 (v1.42.1)
 
 // ── 조회 헬퍼 ─────────────────────────────────────────
 export const playersMap = () => new Map(state.players.map((p) => [p.id, p]));

@@ -850,3 +850,6 @@ img { -webkit-user-drag: none; user-drag: none; }
 .landing-feat p { margin: 4px 0 0; }
 .landing-ic { font-size: 26px; line-height: 1; flex: none; width: 40px; height: 40px; display: grid; place-items: center; background: var(--blue-soft); border-radius: 12px; }
 .landing-beta { background: var(--blue-soft); color: var(--blue); font-weight: 700; border-radius: 10px; padding: 10px 12px; margin: 0; }
+.me-club-mark { display: flex; justify-content: center; margin: 8px 0 4px; }
+.me-club-mark .wordmark-img { max-height: 56px; width: auto; }
+.me-club-mark .wordmark-text { font-size: 26px; font-weight: 800; color: var(--blue); }

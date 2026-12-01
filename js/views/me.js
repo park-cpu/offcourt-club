@@ -3,12 +3,12 @@ import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName }
 import { isHomeClub } from '../club.js';
 import { stageCanvas } from '../pixel.js';
 import { db } from '../db.js';
-import { pageHead, loginSheet, linkRow, playerForm, faceImg } from './common.js';
+import { pageHead, loginSheet, linkRow, playerForm, faceImg, clubMark } from './common.js';
 import { APP_VERSION } from '../version.js';
 import { installRow } from '../install.js';
 import { featureOn } from '../features.js';
-import { authUser, signOutAccount, providerName } from '../auth.js';
-import { myMember, isOpenClub } from '../account.js';
+import { authUser, providerName } from '../auth.js';
+import { myMember, isOpenClub, logoutAll } from '../account.js';
 import { accountSheet, joinBanner } from './join.js';
 import { SERVICE_NAME } from '../service.js';
 import { pushRow } from './push.js';
@@ -34,12 +34,13 @@ export function meView() {
             { class: 'block hub-me' },
             acc.photo ? h('img', { src: acc.photo, alt: '', class: 'hub-photo', referrerPolicy: 'no-referrer' }) : h('span', { class: 'hub-photo blank' }, (acc.name || '?').slice(0, 1)),
             h('span', { class: 'grow' }, h('strong', {}, acc.name || '내 계정'), h('small', { class: 'muted' }, `${providerName(acc)} 계정으로 로그인됨`)),
-            h('button', { class: 'btn small ghost', onclick: async () => { await signOutAccount().catch(() => {}); window.dispatchEvent(new Event('rerender')); } }, '로그아웃')
+            h('button', { class: 'btn small ghost', onclick: logoutAll }, '로그아웃')
           )
         : h(
             'section',
             { class: 'block center' },
-            h('img', { src: 'assets/badge.png', alt: '', class: 'badge-img' }),
+            // 지금 클럽 로고 (예전엔 어느 클럽이든 Offcourt 배지, v1.42.1 고침)
+            isHomeClub ? h('img', { src: 'assets/badge.png', alt: '', class: 'badge-img' }) : h('div', { class: 'me-club-mark' }, clubMark()),
             h('p', {}, '로그인하면 참가 신청, 출석, 점수 기록을 할 수 있어요.'),
             h('button', { class: 'btn primary block', onclick: () => loginSheet() }, '로그인'),
             h('p', { class: 'muted small' }, '회원 등록은 관리자가 해요. PIN을 모르면 관리자에게 물어보세요.')
@@ -89,11 +90,8 @@ export function meView() {
           class: 'link-row',
           onclick: async () => {
             if (await confirmSheet('로그아웃', '이 기기에서 로그아웃할까요?', '로그아웃')) {
-              // 계정 먼저 로그아웃 → 그다음 클럽 로그인 해제 (반대로 하면 그 사이 화면이 다시 그려질 때
-              //   계정 연결로 클럽 로그인이 되살아남, v1.40.0 고침)
-              await signOutAccount().catch(() => {});
-              session.clear();
-              window.dispatchEvent(new Event('rerender'));
+              // 계정 · 클럽 로그인 모두 풀고 코트메이트 첫 화면으로 (v1.42.1~, account.js)
+              logoutAll();
             }
           },
         },

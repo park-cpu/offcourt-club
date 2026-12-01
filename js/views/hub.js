@@ -11,7 +11,7 @@ import { itemsAdmin } from './admin-items.js';
 import { customItems } from '../store.js';
 import { today, weekStart, addDays, fmtDate, session } from '../store.js';
 import { authUser, authReady, isDemoAuth, signOutAccount, providerName } from '../auth.js';
-import { account } from '../account.js';
+import { account, logoutAll } from '../account.js';
 import { SERVICE_NAME, SERVICE_NAME_EN, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, schedulesOf, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget, clubActivity, activityLevel, ACT_LABEL } from '../service.js';
 import { CLUB_ID } from '../club.js';
 import { sport } from '../sport.js';
@@ -82,7 +82,7 @@ function homeHub(main = false) {
       { class: 'block hub-me' },
       u.photo ? h('img', { src: u.photo, alt: '', class: 'hub-photo', referrerPolicy: 'no-referrer' }) : h('span', { class: 'hub-photo blank' }, (u.name || '?').slice(0, 1)),
       h('span', { class: 'grow' }, h('strong', {}, u.name || '내 계정'), h('small', { class: 'muted' }, `${providerName(u)} 계정`)),
-      h('button', { class: 'btn small ghost', onclick: async () => { if (await confirmSheet('계정 로그아웃', '이 기기에서 계정 로그아웃할까요? 클럽 로그인도 같이 풀려요.', '로그아웃')) { await signOutAccount(); session.clear(); forget(); rerender(); } } }, '로그아웃')
+      h('button', { class: 'btn small ghost', onclick: async () => { if (await confirmSheet('로그아웃', '이 기기에서 로그아웃할까요? 클럽 로그인도 같이 풀려요.', '로그아웃')) logoutAll(); } }, '로그아웃')
     ),
     // 이번 주 내 일정
     h(

@@ -3,7 +3,7 @@
 //   구글(체험 모드는 체험 계정)로 로그인 + 이 클럽 members/{uid}가 승인(approved) + playerId
 //   → 이 기기 로그인(session)을 그 회원으로 자동으로 맞춤. 이름 + PIN 로그인은 옮기는 기간 동안 그대로
 // ─────────────────────────────────────────────────────────────
-import { authUser, onAuth, startAuth } from './auth.js';
+import { authUser, onAuth, startAuth, signOutAccount } from './auth.js';
 import { state, session } from './store.js';
 import { loadAccount, rememberClub, getClub, LEGACY_CLUBS, PICKED_KEY } from './service.js';
 import { CLUB_ID, clubChosen } from './club.js';
@@ -45,6 +45,22 @@ export const pickWanted = () => {
     return false;
   }
 };
+/**
+ * 로그아웃 (v1.42.1~): 계정 · 모든 클럽의 이 기기 로그인 · 기억한 클럽을 지우고 코트메이트 첫 화면으로
+ *   (계정 먼저 — 반대로 하면 그 사이 syncSession이 클럽 로그인을 되살림)
+ */
+export async function logoutAll() {
+  await signOutAccount().catch(() => {});
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k === 'offcourt-session' || k.startsWith('offcourt-session@') || k === 'oc-club')
+      .forEach((k) => localStorage.removeItem(k));
+    ['oc-club-picked', 'oc-back', 'oc-back-play'].forEach((k) => sessionStorage.removeItem(k));
+  } catch {}
+  // 주소의 ?c= 를 빼고 새로 불러옴 (지금 클럽 · 첫 화면 판단은 불러올 때 정해지므로)
+  history.replaceState(null, '', location.pathname + '#/');
+  location.reload();
+}
 /** 이름 + PIN만으로 쓰던 클럽이고 아직 열어 두는 중 (본인 확인 PIN으로 바로 연결 가능) */
 export const isOpenClub = () => LEGACY_CLUBS.includes(CLUB_ID) && (!profile || profile.open !== false);
 
