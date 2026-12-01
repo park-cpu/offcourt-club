@@ -1,4 +1,4 @@
-import { h, empty, pct, fmtNum, ntrpText, toast, confirmSheet } from '../ui.js';
+import { h, empty, pct, fmtNum, ntrpText, toast, confirmSheet, levelLabel } from '../ui.js';
 import { state, settings, currentSeason, seasonList, seasonStats, derived, activePlayers, careerText, me, isAdmin, fmtShort, today, addDays, playersMap, ballRulesAt, weekRules, weekStart, sessionCounts } from '../store.js';
 import { put, uid } from '../db.js';
 import { ratingToNtrp, RULES, MATCH_TYPES, winnerSide, matchOrder, isRated, canBorrow, computeRelations, missionLabel } from '../rules.js';
@@ -75,7 +75,7 @@ export function rankView(a, b) {
         'span',
         { class: 'rank-main' },
         h('strong', {}, r.name),
-        h('small', {}, (isCoin ? `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · ${coinText(r.coins)}` : `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · NTRP ${ntrpText(r.ntrp)}`) + (i == null && r.adapt ? ` · 적응 ${r.adapt}경기 제외` : ''))
+        h('small', {}, (isCoin ? `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · ${coinText(r.coins)}` : `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · ${levelLabel()} ${ntrpText(r.ntrp)}`) + (i == null && r.adapt ? ` · 적응 ${r.adapt}경기 제외` : ''))
       ),
       h('span', { class: 'sp' }, Math.round(r.sp), h('small', {}, 'pt'))
     );
@@ -130,7 +130,7 @@ function ratingTable() {
       'a',
       { class: 'rank-row', href: `#/p/${r.id}` },
       h('span', { class: 'rank-num' }, num),
-      h('span', { class: 'rank-main' }, h('strong', {}, r.name), h('small', {}, `NTRP ${ntrpText(r.ntrp)} → 추정 ${ratingToNtrp(r.r).toFixed(1)} · ${extra}`)),
+      h('span', { class: 'rank-main' }, h('strong', {}, r.name), h('small', {}, `${levelLabel()} ${ntrpText(r.ntrp)} → 추정 ${ntrpText(ratingToNtrp(r.r))} · ${extra}`)),
       h('span', { class: 'sp' }, Math.round(r.r))
     );
   return h(
@@ -175,7 +175,7 @@ export function profileView(id) {
     h(
       'section',
       { class: 'hero hero-p' },
-      h('div', { class: 'hero-top' }, h('span', {}, `NTRP ${ntrpText(p.ntrp)}`), h('span', {}, `구력 ${careerText(p.since)}`)),
+      h('div', { class: 'hero-top' }, h('span', {}, `${levelLabel()} ${ntrpText(p.ntrp)}`), h('span', {}, `구력 ${careerText(p.since)}`)),
       h('div', { class: 'pname-big' }, p.name),
       h('div', { class: 'hero-bottom' }, h('span', {}, s.form.length ? s.form.join(' ') : '경기 기록 없음'), h('span', {}, `최고 ${s.best}연승`))
     ),
@@ -184,7 +184,7 @@ export function profileView(id) {
       'div',
       { class: 'stat-grid' },
       big('코인', bal, bal <= 0 ? 'warn' : '', (coins.debt.get(id) ?? 0) > 0 ? `남은 대출 ${coins.debt.get(id)}` : ''),
-      big('레이팅', Math.round(r), '', `추정 NTRP ${ratingToNtrp(r).toFixed(1)}`),
+      big('레이팅', Math.round(r), '', `추정 ${levelLabel()} ${ntrpText(ratingToNtrp(r))}`),
       big('통산', `${s.wins}-${s.losses}`, '', `승률 ${pct(s.winRate)}`),
       big('공식전 포인트', ss && ss.games ? Math.round(ss.sp) : '-', '', ss && ss.games ? `${ss.wins}승 ${ss.losses}패${rankOf('official')}` : '이번 시즌 기록 없음'),
       big('코인전 포인트', cs && cs.games ? Math.round(cs.sp) : '-', '', cs && cs.games ? `${cs.wins}승 ${cs.losses}패 · 코인 ${fmtNum(cs.coins)}${rankOf('coin')}` : '이번 시즌 기록 없음'),

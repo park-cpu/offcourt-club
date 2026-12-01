@@ -7,7 +7,7 @@ import { settings } from '../store.js';
 import { put } from '../db.js';
 import { fileToImage } from '../pixelate.js';
 import { BRAND_COLORS } from '../brand.js';
-import { FEATURE_LIST, featureEnabled } from '../features.js';
+import { featureList, featureEnabled } from '../features.js';
 import { CLUB_ID, isHomeClub } from '../club.js';
 
 // 로고: 세로 120px 이하 PNG로 줄여 저장 (문서 1MB 제한 · 200KB 안쪽)
@@ -63,7 +63,7 @@ export function clubBlock() {
   const featBox = h(
     'div',
     { class: 'stack' },
-    FEATURE_LIST.map(([k, label, desc]) => {
+    featureList().map(([k, label, desc]) => {
       const box = h('input', { type: 'checkbox', checked: featureEnabled(k), onchange: (e) => (v.features[k] = e.target.checked) });
       return h('label', { class: 'check feat' }, box, h('span', {}, h('strong', {}, label), h('small', { class: 'muted' }, desc)));
     })

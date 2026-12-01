@@ -4,6 +4,8 @@
 // 그래서 점수를 수정/취소하면 코인·레이팅·순위가 자동으로 바로잡힙니다.
 // ─────────────────────────────────────────────────────────────
 
+import { sport } from './sport.js';
+
 export const RULES = {
   // NTRP → 시작 레이팅. NTRP 3.0 = 1000, 0.5 차이마다 100점
   ratingBase: 1000,
@@ -44,28 +46,17 @@ export const MATCH_TYPES = {
 
 const localYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export const ntrpToRating = (ntrp) =>
-  RULES.ratingBase + ((Number(ntrp) || 3) - 3) * RULES.ratingPerNtrp;
+// 등급 ↔ 레이팅은 종목 팩 (테니스: NTRP 3.0 = 1000, 1.0 차이 = 200점) (v1.33.0~)
+export const ntrpToRating = (ntrp) => sport().level.toRating(ntrp);
 
-export const ratingToNtrp = (r) => {
-  const n = 3 + (r - RULES.ratingBase) / RULES.ratingPerNtrp;
-  return Math.max(1, Math.min(7, Math.round(n * 10) / 10));
-};
+export const ratingToNtrp = (r) => sport().level.fromRating(r);
 
 export const expected = (ra, rb) => 1 / (1 + Math.pow(10, (rb - ra) / 400));
 
-// 점수차 가중치: 7:6 / 6:5 → 1.0, 6:4 → 1.1 … 6:0 → 1.5
-export const marginMult = (a, b) => {
-  const d = Math.abs((a || 0) - (b || 0));
-  return 1 + 0.1 * Math.max(0, Math.min(d, 6) - 1);
-};
+// 점수차 가중치 · 코인전 판돈은 종목 팩 (테니스: 6:0 ×1.5 … 7:6 ×1.0, 베이글 2개)
+export const marginMult = (a, b) => sport().scoring.margin(a, b);
 
-// 코인전 판돈: 기본 1개, 베이글(6:0 등 패자 0게임)이면 2개
-export const coinStake = (m) => {
-  const lo = Math.min(m.scoreA, m.scoreB);
-  const hi = Math.max(m.scoreA, m.scoreB);
-  return lo === 0 && hi >= 6 ? 2 : 1;
-};
+export const coinStake = (m) => sport().scoring.stake(m.scoreA, m.scoreB);
 
 export const winnerSide = (m) =>
   m.scoreA > m.scoreB ? 'A' : m.scoreB > m.scoreA ? 'B' : null;

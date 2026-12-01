@@ -1,4 +1,4 @@
-import { h, sheet, toast, confirmSheet, ntrpText } from '../ui.js';
+import { h, sheet, toast, confirmSheet, ntrpText, levelLabel } from '../ui.js';
 import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName } from '../store.js';
 import { isHomeClub } from '../club.js';
 import { stageCanvas } from '../pixel.js';
@@ -48,7 +48,7 @@ export function meView() {
         'div',
         { class: 'me-info' },
         h('strong', { class: 'me-name' }, u.name),
-        h('dl', { class: 'kv' }, h('dt', {}, 'NTRP'), h('dd', {}, ntrpText(u.ntrp)), h('dt', {}, '구력'), h('dd', {}, careerText(u.since)), h('dt', {}, '코인'), h('dd', {}, coins.bal.get(u.id) ?? 0))
+        h('dl', { class: 'kv' }, h('dt', {}, levelLabel()), h('dd', {}, ntrpText(u.ntrp)), h('dt', {}, '구력'), h('dd', {}, careerText(u.since)), h('dt', {}, '코인'), h('dd', {}, coins.bal.get(u.id) ?? 0))
       )
     ),
     h(

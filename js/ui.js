@@ -1,4 +1,5 @@
 // 작은 DOM 헬퍼 + 바텀시트 + 토스트
+import { sport } from './sport.js';
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -166,8 +167,16 @@ export const empty = (text, action) => h('div', { class: 'empty' }, h('p', {}, t
 export const fmtNum = (n, d = 0) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(d);
 export const pct = (x) => Math.round(x * 100) + '%';
 
-export const NTRP_OPTIONS = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5].map((n) => [n, n.toFixed(1)]);
-export const ntrpText = (n) => (Number(n) || 0).toFixed(1);
+// 등급 고르기 · 표시는 종목 팩 (v1.33.0~). NTRP_OPTIONS는 예전 이름 그대로 (테니스 값)
+export const NTRP_OPTIONS = sport().level.options;
+export const levelOptions = () => sport().level.options;
+export const ntrpText = (n) => sport().level.text(n);
+// 등급 이름 (테니스 'NTRP') · 등급 입력칸
+export const levelLabel = () => sport().level.label;
+export const levelInput = (value, disabled) => {
+  const L = sport().level;
+  return h('input', { class: 'input', type: 'number', step: String(L.step), min: String(L.min), max: String(L.max), value: value ?? L.start, disabled: !!disabled });
+};
 export const fmtShortRange = (a, b) => {
   const [, am, ad] = a.split('-').map(Number);
   const [, bm, bd] = b.split('-').map(Number);

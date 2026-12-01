@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────────────────────
 import { db, COLLECTIONS } from './db.js';
 import { computeRatings, computeStats, computeCoins, computeBalls, ntrpToRating, RULES } from './rules.js';
+import { setSport } from './sport.js';
 import { BUILTIN_ITEMS } from './avatar-items.js';
 import { DEFAULT_LOOK, LOOK_VERSION, DEFAULT_WEAR, HAIRS_BY_SEX } from './pixel.js';
 import { clubKey } from './club.js';
@@ -44,7 +45,11 @@ export const ballRulesAt = (date) => {
   return v ? { ...RULES.balls, ...v } : RULES.balls;
 };
 export const weekRules = (wk) => ballRulesAt(addDays(wk, 6));
-export const settings = () => ({ ...DEFAULT_SETTINGS, ...(state.settings.find((s) => s.id === 'main') || {}) });
+export const settings = () => {
+  const st = { ...DEFAULT_SETTINGS, ...(state.settings.find((s) => s.id === 'main') || {}) };
+  setSport(st.sport); // 클럽 종목 팩 (없으면 테니스) (v1.33.0~)
+  return st;
+};
 // 클럽 이름 (v1.32.0~ 화면 · 공유 글 · 창 제목에 씀)
 export const clubName = () => (settings().clubName || '').trim() || 'Offcourt';
 

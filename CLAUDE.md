@@ -83,6 +83,13 @@
 - 클럽 정보: settings.main `clubName · clubColor · clubLogo(PNG data URL, 세로 120px) · features{키: bool}` — 관리자 '클럽 설정' 위쪽(`admin-club.js`). 색은 `brand.js` `applyBrand`가 --blue · --blue-deep · --blue-soft · --win을 바꿈, 로고는 `clubMark`(common.js). 기능 스위치 `featureOn`/`featureEnabled`(features.js, 기본값 `FEATURES`) — 꺼진 기능은 관리자만 들어감
 - ⚠️ 아직 Firestore 규칙은 누구나 쓰기 가능 → 2단계 전에는 다른 클럽에 실제 공개하지 말 것
 
+## 종목 팩 (v1.33.0~)
+- 클럽 하나 = 종목 하나. `settings.main.sport`(없으면 'tennis') → `store.settings()`가 부를 때마다 `setSport` (`js/sport.js`의 `SPORTS` 등록부, `sport()`로 지금 팩)
+- 테니스 팩 `js/sports/tennis.js`: `level`(label 'NTRP', options · text · toRating · fromRating · step/min/max · newbie · hint) · `scoring`(max · start · presets · margin · stake) · `outdoor`(날씨) · `extras`{rally, analysis} · `training`(`tennis-training.js`의 LEVEL_HINT · FOCUS · DRILLS · levelOf + WARM · COOL · ORDER) · `court`{viewBox, draw} · `anim`(`tennis-court.js`의 ANIM)
+- 등급 값은 종목과 상관없이 `players.ntrp` 칸 그대로. 화면 글자는 `levelLabel()` · 입력칸 `levelInput()` (ui.js). rules.js의 `ntrpToRating · ratingToNtrp · marginMult · coinStake`, training.js · drill-anim.js 엔진, play.js 점수 시트, weather.js(`outdoor` 아니면 숨김), features.js(`SPORT_ONLY` rally · analysis는 팩 extras가 켜야 — 관리자도)가 팩을 읽음
+- 예전 이름 export(`NTRP_OPTIONS`, training.js의 `FOCUS · DRILLS · LEVEL_HINT`, drill-anim.js의 `ANIM`)는 배포 직후 캐시 섞임 대비로 남김
+- TODO: 규칙 설명 화면(rank.js `rulesView`)은 아직 테니스 글. 새 종목 팩 = 피클볼(DUPR 등급, 11점 · 2점차, 키친 드릴) · 배드민턴(급수, 21점 랠리 포인트)
+
 ## 나중에 할 것
 - 카카오 로그인 연동 (보류 중). 간단 버전 = 카카오 계정을 기존 회원에 연결(GitHub Pages 그대로), 보안 강화 버전 = Firebase Blaze + Cloud Functions 커스텀 토큰
 

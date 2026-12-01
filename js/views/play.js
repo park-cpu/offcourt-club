@@ -5,6 +5,7 @@ import {
 import { put, remove, batch, uid, db } from '../db.js';
 import { generate, capacity, groupOk, splitsOf } from '../matchmaker.js';
 import { MATCH_TYPES, coinStake, RULES } from '../rules.js';
+import { sport } from '../sport.js';
 import { requireLogin, pageHead, backLink, nameTag, matchCard, canRecord, recordDeniedMsg, teamNames, FORMAT_LABEL } from './common.js';
 import { addGuest, canEditSchedule } from './schedule.js';
 import { trainingBlock } from './training.js';
@@ -652,8 +653,9 @@ export function scoreSheet(m) {
   if (!canRecord(m)) return toast(recordDeniedMsg(m));
   const done = m.status === 'done';
   sheet(done ? '기록 수정' : '점수 입력', (close) => {
-    let a = m.scoreA ?? 6;
-    let b = m.scoreB ?? (done ? 0 : 4);
+    const SC = sport().scoring; // 점수 방식은 종목 팩 (테니스: 게임 수, 최대 9) (v1.33.0~)
+    let a = m.scoreA ?? SC.start[0];
+    let b = m.scoreB ?? (done ? 0 : SC.start[1]);
     let type = m.type;
     const view = h('div', { class: 'stack' });
     const stepper = (get, set) =>
@@ -662,9 +664,9 @@ export function scoreSheet(m) {
         { class: 'stepper' },
         h('button', { onclick: () => { set(Math.max(0, get() - 1)); render(); }, 'aria-label': '빼기' }, '−'),
         h('span', { class: 'num' }, get()),
-        h('button', { onclick: () => { set(Math.min(9, get() + 1)); render(); }, 'aria-label': '더하기' }, '+')
+        h('button', { onclick: () => { set(Math.min(SC.max, get() + 1)); render(); }, 'aria-label': '더하기' }, '+')
       );
-    const presets = [[6, 0], [6, 1], [6, 2], [6, 3], [6, 4], [7, 5], [7, 6]];
+    const presets = SC.presets;
     const render = () => {
       view.replaceChildren(...h('div', {}, // h()로 배열·false 정리
         h(

@@ -4,6 +4,7 @@
 //   클럽 관리자가 '클럽 설정'에서 바꾸면 settings.features[키]에 저장 → 없으면 아래 기본값
 // ─────────────────────────────────────────────────────────────
 import { isAdmin, settings } from './store.js';
+import { sport } from './sport.js';
 
 // 기본값
 export const FEATURES = {
@@ -24,11 +25,18 @@ export const FEATURE_LIST = [
   ['analysis', '영상 분석 (시험 중)', '꺼져 있으면 관리자만 볼 수 있어요'],
 ];
 
+// 종목 팩이 켜 줘야 쓸 수 있는 기능
+const SPORT_ONLY = { rally: 1, analysis: 1 };
+/** 이 종목에 있는 기능만 (관리자 '클럽 설정' 목록) */
+export const featureList = () => (settings(), FEATURE_LIST.filter(([k]) => sportHas(k)));
+
 /** 이 클럽에서 켜져 있는지 */
 export const featureEnabled = (key) => {
-  const v = settings().features?.[key];
+  const v = settings().features?.[key]; // settings()가 클럽 종목 팩도 맞춰 둠
+  if (!sportHas(key)) return false; // 종목에 없는 기능(랠리 게임 · 영상 분석은 테니스만)은 항상 꺼짐 (v1.33.0~)
   return typeof v === 'boolean' ? v : FEATURES[key] !== false;
 };
+const sportHas = (key) => !(key in SPORT_ONLY) || !!sport().extras?.[key];
 
 /** 이 사람에게 보여 줄지: 켜져 있으면 모두, 꺼져 있으면 관리자만(adminToo = true일 때) */
-export const featureOn = (key, adminToo = false) => featureEnabled(key) || (adminToo && isAdmin());
+export const featureOn = (key, adminToo = false) => featureEnabled(key) || (adminToo && isAdmin() && sportHas(key));

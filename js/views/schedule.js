@@ -1,4 +1,5 @@
-import { h, sheet, toast, field, go, confirmSheet, empty, ntrpText, select } from '../ui.js';
+import { h, sheet, toast, field, go, confirmSheet, empty, ntrpText, select, levelLabel, levelInput } from '../ui.js';
+import { sport } from '../sport.js';
 import {
   state, me, isAdmin, today, weekStart, addDays, parseYmd, DOW, fmtDate, attendanceOf, scheduleById, courtsOf, person, matchesOf, rosterOf, capacityOf, countText, kindOf, SESSION_KINDS,
 } from '../store.js';
@@ -161,7 +162,7 @@ const personRow = (a, u) => {
   const p = person(a.playerId);
   const info = a.isGuest
     ? `게스트 · ${GENDER_LABEL[p.gender] || ''} · ${ntrpText(p.ntrp)} · 초대 ${person(p.invitedBy).name}`
-    : `${GENDER_LABEL[p.gender] || ''} · NTRP ${ntrpText(p.ntrp)}`;
+    : `${GENDER_LABEL[p.gender] || ''} · ${levelLabel()} ${ntrpText(p.ntrp)}`;
   return h(
     'li',
     {},
@@ -202,7 +203,7 @@ export function addGuest(s, { arrived = false } = {}) {
   if (!requireLogin(() => addGuest(s, { arrived }))) return;
   sheet('게스트 추가', (close) => {
     const name = h('input', { class: 'input', placeholder: '게스트 이름', maxLength: 12 });
-    const ntrp = h('input', { class: 'input', type: 'number', step: '0.5', min: '1', max: '7', value: '2.5' });
+    const ntrp = levelInput(sport().level.newbie);
     const gender = genderPicker('');
     const save = async () => {
       if (!name.value.trim()) return toast('이름을 입력해 주세요');
@@ -221,8 +222,8 @@ export function addGuest(s, { arrived = false } = {}) {
       { class: 'stack' },
       field('이름', name),
       field('성별', gender.node),
-      field('NTRP (대진 · 레이팅 계산용)', ntrp),
-      h('p', { class: 'muted small' }, '게스트가 낀 경기는 코인전이 불가해요. 공식전은 게스트를 입력한 NTRP 실력으로 보고 같이 뛴 회원의 승패 · 레이팅 · 순위에 반영돼요.'),
+      field(`${levelLabel()} (대진 · 레이팅 계산용)`, ntrp),
+      h('p', { class: 'muted small' }, `게스트가 낀 경기는 코인전이 불가해요. 공식전은 게스트를 입력한 ${levelLabel()} 실력으로 보고 같이 뛴 회원의 승패 · 레이팅 · 순위에 반영돼요.`),
       h('button', { class: 'btn primary block', onclick: save }, '추가')
     );
   });

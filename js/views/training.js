@@ -6,8 +6,9 @@
 import { h, sheet, toast, confirmSheet } from '../ui.js';
 import { me, person, rosterOf, scheduleTime, courtsOf } from '../store.js';
 import { put } from '../db.js';
-import { drillAnim, ANIM } from '../drill-anim.js';
-import { LEVELS, LEVEL_HINT, FOCUS, PHASES, drillById, phaseOf, buildPlan, swapDrill, levelFromNtrp, groupsOf } from '../training.js';
+import { drillAnim, hasAnim } from '../drill-anim.js';
+import { LEVELS, levelHint, focusList, PHASES, drillById, phaseOf, buildPlan, swapDrill, levelFromNtrp, groupsOf } from '../training.js';
+import { levelLabel } from '../ui.js';
 
 const durationOf = (s) => Math.round((scheduleTime(s, 'end') - scheduleTime(s, 'start')) / 60000) || 120;
 const hm = (base, add) => {
@@ -63,7 +64,7 @@ export function trainingBlock(s, canEdit) {
             h('span', { class: 'train-main' }, h('strong', {}, d.name), h('small', {}, d.who, goal ? ` · 목표: ${goal}` : '')),
             canEdit && (phase === 'main' || phase === 'live') && h('button', { class: 'train-swap', 'aria-label': '다른 드릴로', onclick: (e) => { e.preventDefault(); swap(s, i); } }, '↻')
           ),
-          h('div', { class: 'train-detail' }, ANIM[d.id] && h('div', { class: 'anim-box' }), h('p', { class: 'eyebrow' }, '하는 방법'), h('ol', {}, d.how.map((x) => h('li', {}, x))), h('p', { class: 'eyebrow' }, '포인트'), h('ul', {}, d.tip.map((x) => h('li', {}, x))))
+          h('div', { class: 'train-detail' }, hasAnim(d.id) && h('div', { class: 'anim-box' }), h('p', { class: 'eyebrow' }, '하는 방법'), h('ol', {}, d.how.map((x) => h('li', {}, x))), h('p', { class: 'eyebrow' }, '포인트'), h('ul', {}, d.tip.map((x) => h('li', {}, x))))
         )
       )
     );
@@ -74,7 +75,7 @@ export function trainingBlock(s, canEdit) {
     { class: 'block train' },
     h('h2', {}, '훈련 커리큘럼'),
     // 레벨 · 집중은 버튼처럼 안 보이게 글자로 (v1.31.3~)
-    h('p', { class: 'train-meta' }, h('b', {}, LEVELS[t.level]), ' · ', h('b', {}, FOCUS[t.focus]?.label || '종합'), ' 집중 · ', `총 ${at}분`, t.per ? ` · 코트당 ${t.per}명 기준` : ''),
+    h('p', { class: 'train-meta' }, h('b', {}, LEVELS[t.level]), ' · ', h('b', {}, focusList()[t.focus]?.label || '종합'), ' 집중 · ', `총 ${at}분`, t.per ? ` · 코트당 ${t.per}명 기준` : ''),
     // 만든 뒤 인원이 바뀌어 지금 인원으로 못 하는 드릴이 있으면 안내
     canEdit && (() => {
       const g = groupOf(s);
@@ -124,7 +125,7 @@ async function clear(s) {
 
 function planSheet(s) {
   const t = s.training;
-  // 처음엔 참가자 평균 NTRP로 레벨 추천
+  // 처음엔 참가자 평균 등급(테니스 NTRP)으로 레벨 추천
   const people = rosterOf(s).map((a) => person(a.playerId)).filter((p) => p.ntrp);
   const avg = people.length ? people.reduce((x, p) => x + Number(p.ntrp), 0) / people.length : 0;
   const v = { level: t?.level || levelFromNtrp(avg), focus: t?.focus || 'mix', minutes: t?.minutes || durationOf(s) };
@@ -136,11 +137,11 @@ function planSheet(s) {
     const draw = () => {
       levelBox.replaceChildren(
         h('div', { class: 'seg small' }, Object.entries(LEVELS).map(([k, l]) => h('button', { type: 'button', class: v.level === +k ? 'on' : '', onclick: () => { v.level = +k; draw(); } }, l))),
-        h('p', { class: 'muted small' }, LEVEL_HINT[v.level] + (avg ? ` (참가자 평균 NTRP ${avg.toFixed(1)})` : ''))
+        h('p', { class: 'muted small' }, levelHint(v.level) + (avg ? ` (참가자 평균 ${levelLabel()} ${avg.toFixed(1)})` : ''))
       );
       focusBox.replaceChildren(
-        h('div', { class: 'chips-wrap' }, Object.entries(FOCUS).map(([k, f]) => h('button', { type: 'button', class: 'chip' + (v.focus === k ? ' on' : ''), onclick: () => { v.focus = k; draw(); } }, f.label))),
-        h('p', { class: 'muted small' }, FOCUS[v.focus].desc)
+        h('div', { class: 'chips-wrap' }, Object.entries(focusList()).map(([k, f]) => h('button', { type: 'button', class: 'chip' + (v.focus === k ? ' on' : ''), onclick: () => { v.focus = k; draw(); } }, f.label))),
+        h('p', { class: 'muted small' }, focusList()[v.focus].desc)
       );
       minBox.replaceChildren(
         h('div', { class: 'chips-wrap' }, [...new Set([60, 90, 120, 150, 180, durationOf(s)])].filter((m) => m >= 30 && m <= 240).sort((a, b) => a - b).map((m) => h('button', { type: 'button', class: 'chip' + (v.minutes === m ? ' on' : ''), onclick: () => { v.minutes = m; draw(); } }, `${m}분`))),

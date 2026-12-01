@@ -1,4 +1,4 @@
-import { h, sheet, toast, field, select, go, confirmSheet, empty, ntrpText } from '../ui.js';
+import { h, sheet, toast, field, select, go, confirmSheet, empty, ntrpText, levelLabel, levelInput } from '../ui.js';
 import { state, me, isAdmin, settings, derived, today, fmtShort, careerText, hashPin, session, customItems, seasonList, currentSeason } from '../store.js';
 import { ratingToNtrp, RULES } from '../rules.js';
 import { put, remove, batch, uid, db, COLLECTIONS } from '../db.js';
@@ -38,7 +38,7 @@ export function adminView(sub) {
       h(
         'section',
         { class: 'block stack' },
-        h('h2', {}, `NTRP 확인 필요 ${checks.length}명`),
+        h('h2', {}, `${levelLabel()} 확인 필요 ${checks.length}명`),
         h('p', { class: 'muted small' }, `경기 결과로 계산한 추정 NTRP가 등록 NTRP와 ${NTRP_GAP} 이상 달라요. 회원 관리에서 NTRP를 고치면 지난 경기까지 다시 계산돼요.`),
         h(
           'div',
@@ -47,7 +47,7 @@ export function adminView(sub) {
             h(
               'a',
               { class: 'rank-row', href: '#/admin/players' },
-              h('span', { class: 'rank-main' }, h('strong', {}, p.name), h('small', {}, `등록 ${ntrpText(p.ntrp)} → 추정 ${est.toFixed(1)} · ${games}경기`)),
+              h('span', { class: 'rank-main' }, h('strong', {}, p.name), h('small', {}, `등록 ${ntrpText(p.ntrp)} → 추정 ${ntrpText(est)} · ${games}경기`)),
               h('span', { class: 'sp' }, `${gap > 0 ? '▲' : '▼'}${Math.abs(gap).toFixed(1)}`)
             )
           )
@@ -114,7 +114,7 @@ function playersAdmin() {
         h(
           'button',
           { class: 'rank-row' + (p.active === false ? ' dim' : ''), onclick: () => open(p) },
-          h('span', { class: 'rank-main' }, h('strong', {}, p.name, p.id === settings().adminId ? ' · 관리자' : ''), h('small', {}, `${GENDER_LABEL[p.gender] || '성별 미입력'} · NTRP ${ntrpText(p.ntrp)} · 구력 ${careerText(p.since)}${p.active === false ? ' · 비활성' : ''}${flag.has(p.id) ? ` · ⚠ 추정 ${flag.get(p.id).toFixed(1)}` : ''}`)),
+          h('span', { class: 'rank-main' }, h('strong', {}, p.name, p.id === settings().adminId ? ' · 관리자' : ''), h('small', {}, `${GENDER_LABEL[p.gender] || '성별 미입력'} · ${levelLabel()} ${ntrpText(p.ntrp)} · 구력 ${careerText(p.since)}${p.active === false ? ' · 비활성' : ''}${flag.has(p.id) ? ` · ⚠ 추정 ${flag.get(p.id).toFixed(1)}` : ''}`)),
           h('span', { class: 'sp' }, coins.bal.get(p.id) ?? 0, h('small', {}, '코인'))
         )
       )
@@ -400,7 +400,7 @@ function dataAdmin() {
 export function setupView() {
   const name = h('input', { class: 'input', placeholder: '관리자 이름' });
   const since = h('input', { class: 'input', type: 'month' });
-  const ntrp = h('input', { class: 'input', type: 'number', step: '0.5', value: '3.0' });
+  const ntrp = levelInput();
   const pin = h('input', { class: 'input', type: 'password', inputMode: 'numeric', maxLength: 4, placeholder: '숫자 4자리' });
   const gender = genderPicker('');
   const seasonName = h('input', { class: 'input', value: `${new Date().getFullYear()} S${new Date().getMonth() < 6 ? 1 : 2}` });
@@ -433,7 +433,7 @@ export function setupView() {
       h('p', { class: 'muted small' }, '처음 등록하는 사람이 관리자가 됩니다. 나중에 다른 회원에게 넘길 수 있어요.'),
       field('이름', name),
       field('성별', gender.node),
-      h('div', { class: 'grid2' }, field('구력 (시작 연월)', since), field('NTRP', ntrp)),
+      h('div', { class: 'grid2' }, field('구력 (시작 연월)', since), field(levelLabel(), ntrp)),
       field('PIN', pin),
       field('첫 시즌 이름', seasonName),
       h('button', { class: 'btn primary block', onclick: go1 }, '시작하기')

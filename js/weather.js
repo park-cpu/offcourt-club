@@ -7,6 +7,7 @@
 // ─────────────────────────────────────────────────────────────
 import { h } from './ui.js';
 import { settings } from './store.js';
+import { sport } from './sport.js';
 
 // 경기장 위치를 못 찾았을 때 쓰는 기본 위치
 export const WEATHER_PLACE = { name: '고양시 일산', lat: 37.66, lon: 126.77 };
@@ -112,6 +113,7 @@ export function weatherFor(date, start, end, s) {
 /** 작은 날씨 표시 (v1.22.0~ 모든 화면 같은 모양): "8~11℃ | 9% | 5m/s"
  *  비 올 확률 50% 이상 = 파란 굵게, 바람 초속 5m 이상 = 빨간 굵게. 무엇인지는 title(길게 누르면 나오는 설명)에 */
 export function weatherChip(s, cls = '') {
+  if (!sport().outdoor) return null; // 실내 종목은 날씨 안 보여 줌 (v1.33.0~)
   const w = weatherFor(s.date, s.start, s.end, s);
   if (!w) return null;
   const deg = (n) => `${n < 0 ? '−' : ''}${Math.abs(n)}`;
