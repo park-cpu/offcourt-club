@@ -125,7 +125,7 @@
 - 강조색 `settings.clubAccent`(brand.js `ACCENT_COLORS`, `--point`) — 클럽 설정 대표 색 아래. 색 고르기 상자는 admin-club.js `colorPicker`
 - '코인 · 볼 지급' = `#/admin/coins` (`coinsAdmin` 탭 코인 | 볼, 볼은 admin-balls.js `grantSection`). `#/admin/balls` = 볼 적립 · 주간 미션만
 - 가입 신청은 회원 관리 안 (`pendingBlock` 맨 위 · `linkedBlock` 아래, join.js). `#/admin/requests`(푸시 링크)는 회원 관리로 보냄. 새 신청 표시 = 관리자 메뉴 줄 `.new-badge` · 내 정보 탭 `.has-dot`(app.js `newRequests`)
-- 내 정보 카드 아바타 칸 56%, 버튼 '꾸미기 · 구경하기'
+- 내 정보 카드 아바타 칸 56%, 버튼 '꾸미기 · 구경하기'. 볼은 카드에 없음(v1.45.1~, 아바타 화면 ball-chip에서만)
 
 ## 나중에 할 것
 - 애플 로그인

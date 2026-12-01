@@ -77,7 +77,6 @@ export function meView() {
           [levelLabel(), ntrpText(u.ntrp)],
           ['시작일', sinceText(u.since)],
           ['코인', coins.bal.get(u.id) ?? 0],
-          featureOn('avatar') && ['볼', `🎾 ${derived().balls.bal.get(u.id) ?? 0}`],
         ]
           .filter(Boolean)
           .flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])
