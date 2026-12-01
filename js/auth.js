@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────────────
 // 서비스 계정 로그인 (v1.34.0~ 여러 클럽 서비스 2단계)
-//   운영: Firebase Authentication 구글 로그인 (카카오 · 애플은 나중에 같은 모양으로)
+//   운영: Firebase Authentication 구글 로그인 + 카카오(v1.39.0~, 서버 기능 kakaoAuth가 만든 로그인 표로 signInWithCustomToken)
 //   체험 모드: 이름만 넣는 '체험 계정' (이 브라우저에만 저장) → 여러 사람 흐름을 한 기기에서 시험
 //   계정(user) = { uid, name, photo, provider }. 클럽 회원 연결은 js/account.js
 // ─────────────────────────────────────────────────────────────
-import { FIREBASE_CONFIG } from './config.js';
+import { FIREBASE_CONFIG, KAKAO_AUTH_URL } from './config.js';
 import { firebase, FB } from './db.js';
 
 const DEMO_KEY = 'oc-auth-demo';
@@ -41,9 +41,10 @@ export async function startAuth() {
   auth.languageCode = 'ko';
   // 새 창이 막혀 페이지 이동으로 로그인한 경우 결과 받기
   mod.getRedirectResult(auth).catch((e) => console.warn('redirect', e));
+  kakaoReturn(); // 카카오 로그인에서 돌아온 경우
   await new Promise((resolve) => {
     mod.onAuthStateChanged(auth, (u) => {
-      user = u ? { uid: u.uid, name: u.displayName || '', photo: u.photoURL || '', provider: 'google' } : null;
+      user = u ? { uid: u.uid, name: u.displayName || '', photo: u.photoURL || '', provider: u.uid.startsWith('kakao:') ? 'kakao' : 'google' } : null;
       emit();
       resolve();
     });
@@ -82,4 +83,45 @@ export async function signOutAccount() {
     return;
   }
   await mod?.signOut(auth);
+}
+
+// ── 카카오 로그인 (v1.39.0~) ─────────────────────────────
+//   카카오가 돌려보낼 주소 = 사이트 맨 앞 주소 (클럽 ?c= · 화면 #은 state에 담아 돌아와서 되살림)
+export const kakaoReady = !!(FIREBASE_CONFIG && KAKAO_AUTH_URL);
+const KAKAO_STATE = 'oc-kakao-state';
+const siteRoot = () => location.origin + location.pathname;
+export function signInKakao() {
+  if (!kakaoReady) throw new Error('카카오 로그인은 준비 중이에요');
+  const nonce = Math.random().toString(36).slice(2, 12);
+  const back = { n: nonce, q: location.search, h: location.hash };
+  sessionStorage.setItem(KAKAO_STATE, JSON.stringify(back));
+  location.href = `${KAKAO_AUTH_URL}?${new URLSearchParams({ redirect: siteRoot(), state: nonce })}`;
+}
+let kakaoBusy = null;
+export const kakaoPending = () => kakaoBusy;
+function kakaoReturn() {
+  const q = new URLSearchParams(location.search);
+  const code = q.get('code');
+  const st = q.get('state');
+  let saved = null;
+  try {
+    saved = JSON.parse(sessionStorage.getItem(KAKAO_STATE));
+  } catch {}
+  if (!st || !saved || saved.n !== st) return;
+  sessionStorage.removeItem(KAKAO_STATE);
+  // 주소창을 원래 클럽 · 화면으로 되돌림 (code는 지움)
+  history.replaceState(null, '', siteRoot() + (saved.q || '') + (saved.h || ''));
+  if (!code) return; // 카카오에서 취소
+  kakaoBusy = fetch(KAKAO_AUTH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, redirect: siteRoot() }) })
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d.token) throw new Error('카카오 로그인에 실패했어요');
+      sessionStorage.setItem('oc-after-login', '1');
+      return mod.signInWithCustomToken(auth, d.token);
+    })
+    .catch((e) => {
+      console.warn('kakao', e);
+      import('./ui.js').then((m) => m.toast('카카오 로그인에 실패했어요. 다시 해 주세요'));
+    })
+    .finally(() => (kakaoBusy = null));
 }

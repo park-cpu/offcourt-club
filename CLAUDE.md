@@ -97,8 +97,14 @@
 - 표시: `sw.js`의 push · notificationclick (데이터만 보내는 메시지 {title, body, link, tag}). 아이폰은 홈 화면 앱(iOS 16.4+)만
 - 서버: `functions/index.js` (Node 22, 서울 asia-northeast3, `firebase.json` · `.firebaserc`). 새 일정(등록자 빼고) · 가입 신청(관리자 = clubs.admins의 uid 또는 settings.adminId 회원) · 승인(신청 uid) · 고양 매월 25일 21:50 · 22:00. 파주처럼 매일 열리는 사이트는 알림 없음(v1.37.0, 사용자 결정 — 캘린더 버튼도 매월 오픈만). 예약 사이트는 js/booking.js 복사본 — 같이 고칠 것. 죽은 토큰은 보낼 때 지움. 배포: `npx firebase-tools deploy --only functions` (사용자가 로그인 후)
 
+## 카카오 로그인 (v1.39.0~)
+- 흐름: 앱(auth.js `signInKakao`) → GET `KAKAO_AUTH_URL`(config.js, functions `kakaoAuth`)?redirect=사이트 맨 앞 주소&state → 카카오 로그인 · 동의 → `사이트/?code&state` → `kakaoReturn`(state는 sessionStorage `oc-kakao-state`에 {n, q(?c=), h(#)}, 주소 되살림) → POST kakaoAuth {code, redirect} → 카카오 토큰 · /v2/user/me → Firebase 계정 `kakao:번호`(이름 · 사진 updateUser/createUser) → 커스텀 토큰 → `signInWithCustomToken`. 돌아온 뒤 sessionStorage `oc-after-login`이면 join.js `afterAccountLogin`(PIN 로그인 중이면 연결, 아니면 가입 창)
+- 서버 비밀값(Secret Manager): `KAKAO_REST_KEY` · `KAKAO_CLIENT_SECRET` — 채팅으로 받지 말 것, 사용자가 `npx firebase-tools functions:secrets:set …`로 넣음. 기본 compute 서비스 계정(273623876481-compute@…)에 '서비스 계정 토큰 생성자' 역할 있음(커스텀 토큰 서명용)
+- 카카오 개발자 사이트: 앱 → 플랫폼 키 → REST API 키의 리다이렉트 URI = `https://park-cpu.github.io/offcourt-club/` · `http://localhost:8766/` (functions `REDIRECTS`와 같게). 동의항목 닉네임(필수) · 프로필 사진(선택). 클라이언트 시크릿 ON
+- 애플 로그인은 아직
+
 ## 나중에 할 것
-- 카카오 로그인 연동 (보류 중). 간단 버전 = 카카오 계정을 기존 회원에 연결(GitHub Pages 그대로), 보안 강화 버전 = Firebase Blaze + Cloud Functions 커스텀 토큰
+- 애플 로그인
 
 ## 기타 화면 (v1.13.0~)
 - 뒤로 가기(v1.23.0~): 여러 곳에서 들어오는 화면(app.js `FLOAT` = s · p · rules · avatars · avatar)은 들어온 곳을 `trail`로 기억 → sessionStorage `oc-back`에 적고 `backLink`(common.js)가 그쪽으로, 아래 탭도 들어온 쪽. 바로 열었을 땐 각 화면의 기본값(backLink 인자 · TABS). 일정별 경기 화면(`#/play/일정`)도 trail에 들어감(v1.31.5~, `keyOf` = 'play/일정' — 출석 · 대진 · 결과 탭은 같은 화면, 예전엔 따로 기억해서 일정 ↔ 경기 뒤로가 무한 반복): `track`이 바로 앞 화면을 sessionStorage `oc-back-play`{sid, hash, label}에 적고 playView가 '‹ 뒤로'로 씀, 없으면 끝난 일정만 '‹ 경기' (v1.29.7~). 끝난 일정엔 오른쪽 위 '일정' 버튼 없음 (v1.29.6~)

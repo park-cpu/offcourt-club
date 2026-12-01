@@ -19,3 +19,6 @@ export const CLUB_ID = 'offcourt';
 
 // 푸시 알림용 공개 키 (Firebase 콘솔 → 프로젝트 설정 → 클라우드 메시징 → 웹 푸시 인증서). 공개해도 되는 값
 export const VAPID_KEY = 'BCwLfOi_LtU7uRqItVXquY_SqhbFawKQEKUoPV9sBG2xg9S_SvaLdmYhemPYmXb3xjEncxeUrXWFQbJNvhcgXjA';
+
+// 카카오 로그인 서버 기능 주소 (functions/index.js의 kakaoAuth, v1.39.0~). 비워 두면 카카오 버튼은 '준비 중'
+export const KAKAO_AUTH_URL = 'https://asia-northeast3-offcourt-club.cloudfunctions.net/kakaoAuth';

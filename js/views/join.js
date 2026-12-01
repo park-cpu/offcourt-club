@@ -8,7 +8,7 @@
 import { h, sheet, toast, field, select, confirmSheet, levelInput, levelLabel, ntrpText } from '../ui.js';
 import { state, me, session, settings, hashPin, clubName, activePlayers } from '../store.js';
 import { batch, put } from '../db.js';
-import { authUser, isDemoAuth, signInGoogle, signInDemo } from '../auth.js';
+import { authUser, isDemoAuth, signInGoogle, signInDemo, signInKakao, kakaoReady, onAuth } from '../auth.js';
 import { account, myMember, isOpenClub, clubProfile, setClubProfile } from '../account.js';
 import { applyJoin, cancelJoin, rememberClub, niceError, sbatch, putOp, SERVICE_NAME, planOf, PLANS, LEGACY_CLUBS } from '../service.js';
 import { CLUB_ID } from '../club.js';
@@ -20,16 +20,26 @@ const rerender = () => window.dispatchEvent(new Event('rerender'));
 
 // ── 계정으로 로그인 (구글 · 체험 계정) ─────────────────────
 /** 로그인 창 위쪽 칸. onIn = 로그인 끝난 뒤 */
+// 계정 로그인 뒤: 이 클럽 가입 상태 확인
+//   이미 이름 + PIN으로 로그인한 회원이면 그 회원과 바로 연결 (PIN 확인을 이미 한 셈)
+function afterAccountLogin(wait = 300) {
+  setTimeout(() => {
+    if (!authUser() || myMember()?.status === 'approved') return;
+    if (me()) linkMe(me());
+    else if (!myMember()) joinSheet();
+  }, wait);
+}
+// 카카오처럼 다른 사이트에 다녀오는 로그인은 돌아온 뒤에 이어서 (v1.39.0~)
+onAuth((u) => {
+  if (!u || sessionStorage.getItem('oc-after-login') !== '1') return;
+  sessionStorage.removeItem('oc-after-login');
+  afterAccountLogin(1500);
+});
+
 export function accountLoginBlock(onIn) {
   const after = () => {
     onIn?.();
-    // 로그인 상태가 반영된 뒤 이 클럽 가입 상태 확인
-    //   이미 이름 + PIN으로 로그인한 회원이면 그 회원과 바로 연결 (PIN 확인을 이미 한 셈)
-    setTimeout(() => {
-      if (!authUser() || myMember()?.status === 'approved') return;
-      if (me()) linkMe(me());
-      else if (!myMember()) joinSheet();
-    }, 300);
+    afterAccountLogin();
   };
   if (isDemoAuth) {
     const name = h('input', { class: 'input', placeholder: '체험 계정 이름 (예: 김테니스)', maxLength: 12 });
@@ -45,7 +55,9 @@ export function accountLoginBlock(onIn) {
     'div',
     { class: 'stack' },
     h('button', { class: 'btn block google-btn', onclick: async () => { try { await signInGoogle(); if (authUser()) after(); } catch (e) { toast(niceError(e)); } } }, googleMark(), h('span', {}, '구글로 계속하기')),
-    h('button', { class: 'btn block ghost', disabled: true }, '카카오로 계속하기 (준비 중)')
+    kakaoReady
+      ? h('button', { class: 'btn block kakao-btn', onclick: () => { try { signInKakao(); } catch (e) { toast(e.message); } } }, kakaoMark(), h('span', {}, '카카오로 계속하기'))
+      : h('button', { class: 'btn block ghost', disabled: true }, '카카오로 계속하기 (준비 중)')
   );
 }
 
@@ -356,5 +368,12 @@ function googleMark() {
   const span = h('span', { class: 'g-mark', 'aria-hidden': 'true' });
   span.innerHTML =
     '<svg viewBox="0 0 48 48" width="20" height="20"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  return span;
+}
+
+// 카카오 말풍선 로고
+function kakaoMark() {
+  const span = h('span', { class: 'g-mark', 'aria-hidden': 'true' });
+  span.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="#191919" d="M12 3C6.48 3 2 6.48 2 10.78c0 2.77 1.86 5.2 4.66 6.58-.15.53-.98 3.4-1.01 3.62 0 0-.02.17.09.23.11.06.24.01.24.01.31-.04 3.62-2.37 4.19-2.77.6.08 1.21.13 1.83.13 5.52 0 10-3.48 10-7.8S17.52 3 12 3z"/></svg>';
   return span;
 }

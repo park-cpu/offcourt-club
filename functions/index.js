@@ -6,6 +6,7 @@
 //   2) 가입 신청      clubs/{c}/members  pending → 그 클럽 관리자 기기
 //      가입 승인      pending → approved   → 신청한 계정(uid)의 기기
 //   3) 코트 예약 오픈  고양 매월 25일 21:50 · 22:00 (매월 오픈 사이트만, 파주처럼 매일 열리는 곳은 알림 없음)
+//   4) 카카오 로그인  kakaoAuth: GET = 카카오 로그인 화면으로 보냄, POST {code, redirect} = 카카오 확인 → Firebase 로그인 표(커스텀 토큰)
 //   ⚠️ 예약 사이트 규칙은 앱의 js/booking.js와 같게 (여기는 복사본)
 // ─────────────────────────────────────────────────────────────
 import { initializeApp } from 'firebase-admin/app';
@@ -14,6 +15,9 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { onRequest } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
+import { getAuth } from 'firebase-admin/auth';
 
 initializeApp();
 setGlobalOptions({ region: 'asia-northeast3', maxInstances: 5 });
@@ -132,3 +136,50 @@ async function monthlyAlert(siteId, soon) {
 const cron = (schedule, fn) => onSchedule({ schedule, timeZone: TZ, retryCount: 0 }, fn);
 export const goyangSoon = cron('50 21 25 * *', () => monthlyAlert('goyang', true));
 export const goyangOpen = cron('0 22 25 * *', () => monthlyAlert('goyang', false));
+
+// ── 4) 카카오 로그인 (v1.39.0~) ─────────────────────────────
+//   비밀값(사용자가 터미널로 넣음): KAKAO_REST_KEY · KAKAO_CLIENT_SECRET
+//   흐름: 앱 → GET kakaoAuth?redirect=&state= → 카카오 로그인 → 앱 주소?code=&state= 로 돌아옴
+//        → 앱이 POST kakaoAuth {code, redirect} → 카카오에 토큰 · 사용자 확인 → 계정 'kakao:번호' 만들고 로그인 표 돌려줌
+const KAKAO_REST_KEY = defineSecret('KAKAO_REST_KEY');
+const KAKAO_CLIENT_SECRET = defineSecret('KAKAO_CLIENT_SECRET');
+// 카카오 개발자 사이트 Redirect URI에도 똑같이 등록해야 함
+const REDIRECTS = [SITE, 'http://localhost:8766/'];
+
+export const kakaoAuth = onRequest({ secrets: [KAKAO_REST_KEY, KAKAO_CLIENT_SECRET], cors: ['https://park-cpu.github.io', 'http://localhost:8766'], maxInstances: 5 }, async (req, res) => {
+  try {
+    if (req.method === 'GET') {
+      const redirect = String(req.query.redirect || '');
+      if (!REDIRECTS.includes(redirect)) return res.status(400).send('bad redirect');
+      const q = new URLSearchParams({ client_id: KAKAO_REST_KEY.value(), redirect_uri: redirect, response_type: 'code', state: String(req.query.state || '').slice(0, 200) });
+      return res.redirect(302, 'https://kauth.kakao.com/oauth/authorize?' + q);
+    }
+    if (req.method !== 'POST') return res.status(405).send('');
+    const { code, redirect } = req.body || {};
+    if (!code || !REDIRECTS.includes(redirect)) return res.status(400).json({ error: 'bad request' });
+    // 1) 인가 코드 → 카카오 토큰
+    const t = await fetch('https://kauth.kakao.com/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', client_id: KAKAO_REST_KEY.value(), client_secret: KAKAO_CLIENT_SECRET.value(), redirect_uri: redirect, code: String(code) }),
+    }).then((r) => r.json());
+    if (!t.access_token) return res.status(401).json({ error: 'kakao token', detail: t.error_code || t.error || '' });
+    // 2) 카카오 사용자 정보
+    const me = await fetch('https://kapi.kakao.com/v2/user/me', { headers: { Authorization: `Bearer ${t.access_token}` } }).then((r) => r.json());
+    if (!me.id) return res.status(401).json({ error: 'kakao user' });
+    const prof = me.kakao_account?.profile || me.properties || {};
+    const uid = `kakao:${me.id}`;
+    const info = { displayName: prof.nickname || '카카오 회원', ...(prof.profile_image_url || prof.profile_image ? { photoURL: prof.profile_image_url || prof.profile_image } : {}) };
+    // 3) Firebase 계정 만들기 · 이름 사진 맞추기 → 로그인 표
+    const auth = getAuth();
+    await auth.updateUser(uid, info).catch(async (e) => {
+      if (e.code === 'auth/user-not-found') await auth.createUser({ uid, ...info });
+      else throw e;
+    });
+    const token = await auth.createCustomToken(uid, { provider: 'kakao' });
+    return res.json({ token });
+  } catch (e) {
+    console.error('kakaoAuth', e);
+    return res.status(500).json({ error: 'server' });
+  }
+});
