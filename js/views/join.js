@@ -108,10 +108,11 @@ export function accountSheet() {
 /** 예전 회원: 명단 고르기 + PIN 확인 → 연결 */
 function linkSheet() {
   const u = authUser();
+  // 한 회원이 계정 여러 개(구글 · 카카오)를 연결할 수 있음 (v1.39.1~) → 이미 연결된 이름도 보여 줌
   const linked = new Set(state.members.filter((m) => m.status === 'approved' && m.playerId).map((m) => m.playerId));
-  const players = activePlayers().filter((p) => !p.uid && !linked.has(p.id));
+  const players = activePlayers().filter((p) => !p.deleted);
   sheet('내 이름 찾기', (close) => {
-    const sel = select({ class: 'input' }, [['', '이름 선택'], ...players.map((p) => [p.id, p.name])], '');
+    const sel = select({ class: 'input' }, [['', '이름 선택'], ...players.map((p) => [p.id, p.uid || linked.has(p.id) ? `${p.name} (다른 계정 연결됨)` : p.name])], '');
     const pin = h('input', { class: 'input', type: 'password', inputMode: 'numeric', maxLength: 4, placeholder: '숫자 4자리', autocomplete: 'off' });
     const ok = async () => {
       const p = players.find((x) => x.id === sel.value);
@@ -124,11 +125,12 @@ function linkSheet() {
           // 옮기는 중인 예전 클럽: PIN 확인만으로 바로 연결
           await batch([
             { type: 'put', col: 'members', doc: { id: u.uid, uid: u.uid, name: p.name, photo: u.photo || '', status: 'approved', playerId: p.id, at: Date.now(), by: 'pin' } },
-            { type: 'put', col: 'players', doc: { ...p, uid: u.uid } },
+            // 첫 계정만 회원 문서에 적음 (두 번째 계정부터는 members 문서로만 연결)
+            ...(p.uid ? [] : [{ type: 'put', col: 'players', doc: { ...p, uid: u.uid } }]),
           ]);
           await rememberClub(account(), CLUB_ID).catch(() => {});
           session.set(p.id);
-          toast(`${p.name}님, 연결됐어요. 이제 ${isDemoAuth ? '체험 계정으로' : '구글로'} 바로 들어와요`);
+          toast(`${p.name}님, 연결됐어요. 이제 ${isDemoAuth ? '체험 계정으로' : u.provider === 'kakao' ? '카카오로' : '구글로'} 바로 들어와요`);
         } else {
           await applyJoin(u, account(), CLUB_ID, { name: p.name, gender: p.gender, ntrp: p.ntrp, since: p.since, linkTo: p.id, msg: pinOk ? 'PIN 확인됨' : '' });
           toast('관리자에게 연결 요청을 보냈어요');
@@ -222,7 +224,7 @@ async function approve(m, linkId) {
   const ops = [];
   if (pid) {
     const p = state.players.find((x) => x.id === pid);
-    ops.push({ type: 'put', col: 'players', doc: { ...p, uid: m.uid, active: true } });
+    ops.push({ type: 'put', col: 'players', doc: { ...p, uid: p.uid || m.uid, active: true } });
   } else {
     pid = 'p_' + now.toString(36) + Math.random().toString(36).slice(2, 7);
     ops.push({ type: 'put', col: 'players', doc: { id: pid, name: m.name, gender: m.gender || '', ntrp: Number(m.ntrp) || sport().level.start, since: m.since || '', active: true, createdAt: now, uid: m.uid } });
@@ -235,9 +237,9 @@ async function approve(m, linkId) {
 function approveSheet(m) {
   sheet(`${m.name} 승인`, (close) => {
     const linked = new Set(state.members.filter((x) => x.status === 'approved').map((x) => x.playerId));
-    const free = activePlayers().filter((p) => !p.uid && !linked.has(p.id));
+    const free = activePlayers().filter((p) => !p.deleted);
     const guess = m.linkTo || free.find((p) => p.name === m.name)?.id || '';
-    const sel = select({ class: 'input' }, [['', '새 회원으로 등록'], ...free.map((p) => [p.id, `명단의 ${p.name}와 연결 (기록 이어짐)`])], guess);
+    const sel = select({ class: 'input' }, [['', '새 회원으로 등록'], ...free.map((p) => [p.id, `명단의 ${p.name}와 연결 (기록 이어짐)${p.uid || linked.has(p.id) ? ' · 다른 계정 연결됨' : ''}`])], guess);
     const ok = async () => {
       try {
         await approve(m, sel.value);
@@ -290,7 +292,8 @@ export function requestsAdmin() {
             const p = state.players.find((x) => x.id === m.playerId);
             try {
               const { uid, ...rest } = p || {};
-              await batch([{ type: 'put', col: 'members', doc: { ...m, id: m.uid, status: 'rejected', decidedAt: Date.now() } }, ...(p ? [{ type: 'put', col: 'players', doc: rest }] : [])]);
+              // 회원 문서의 계정이 이 계정일 때만 지움 (구글 · 카카오 둘 다 연결된 경우 다른 쪽은 그대로)
+              await batch([{ type: 'put', col: 'members', doc: { ...m, id: m.uid, status: 'rejected', decidedAt: Date.now() } }, ...(p && uid === m.uid ? [{ type: 'put', col: 'players', doc: rest }] : [])]);
             } catch (e) {
               toast(niceError(e));
             }

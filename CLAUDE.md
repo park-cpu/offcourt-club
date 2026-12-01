@@ -101,6 +101,7 @@
 - 흐름: 앱(auth.js `signInKakao`) → GET `KAKAO_AUTH_URL`(config.js, functions `kakaoAuth`)?redirect=사이트 맨 앞 주소&state → 카카오 로그인 · 동의 → `사이트/?code&state` → `kakaoReturn`(state는 sessionStorage `oc-kakao-state`에 {n, q(?c=), h(#)}, 주소 되살림) → POST kakaoAuth {code, redirect} → 카카오 토큰 · /v2/user/me → Firebase 계정 `kakao:번호`(이름 · 사진 updateUser/createUser) → 커스텀 토큰 → `signInWithCustomToken`. 돌아온 뒤 sessionStorage `oc-after-login`이면 join.js `afterAccountLogin`(PIN 로그인 중이면 연결, 아니면 가입 창)
 - 서버 비밀값(Secret Manager): `KAKAO_REST_KEY` · `KAKAO_CLIENT_SECRET` — 채팅으로 받지 말 것, 사용자가 `npx firebase-tools functions:secrets:set …`로 넣음. 기본 compute 서비스 계정(273623876481-compute@…)에 '서비스 계정 토큰 생성자' 역할 있음(커스텀 토큰 서명용)
 - 카카오 개발자 사이트: 앱 → 플랫폼 키 → REST API 키의 리다이렉트 URI = `https://park-cpu.github.io/offcourt-club/` · `http://localhost:8766/` (functions `REDIRECTS`와 같게). 동의항목 닉네임(필수) · 프로필 사진(선택). 클라이언트 시크릿 ON
+- 한 회원 = 계정 여러 개 가능(v1.39.1~): 연결은 members 문서(id = 계정 uid, playerId)로, players.uid는 첫 계정만. linkSheet · approveSheet가 이미 연결된 회원도 보여 줌
 - 애플 로그인은 아직
 
 ## 나중에 할 것
