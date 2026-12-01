@@ -76,24 +76,35 @@ const headOf = (hs) => (hs || '').replace(/^#\/?/, '').split('/')[0];
 // 회원 페이지로 돌아갈 땐 그 회원 이름 ('‹ 한도윤')
 const backLabel = (hs) => (headOf(hs) === 'p' ? state.players.find((x) => x.id === hs.split('/')[2])?.name : null) || PLACE[headOf(hs)] || '뒤로';
 let trail = []; // 지나온 화면 (탭 화면에서 다시 시작)
+// 같은 화면 구분: 일정별 경기 화면은 일정마다 다른 화면 (출석 · 대진 · 결과 탭은 같은 화면)
+const keyOf = (hs) => {
+  const hd = headOf(hs);
+  const sid = hd === 'play' ? hs.split('/')[2] : '';
+  return sid ? 'play/' + sid : hd;
+};
 function track() {
   const H = location.hash || '#/';
   if (trail[trail.length - 1] === H) return;
   const head = headOf(H);
-  // 일정별 경기 화면(#/play/일정)은 들어온 곳을 따로 기억 → play.js가 '‹ 뒤로'로 씀 (v1.29.7~)
+  // 일정별 경기 화면(#/play/일정)도 지나온 길에 넣음 (v1.31.5~): 예전엔 따로 기억해서
+  //   일정 ↔ 경기 '‹ 뒤로'가 서로를 가리키며 끝없이 반복됐음
   const sid = head === 'play' ? H.split('/')[2] : null;
-  const last = trail[trail.length - 1];
-  if (sid && last && !(headOf(last) === 'play' && last.split('/')[2] === sid)) {
-    try { sessionStorage.setItem('oc-back-play', JSON.stringify({ sid, hash: last, label: backLabel(last) })); } catch {}
-  }
-  if (!FLOAT.includes(head)) trail = [H];
-  else if (trail.length >= 2 && trail[trail.length - 2] === H) trail.pop(); // 뒤로 감
-  else if (trail.length && headOf(trail[trail.length - 1]) === head && head !== 'p') trail[trail.length - 1] = H; // 같은 화면 안 탭 이동
+  const n = trail.length;
+  if (!FLOAT.includes(head) && !sid) trail = [H];
+  else if (n >= 2 && (trail[n - 2] === H || (sid && keyOf(trail[n - 2]) === keyOf(H)))) {
+    trail.pop(); // 뒤로 감
+    trail[trail.length - 1] = H;
+  } else if (n && keyOf(trail[n - 1]) === keyOf(H) && head !== 'p') trail[n - 1] = H; // 같은 화면 안 탭 이동
   else trail.push(H);
   const prev = trail.length >= 2 ? trail[trail.length - 2] : null;
   try {
     if (prev) sessionStorage.setItem('oc-back', JSON.stringify({ for: H, hash: prev, label: backLabel(prev) }));
     else sessionStorage.removeItem('oc-back');
+    // play.js가 '‹ 뒤로'로 씀 (탭을 바꿔도 그대로)
+    if (sid) {
+      if (prev) sessionStorage.setItem('oc-back-play', JSON.stringify({ sid, hash: prev, label: backLabel(prev) }));
+      else sessionStorage.removeItem('oc-back-play');
+    }
   } catch {}
 }
 
