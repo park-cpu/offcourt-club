@@ -2,7 +2,7 @@ import { h, empty, pct, fmtNum, ntrpText, toast, confirmSheet, levelLabel } from
 import { state, settings, currentSeason, seasonList, seasonStats, derived, activePlayers, careerText, me, isAdmin, fmtShort, today, addDays, playersMap, ballRulesAt, weekRules, weekStart, sessionCounts } from '../store.js';
 import { put, uid } from '../db.js';
 import { ratingToNtrp, RULES, MATCH_TYPES, winnerSide, matchOrder, isRated, canBorrow, computeRelations, missionLabel } from '../rules.js';
-import { pageHead, backLink, nameTag, canRecord } from './common.js';
+import { pageHead, backLink, nameTag, canRecord, faceImg } from './common.js';
 import { scoreSheet } from './play.js';
 import { avatarBlock } from './avatar.js';
 import { featureOn } from '../features.js';
@@ -79,6 +79,7 @@ export function rankView(a, b) {
       'a',
       { class: 'rank-row' + (r.id === myId ? ' me' : '') + (i != null && r.place <= 3 ? ' top' : ''), href: `#/p/${r.id}` },
       h('span', { class: 'rank-num' }, i == null ? '–' : r.place),
+      faceImg(r, 34),
       h(
         'span',
         { class: 'rank-main' },
@@ -138,6 +139,7 @@ function ratingTable() {
       'a',
       { class: 'rank-row', href: `#/p/${r.id}` },
       h('span', { class: 'rank-num' }, num),
+      faceImg(state.players.find((x) => x.id === r.id), 34),
       h('span', { class: 'rank-main' }, h('strong', {}, r.name), h('small', {}, `${levelLabel()} ${ntrpText(r.ntrp)} → 추정 ${ntrpText(ratingToNtrp(r.r))} · ${extra}`)),
       h('span', { class: 'sp' }, Math.round(r.r))
     );
@@ -185,7 +187,7 @@ export function profileView(id) {
       'section',
       { class: 'hero hero-p' },
       h('div', { class: 'hero-top' }, h('span', {}, `${levelLabel()} ${ntrpText(p.ntrp)}`), h('span', {}, `구력 ${careerText(p.since)}`)),
-      h('div', { class: 'pname-big' }, p.name),
+      h('div', { class: 'pname-big' }, p.photo && faceImg(p, 56), p.name),
       h('div', { class: 'hero-bottom' }, h('span', {}, s.form.length ? s.form.join(' ') : '경기 기록 없음'), h('span', {}, `최고 ${s.best}연승`))
     ),
     avatarBlock(id),
@@ -250,6 +252,7 @@ function activityView(season, seasons, tabs) {
       'a',
       { class: 'rank-row' + (r.id === myId ? ' me' : ''), href: `#/p/${r.id}` },
       h('span', { class: 'rank-num' }, num),
+      faceImg(r, 34),
       h('span', { class: 'rank-main' }, h('strong', {}, r.name), h('small', {}, `매치 ${r.c.match} · 연습 ${r.c.practice}` + (r.c.last ? ` · 마지막 ${fmtShort(r.c.last)}` : ''))),
       h('span', { class: 'sp' }, r.total, h('small', {}, '회'))
     );

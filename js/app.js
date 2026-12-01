@@ -14,7 +14,8 @@ import { rallyView } from './views/rally.js';
 import { featureOn } from './features.js';
 import { applyBrand } from './brand.js';
 import { hubView } from './views/hub.js';
-import { startAccount, syncSession } from './account.js';
+import { landingView } from './views/landing.js';
+import { startAccount, syncSession, landingWanted } from './account.js';
 
 const TABS = [
   ['#/', '홈', 'home', ['', 'home', 'rally']],
@@ -45,6 +46,8 @@ function route() {
   const [head, a, b] = parts;
   // 서비스 화면 '내 클럽'은 어느 클럽에서든 (v1.34.0~)
   if (head === 'hub') return ['hub', hubView(a, b)];
+  // 그냥 사이트로 온 사람(클럽 고른 적 없음 · 로그인 없음)은 코트메이트 첫 화면 (v1.41.0~)
+  if ((head === '' || head === 'home') && landingWanted()) return ['landing', landingView()];
   if (!settings().adminId && !state.players.length) return ['', setupView()];
   // 로그인하지 않은 방문자는 일정(홈 · 주간 · 일정 상세)만 볼 수 있음
   const PUBLIC = ['', 'home', 'week', 's', 'me', 'rally'];
@@ -127,6 +130,7 @@ function render() {
   lastHash = location.hash;
   const tabKey = FLOAT.includes(key) && trail.length >= 2 ? headOf(trail[0]) : key;
   const nav = document.getElementById('tabbar');
+  nav.hidden = key === 'landing'; // 첫 화면엔 클럽 아래 탭 없음
   nav.replaceChildren(
     ...TABS.map(([href, label, ic, keys]) => {
       const on = keys.includes(tabKey);

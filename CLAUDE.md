@@ -106,6 +106,10 @@
 - PIN(v1.40.0~): `isOpenClub()`(Offcourt + PIN 로그인 계속 허용)일 때만 로그인 창 '이름 + PIN' · playerForm PIN 칸 · 관리자 PIN 안내. 새 클럽은 계정 로그인만
 - 애플 로그인은 아직
 
+## 첫 화면 · 프로필 사진 (v1.41.0~)
+- 첫 화면 `js/views/landing.js` `landingView`: `landingWanted()`(account.js) = 클럽 고른 적 없음(`clubChosen` in club.js — 주소 ?c= · localStorage oc-club 둘 다 없음) + 회원 session 없음 + 승인된 계정 아님 → app.js route가 홈('' · home) 대신 띄우고 아래 탭 숨김. 로그인 블록은 `accountLoginBlock(onIn, {club:false})`(클럽 가입 창 안 띄움) → `#/hub`. 카카오로 돌아온 뒤에도 landingWanted면 `#/hub`
+- 프로필 사진 `players.photo` = 128px JPEG data URL(기기에서 가운데 정사각으로 자름) 또는 계정 사진 주소. `faceImg(p, size)` · `photoPicker(p)` in common.js (사진 없으면 첫 글자 동그라미). playerForm(내 정보 · 회원 수정)에 칸, 순위 · 레이팅 · 참여 줄 · 회원 페이지 · 내 정보에 표시
+
 ## 나중에 할 것
 - 애플 로그인
 

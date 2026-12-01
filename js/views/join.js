@@ -9,7 +9,7 @@ import { h, sheet, toast, field, select, confirmSheet, levelInput, levelLabel, n
 import { state, me, session, settings, hashPin, clubName, activePlayers } from '../store.js';
 import { batch, put } from '../db.js';
 import { authUser, isDemoAuth, signInGoogle, signInDemo, signInKakao, kakaoReady, onAuth } from '../auth.js';
-import { account, myMember, isOpenClub, clubProfile, setClubProfile, isLiveMember } from '../account.js';
+import { account, myMember, isOpenClub, clubProfile, setClubProfile, isLiveMember, landingWanted } from '../account.js';
 import { applyJoin, cancelJoin, rememberClub, niceError, sbatch, putOp, SERVICE_NAME, planOf, PLANS, LEGACY_CLUBS } from '../service.js';
 import { CLUB_ID } from '../club.js';
 import { sport } from '../sport.js';
@@ -33,13 +33,15 @@ function afterAccountLogin(wait = 300) {
 onAuth((u) => {
   if (!u || sessionStorage.getItem('oc-after-login') !== '1') return;
   sessionStorage.removeItem('oc-after-login');
+  // 첫 화면에서 로그인했으면 클럽 연결 대신 '내 클럽'으로
+  if (landingWanted()) return void (location.hash = '#/hub');
   afterAccountLogin(1500);
 });
 
-export function accountLoginBlock(onIn) {
+export function accountLoginBlock(onIn, { club = true } = {}) {
   const after = () => {
     onIn?.();
-    afterAccountLogin();
+    if (club) afterAccountLogin(); // 첫 화면(코트메이트)에서는 클럽 연결 창 없이 onIn만
   };
   if (isDemoAuth) {
     const name = h('input', { class: 'input', placeholder: '체험 계정 이름 (예: 김테니스)', maxLength: 12 });

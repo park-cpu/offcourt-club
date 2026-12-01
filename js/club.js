@@ -22,6 +22,14 @@ function pick() {
 }
 
 export const CLUB_ID = pick();
+/** 주소(?c=)나 이 기기 기억으로 클럽을 고른 적이 있는지 — 없으면 그냥 사이트로 온 사람 (v1.41.0~ 첫 화면) */
+export const clubChosen = (() => {
+  try {
+    return !!(new URLSearchParams(location.search).get('c') || localStorage.getItem(KEY));
+  } catch {
+    return false;
+  }
+})();
 export const HOME_CLUB_ID = HOME_CLUB;
 export const isHomeClub = CLUB_ID === HOME_CLUB;
 /** 이 기기에 저장하는 값의 이름 — 기본 클럽은 예전 이름 그대로 (기존 로그인 · 체험 데이터 유지) */

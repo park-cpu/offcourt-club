@@ -7,6 +7,7 @@ import { put, uid } from '../db.js';
 import { featureOn } from '../features.js';
 import { accountLoginBlock, joinBanner } from './join.js';
 import { isOpenClub } from '../account.js';
+import { authUser } from '../auth.js';
 
 // ── 로그인 ─────────────────────────────────────────────
 export function loginSheet(onDone) {
@@ -72,6 +73,7 @@ export function playerForm(existing, { admin = false, onSaved } = {}) {
   const usePin = isOpenClub();
   const active = h('input', { type: 'checkbox', checked: p.active !== false });
   const gender = genderPicker(p.gender);
+  const photo = photoPicker(p);
   const save = async () => {
     const n = name.value.trim();
     if (!n) return toast('이름을 입력해 주세요');
@@ -90,6 +92,8 @@ export function playerForm(existing, { admin = false, onSaved } = {}) {
       active: admin ? active.checked : p.active !== false,
       createdAt: p.createdAt || Date.now(),
     };
+    if (photo.value()) doc.photo = photo.value();
+    else delete doc.photo;
     if (pin.value) doc.pinHash = await hashPin(pin.value, id);
     await put('players', doc);
     onSaved?.(doc);
@@ -98,6 +102,7 @@ export function playerForm(existing, { admin = false, onSaved } = {}) {
     node: h(
       'div',
       { class: 'stack' },
+      field('프로필 사진', photo.node, '순위 · 회원 페이지에 보여요'),
       field('이름', name),
       field('성별', gender.node, '혼복 대진에 사용'),
       field('테니스 시작 (구력)', since, '처음 레슨/입문한 연·월'),
@@ -209,3 +214,62 @@ export const backLink = (hash, label = '뒤로') => {
 export const linkRow = (label, hash, right) => h('a', { class: 'link-row', href: hash }, h('span', {}, label), h('span', { class: 'muted' }, right ?? '›'));
 
 export { go };
+
+// ── 개인 프로필 사진 (v1.41.0~) ─────────────────────────────
+//   players.photo = 정사각 128px JPEG data URL(기기 안에서 줄임, 약 5KB) 또는 계정(구글 · 카카오) 사진 주소
+/** 동그란 얼굴: 사진이 없으면 이름 첫 글자 */
+export function faceImg(p, size = 32) {
+  const st = `width:${size}px;height:${size}px`;
+  if (p?.photo) return h('img', { class: 'face', src: p.photo, alt: '', style: st, loading: 'lazy', referrerpolicy: 'no-referrer' });
+  return h('span', { class: 'face face-init', style: `${st};font-size:${Math.round(size * 0.42)}px` }, (p?.name || '?').slice(0, 1));
+}
+/** 사진 파일 → 가운데 정사각형 128px JPEG */
+async function squareJpeg(file, px = 128) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error('사진을 열 수 없어요'));
+      i.src = url;
+    });
+    const s = Math.min(img.naturalWidth, img.naturalHeight);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = px;
+    const g = cv.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, px, px);
+    return cv.toDataURL('image/jpeg', 0.8);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+/** 사진 고르기 칸 → { node, value() } ('' = 사진 없음) */
+export function photoPicker(p) {
+  let val = p?.photo || '';
+  const face = h('span', { class: 'photo-face' });
+  const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const acc = authUser();
+  const accPhoto = acc?.photo ? acc.photo.replace(/^http:/, 'https:') : '';
+  const draw = () => {
+    face.replaceChildren(faceImg({ name: p?.name, photo: val }, 72));
+    clear.hidden = !val;
+    useAcc.hidden = !accPhoto || val === accPhoto;
+  };
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0];
+    if (!f) return;
+    try {
+      val = await squareJpeg(f);
+      draw();
+    } catch (e) {
+      toast(e.message);
+    }
+    file.value = '';
+  });
+  const pick = h('button', { type: 'button', class: 'btn small ghost', onclick: () => file.click() }, '사진 고르기');
+  const useAcc = h('button', { type: 'button', class: 'btn small ghost', onclick: () => ((val = accPhoto), draw()) }, `${acc?.provider === 'kakao' ? '카카오' : '구글'} 사진 쓰기`);
+  const clear = h('button', { type: 'button', class: 'btn small ghost', onclick: () => ((val = ''), draw()) }, '지우기');
+  draw();
+  return { node: h('div', { class: 'photo-pick' }, face, h('div', { class: 'row gap wrap' }, pick, useAcc, clear), file), value: () => val };
+}

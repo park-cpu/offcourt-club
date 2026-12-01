@@ -3,7 +3,7 @@ import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName }
 import { isHomeClub } from '../club.js';
 import { stageCanvas } from '../pixel.js';
 import { db } from '../db.js';
-import { pageHead, loginSheet, linkRow, playerForm } from './common.js';
+import { pageHead, loginSheet, linkRow, playerForm, faceImg } from './common.js';
 import { APP_VERSION } from '../version.js';
 import { installRow } from '../install.js';
 import { featureOn } from '../features.js';
@@ -54,7 +54,7 @@ export function meView() {
       h(
         'div',
         { class: 'me-info' },
-        h('strong', { class: 'me-name' }, u.name),
+        h('button', { class: 'me-name-row', onclick: () => editMe(u), 'aria-label': '프로필 사진 바꾸기' }, faceImg(u, 44), h('strong', { class: 'me-name' }, u.name)),
         h('dl', { class: 'kv' }, h('dt', {}, levelLabel()), h('dd', {}, ntrpText(u.ntrp)), h('dt', {}, '구력'), h('dd', {}, careerText(u.since)), h('dt', {}, '코인'), h('dd', {}, coins.bal.get(u.id) ?? 0))
       )
     ),

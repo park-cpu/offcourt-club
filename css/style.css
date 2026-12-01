@@ -826,3 +826,27 @@ img { -webkit-user-drag: none; user-drag: none; }
 
 /* 순위 복식 · 단식 (v1.40.0~) */
 .sub-seg { margin-top: 8px; max-width: 220px; }
+
+/* 프로필 사진 (v1.41.0~) */
+.face { display: inline-block; flex: none; border-radius: 50%; object-fit: cover; background: var(--grey-2); vertical-align: middle; }
+.face-init { display: inline-grid; place-items: center; font-weight: 800; color: var(--blue); background: var(--blue-soft); }
+.photo-pick { display: flex; align-items: center; gap: 14px; }
+.photo-pick .row { flex: 1; }
+.me-name-row { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0; background: none; border: 0; color: inherit; min-width: 0; }
+.pname-big .face { margin-right: 12px; vertical-align: -6px; border: 3px solid rgba(255, 255, 255, 0.6); }
+
+/* 코트메이트 첫 화면 (v1.41.0~) */
+#tabbar[hidden] { display: none !important; }
+.landing-page { padding-bottom: 40px; }
+.landing-hero { text-align: center; padding: 36px 4px 8px; display: grid; gap: 10px; }
+.landing-hero h1 { font-family: var(--sans); font-size: 40px; font-weight: 800; letter-spacing: -0.04em; color: var(--blue); margin: 0; }
+.landing-en { font-family: var(--serif); font-style: italic; color: var(--ink-3); margin: 0; letter-spacing: 0.02em; }
+.landing-tag { font-size: 20px; font-weight: 800; margin: 0; }
+.landing-sub { color: var(--ink-2); margin: 0 auto 10px; max-width: 320px; line-height: 1.55; }
+.landing-hi { font-weight: 700; margin: 0; }
+.landing-login { text-align: left; }
+.landing-feats { display: grid; gap: 10px; }
+.block.landing-feat { display: flex; flex-direction: row; gap: 14px; align-items: flex-start; }
+.landing-feat p { margin: 4px 0 0; }
+.landing-ic { font-size: 26px; line-height: 1; flex: none; width: 40px; height: 40px; display: grid; place-items: center; background: var(--blue-soft); border-radius: 12px; }
+.landing-beta { background: var(--blue-soft); color: var(--blue); font-weight: 700; border-radius: 10px; padding: 10px 12px; margin: 0; }

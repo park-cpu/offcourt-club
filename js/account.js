@@ -6,7 +6,7 @@
 import { authUser, onAuth, startAuth } from './auth.js';
 import { state, session } from './store.js';
 import { loadAccount, rememberClub, getClub, LEGACY_CLUBS } from './service.js';
-import { CLUB_ID } from './club.js';
+import { CLUB_ID, clubChosen } from './club.js';
 
 let acc = null;
 let profile; // undefined = 읽는 중, null = 서비스 등록 전
@@ -28,6 +28,11 @@ export const myMember = () => {
   const m = u ? state.members.find((x) => x.uid === u.uid) || null : null;
   return m && m.status === 'approved' && !isLiveMember(m) ? { ...m, status: 'replaced' } : m;
 };
+/**
+ * 코트메이트 첫 화면을 보여 줄지 (v1.41.0~): 클럽을 고른 적 없고(?c= · 기억 없음),
+ *   이 기기에 회원 로그인도 없고, 계정이 이 클럽 회원도 아닐 때 → 그냥 사이트로 온 사람
+ */
+export const landingWanted = () => !clubChosen && !session.get() && myMember()?.status !== 'approved';
 /** 이름 + PIN만으로 쓰던 클럽이고 아직 열어 두는 중 (본인 확인 PIN으로 바로 연결 가능) */
 export const isOpenClub = () => LEGACY_CLUBS.includes(CLUB_ID) && (!profile || profile.open !== false);
 
