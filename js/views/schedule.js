@@ -238,7 +238,7 @@ export function editSchedule(s, date) {
     const cur = list.find((v) => v.name === base.venue);
     const f = {
       kind: kindPicker(kindOf(base)),
-      date: h('input', { class: 'input', type: 'date', value: base.date }),
+      date: datePicker(base.date),
       start: h('input', { class: 'input', type: 'time', value: base.start, step: 1800 }),
       end: h('input', { class: 'input', type: 'time', value: base.end, step: 1800 }),
       pick: select({ class: 'input' }, [...list.map((v) => [v.id, v.name]), [NEW, '＋ 새 경기장 직접 입력']], cur ? cur.id : base.venue || !list.length ? NEW : list[0].id),
@@ -252,6 +252,15 @@ export function editSchedule(s, date) {
       booker: h('input', { class: 'input', value: base.booker || '' }),
       note: h('input', { class: 'input', value: base.note || '', placeholder: '선택 사항' }),
     };
+    // 시작 시간을 고르면 종료는 2시간 뒤로 자동 (v1.31.1~, 종료는 다시 바꿀 수 있음)
+    const autoEnd = () => {
+      if (!f.start.value) return;
+      const [hh, mm] = f.start.value.split(':').map(Number);
+      const t = Math.min(hh * 60 + mm + 120, 23 * 60 + 59);
+      f.end.value = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    };
+    f.start.addEventListener('input', autoEnd);
+    f.start.addEventListener('change', autoEnd);
     // 저장된 경기장 → 주소 · 지도 미리보기, 새 경기장 → 입력칸
     const venueBox = h('div', { class: 'stack' });
     const renderVenue = () => {
@@ -320,7 +329,7 @@ export function editSchedule(s, date) {
       'div',
       { class: 'stack' },
       field('종류', f.kind.node, '매치 = 경기 위주 모임 · 연습 = 레슨 · 랠리 · 기술 연습 모임'),
-      field('날짜', f.date),
+      field('날짜', f.date.node),
       h('div', { class: 'row gap' }, field('시작', f.start), field('종료', f.end)),
       field('경기장', f.pick),
       venueBox,
@@ -332,6 +341,42 @@ export function editSchedule(s, date) {
       h('button', { class: 'btn primary block', onclick: save }, s ? '저장' : '등록')
     );
   });
+}
+
+// 날짜 고르기 (v1.31.1~): 기기 달력(재설정 · 완료 버튼) 대신 앱 달력 — 날짜를 누르면 바로 선택되고 닫힘
+function datePicker(initial) {
+  let v = initial || today();
+  let month = v.slice(0, 7);
+  let open = false;
+  const node = h('div', { class: 'datepick' });
+  const label = (d) => { const x = parseYmd(d); return `${x.getFullYear()}년 ${x.getMonth() + 1}월 ${x.getDate()}일 (${DOW[x.getDay()]})`; };
+  const draw = () => {
+    const head = h('button', { type: 'button', class: 'input datepick-btn' + (open ? ' open' : ''), onclick: () => { open = !open; month = v.slice(0, 7); draw(); } }, label(v));
+    if (!open) return node.replaceChildren(head);
+    const [y, m] = month.split('-').map(Number);
+    const first = new Date(y, m - 1, 1);
+    const days = new Date(y, m, 0).getDate();
+    const t = today();
+    const cells = [];
+    for (let i = 0; i < first.getDay(); i++) cells.push(h('span'));
+    for (let d = 1; d <= days; d++) {
+      const id = `${month}-${String(d).padStart(2, '0')}`;
+      const dow = (first.getDay() + d - 1) % 7;
+      cells.push(h('button', { type: 'button', class: 'cal-day' + (id === v ? ' on' : '') + (id === t ? ' today' : '') + (id < t ? ' past' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : ''), onclick: () => { v = id; open = false; draw(); } }, d));
+    }
+    const shift = (n) => { const x = new Date(y, m - 1 + n, 1); month = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; draw(); };
+    node.replaceChildren(
+      head,
+      h(
+        'div',
+        { class: 'cal' },
+        h('div', { class: 'cal-nav' }, h('button', { type: 'button', class: 'icon-btn', onclick: () => shift(-1), 'aria-label': '이전 달' }, '‹'), h('strong', {}, `${y}년 ${m}월`), h('button', { type: 'button', class: 'icon-btn', onclick: () => shift(1), 'aria-label': '다음 달' }, '›')),
+        h('div', { class: 'cal-grid' }, DOW.map((d, i) => h('span', { class: 'cal-dow' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') }, d)), cells)
+      )
+    );
+  };
+  draw();
+  return { node, get value() { return v; } };
 }
 
 function kindPicker(initial) {
