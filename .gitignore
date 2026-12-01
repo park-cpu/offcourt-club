@@ -1,2 +1,5 @@
 .DS_Store
 .claude/
+functions/node_modules/
+functions/*.log
+.firebase/

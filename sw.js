@@ -37,3 +37,39 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then((hit) => hit || caches.match('./')))
   );
 });
+
+// ── 푸시 알림 (v1.36.0~) ─────────────────────────────────────
+// 서버(functions/index.js)가 데이터만 담은 메시지를 보냄 → 여기서 알림을 띄움
+self.addEventListener('push', (e) => {
+  let d = {};
+  try {
+    const j = e.data.json();
+    d = j.data || j.notification || j;
+  } catch {
+    d = { body: e.data?.text() || '' };
+  }
+  e.waitUntil(
+    self.registration.showNotification(d.title || '코트메이트', {
+      body: d.body || '',
+      icon: 'assets/icon-192.png',
+      badge: 'assets/icon-192.png',
+      data: { link: d.link || './' },
+      tag: d.tag || undefined,
+    })
+  );
+});
+// 알림을 누르면 앱을 열고 그 화면으로
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.link || './', self.registration.scope).href;
+  e.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list)
+        if (c.url.startsWith(self.registration.scope) && 'focus' in c) {
+          c.navigate?.(url);
+          return c.focus();
+        }
+      return clients.openWindow(url);
+    })
+  );
+});

@@ -11,6 +11,7 @@ import { authUser, signOutAccount } from '../auth.js';
 import { myMember } from '../account.js';
 import { accountSheet, joinBanner } from './join.js';
 import { SERVICE_NAME } from '../service.js';
+import { pushRow } from './push.js';
 
 export function meView() {
   const u = me();
@@ -70,6 +71,7 @@ export function meView() {
       featureOn('analysis', true) && linkRow(featureEnabled('analysis') ? '🎥 영상 분석' : '🎥 영상 분석 (숨김 중 · 관리자만)', '#/analysis'),
       h('button', { class: 'link-row', onclick: () => editMe(u) }, h('span', {}, '내 정보 · PIN 변경'), h('span', { class: 'muted' }, '›')),
       linkRow('점수 · 코인 규칙', '#/rules'),
+      pushRow(),
       installRow(),
       isAdmin() && linkRow('관리자 메뉴', '#/admin'),
       h(

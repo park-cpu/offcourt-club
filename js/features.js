@@ -12,7 +12,7 @@ import { clubProfile } from './account.js';
 // 베타: 요금제와 상관없이 모두 무료
 export const BETA_ALL_FREE = true;
 
-const RANK = { free: 0, pro: 1, plus: 2 };
+const RANK = { free: 0, pro: 1, plus: 1 }; // plus는 없앰 (v1.36.0) — 예전 값은 프로와 같게
 // 기능 → 필요한 요금제 (여기 없는 기능은 무료)
 export const FEATURE_PLAN = {
   coin: 'pro', // 코인전 · 대출
@@ -21,13 +21,13 @@ export const FEATURE_PLAN = {
   training: 'pro', // 훈련 커리큘럼
   brand: 'pro', // 클럽 로고 · 대표색
   bookingAlert: 'pro', // 코트 예약 오픈 알림
-  analysis: 'plus', // 영상 분석
+  analysis: 'pro', // 영상 분석 (시험 중)
+  push: 'free', // 푸시 알림 (가입 · 새 일정)
 };
 // 요금제 안내 표 (관리자 클럽 설정 · 클럽 만들기)
 export const PLAN_TABLE = [
-  ['free', ['일정 · 참가 신청 · 출석', '대진 짜기 · 점수 기록', '레이팅 · 시즌 순위 · 단식 순위', '코트 예약 바로가기', '랠리 게임', '회원 30명까지']],
-  ['pro', ['회원 수 제한 없음', '코인전 · 코인 대출', '아바타 · 볼 · 주간 미션', '명예의 전당', '연습 훈련 커리큘럼', '클럽 로고 · 대표색', '코트 예약 오픈 알림']],
-  ['plus', ['프로 기능 전부', '영상 분석 (시험 중)']],
+  ['free', ['일정 · 참가 신청 · 출석', '대진 짜기 · 점수 기록', '레이팅 · 시즌 순위 · 단식 순위', '코트 예약 바로가기', '푸시 알림 (새 일정 · 가입)', '랠리 게임', '회원 30명까지']],
+  ['pro', ['회원 수 제한 없음', '코인전 · 코인 대출', '아바타 · 볼 · 주간 미션', '명예의 전당', '연습 훈련 커리큘럼', '클럽 로고 · 대표색', '코트 예약 오픈 알림', '영상 분석 (시험 중)']],
 ];
 
 // 기능별 기본 상태: 영상 분석은 정확도가 아직 부족해 숨김 (2026-11-25, 관리자만)
@@ -36,7 +36,7 @@ const HIDDEN = { analysis: true };
 const SPORT_ONLY = { rally: 1, analysis: 1 };
 const sportHas = (key) => !(key in SPORT_ONLY) || !!sport().extras?.[key];
 
-export const clubPlan = () => clubProfile()?.plan || 'free';
+export const clubPlan = () => (clubProfile()?.plan === 'plus' ? 'pro' : clubProfile()?.plan || 'free');
 /** 이 클럽 요금제로 쓸 수 있는지 (베타 기간에는 항상) */
 export const planAllows = (key) => BETA_ALL_FREE || RANK[clubPlan()] >= RANK[FEATURE_PLAN[key] || 'free'];
 export const planNeeded = (key) => FEATURE_PLAN[key] || 'free';

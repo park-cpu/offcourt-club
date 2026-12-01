@@ -21,9 +21,9 @@ export const SPORT_NAMES = { tennis: '테니스', pickleball: '피클볼' };
 export const PLANS = {
   free: { label: '무료', price: 0, limit: 30 },
   pro: { label: '프로', price: 19900, limit: null },
-  plus: { label: '프로 플러스', price: 29900, limit: null },
+  // 프로 플러스는 없앰 (v1.36.0, 사용자 결정) — 예전 값 'plus'는 프로로 봄
 };
-export const planOf = (club) => PLANS[club?.plan] || PLANS.free;
+export const planOf = (club) => PLANS[club?.plan === 'plus' ? 'pro' : club?.plan] || PLANS.free;
 // 예전부터 쓰던 클럽: 서비스 등록 전에도 이름 + PIN으로 쓰던 곳 (옮기는 기간엔 누구나 쓰기 — firestore.rules와 같게)
 export const LEGACY_CLUBS = ['offcourt'];
 

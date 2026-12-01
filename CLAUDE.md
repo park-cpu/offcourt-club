@@ -78,7 +78,7 @@
 - 계획: 1) 화면(완료) 2) Mac 시험판 분석기 `analyzer/` 3) 서버(Blaze) 자동 분석
 
 ## 여러 클럽 서비스 (v1.32.0~ 진행 중)
-- 계획(사용자와 합의): 1) 클럽 설정 분리 ✅ v1.32.0 · 종목 팩(테니스) ✅ v1.33.0 · 2~4단계(구글 로그인 · 가입 · 승인 · 내 클럽 · 운영자) ✅ v1.34.0 — 카카오 · 애플 · 실제 결제는 아직 2) 로그인 · 보안(카카오 · 구글 · 애플 + Firestore 규칙, 기존 회원은 명단에서 고르고 PIN 확인으로 계정 연결 — 재가입 없음) 3) 클럽 검색 · 가입 신청 · 관리자 승인 · 여러 클럽 가입 · 클럽 바꾸기 · '내 일정 모아보기' 4) 서비스 운영자 화면 · 요금제(무료 30명 / 프로 19,900원 / 프로 플러스 29,900원, 베타 클럽 혜택 — 추정치, 베타 때 운영진 인터뷰로 확인) 5) 읽기 줄이기(지난 시즌 요약 저장). 코트 예약은 ① 예약 링크 → ② 오픈 알림 → ③ 사설 코트 제휴 순
+- 계획(사용자와 합의): 1) 클럽 설정 분리 ✅ v1.32.0 · 종목 팩(테니스) ✅ v1.33.0 · 2~4단계(구글 로그인 · 가입 · 승인 · 내 클럽 · 운영자) ✅ v1.34.0 — 카카오 · 애플 · 실제 결제는 아직 2) 로그인 · 보안(카카오 · 구글 · 애플 + Firestore 규칙, 기존 회원은 명단에서 고르고 PIN 확인으로 계정 연결 — 재가입 없음) 3) 클럽 검색 · 가입 신청 · 관리자 승인 · 여러 클럽 가입 · 클럽 바꾸기 · '내 일정 모아보기' 4) 서비스 운영자 화면 · 요금제(무료 30명 / 프로 19,900원, 프로 플러스는 v1.36.0에 없앰, 베타 클럽 혜택 — 추정치, 베타 때 운영진 인터뷰로 확인) 5) 읽기 줄이기(지난 시즌 요약 저장). 코트 예약은 ① 예약 링크 → ② 오픈 알림 → ③ 사설 코트 제휴 순
 - 지금 클럽: `js/club.js` `CLUB_ID` = 주소 `?c=` → localStorage `oc-club` → config 기본 'offcourt'. 기기 저장값은 `clubKey(이름)` (기본 클럽은 예전 이름 그대로 → 기존 로그인 · 체험 데이터 유지). 공유 링크는 다른 클럽이면 `?c=` 붙임
 - 클럽 정보: settings.main `clubName · clubColor · clubLogo(PNG data URL, 세로 120px) · features{키: bool}` — 관리자 '클럽 설정' 위쪽(`admin-club.js`). 색은 `brand.js` `applyBrand`가 --blue · --blue-deep · --blue-soft · --win을 바꿈, 로고는 `clubMark`(common.js). 기능 스위치 `featureOn`/`featureEnabled`(features.js, 기본값 `FEATURES`) — 꺼진 기능은 관리자만 들어감
 - 계정 · 서비스 (v1.34.0~): `js/auth.js`(구글 로그인 · 체험 모드는 이름만 넣는 체험 계정 `oc-auth-demo`) · `js/account.js`(`myMember` · `syncSession` — 승인된 계정이면 render마다 session을 그 회원으로 · `isOpenClub`) · `js/service.js`(지금 클럽 밖 데이터: `clubs/{id}` 공개 정보 { admins:[uid], plan, visibility, open? }, `clubs/{id}/members/{uid}`(id = uid, status pending|approved|rejected, playerId, linkTo), `accounts/{uid}`{clubs}, `service/config`{operators}. 체험 모드는 localStorage `oc-svc-v1` + 다른 클럽 체험 저장소, `SERVICE_NAME`(가칭 'Rallio') · `PLANS`) · `views/join.js`(로그인 창 계정 칸 · 명단 + PIN 연결 · 가입 신청 · 홈 안내 · 관리자 `#/admin/requests` · 클럽 설정 공개 정보) · `views/hub.js`(`#/hub` 내 클럽 · 이번 주 일정, `#/hub/find` · `new` · `ops`). 클럽 들어가기 = `?c=id`로 다시 불러옴(`enterClub`). players 문서 `uid` = 연결된 계정. members는 COLLECTIONS에 있지만 백업 · 복원에서 뺌(`DATA_COLS`)
@@ -95,8 +95,13 @@
 - 서비스 이름 '코트메이트'(Courtmate, `SERVICE_NAME` in service.js). 종목은 테니스만 출시, 피클볼은 나중에, 배드민턴은 안 함
 - 예약 연결 `js/booking.js` `BOOKING_SITES`(goyang: 매월 25일 22:00 다음 달 오픈 · 타지역 27일 07:00 / paju: 매일 07:00에 7일 뒤 날짜, 코트 번호 = 사이트 /daily/번호). 경기장 `settings.venues[].booking = {site, court} | {site:'link', url}` (경기장 관리에서 고름, `venueBookingField`). 일정은 경기장 이름으로 찾아 `bookingRow`(일정 상세) · `bookingCard`(일정 탭, 홈은 이틀 안 매월 오픈만) — views/booking.js. 협회가 규칙을 바꾸면 BOOKING_SITES만 고침
 - 오픈 알림 = 서버 없이 .ics(`addToCalendar`, 알림 10분 전 · 정각, 매월 오픈은 RRULE 반복) + 구글 캘린더 링크. 진짜 푸시는 나중에 (FCM + Cloud Functions 예약 실행 필요)
-- 요금제 `features.js`: `FEATURE_PLAN`(coin · avatar · hall · training · brand · bookingAlert = pro, analysis = plus), `BETA_ALL_FREE = true`(지금은 모두 무료 → 유료 전환 때 false), 클럽 요금제 = clubs/{id}.plan(운영자가 바꿈). 클럽 관리자 기능 스위치는 없앰(settings.features 안 읽음). 코인전 막힘 = 경기 유형 목록에서 빠지고 `fixType`이 공식전으로. 표 `PLAN_TABLE` → 클럽 설정 '요금제와 기능'
+- 요금제 `features.js`: `FEATURE_PLAN`(coin · avatar · hall · training · brand · bookingAlert · analysis = pro, push = free — 프로 플러스는 v1.36.0에 없앰, 예전 'plus' 값은 pro로 봄), `BETA_ALL_FREE = true`(지금은 모두 무료 → 유료 전환 때 false), 클럽 요금제 = clubs/{id}.plan(운영자가 바꿈). 클럽 관리자 기능 스위치는 없앰(settings.features 안 읽음). 코인전 막힘 = 경기 유형 목록에서 빠지고 `fixType`이 공식전으로. 표 `PLAN_TABLE` → 클럽 설정 '요금제와 기능'
 - 대표색 = 6색 + 팔레트 24색(`BRAND_PALETTE`) + 직접 고르기. 로고 없는 클럽 이름(.wordmark-text)은 산세리프
+
+## 푸시 알림 (v1.36.0~)
+- 앱: `js/push.js`(`enablePush · disablePush · pushBlocker · listenForeground`, 기기 설정 localStorage `clubKey('oc-push')`) · `js/views/push.js`(내 정보 '🔔 알림 설정' `pushRow · pushSheet`). FCM 토큰(`config.js`의 `VAPID_KEY` 필요, 비어 있으면 '알림 서버 준비 중') → 최상위 `pushTokens/{토큰+클럽 해시}` {token, clubId, playerId, uid?, admin, prefs{schedule, join, booking[]}}. 규칙: 읽기 금지(서버만), 쓰기는 id · token 검사. 체험 모드는 저장만
+- 표시: `sw.js`의 push · notificationclick (데이터만 보내는 메시지 {title, body, link, tag}). 아이폰은 홈 화면 앱(iOS 16.4+)만
+- 서버: `functions/index.js` (Node 22, 서울 asia-northeast3, `firebase.json` · `.firebaserc`). 새 일정(등록자 빼고) · 가입 신청(관리자 = clubs.admins의 uid 또는 settings.adminId 회원) · 승인(신청 uid) · 고양 매월 25일 21:50 · 22:00 · 파주 매일 06:50(오늘 열리는 날짜에 그 사이트 경기장 일정이 있는 클럽만). 예약 사이트는 js/booking.js 복사본 — 같이 고칠 것. 죽은 토큰은 보낼 때 지움. 배포: `npx firebase-tools deploy --only functions` (사용자가 로그인 후)
 
 ## 나중에 할 것
 - 카카오 로그인 연동 (보류 중). 간단 버전 = 카카오 계정을 기존 회원에 연결(GitHub Pages 그대로), 보안 강화 버전 = Firebase Blaze + Cloud Functions 커스텀 토큰

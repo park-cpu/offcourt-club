@@ -877,7 +877,7 @@ img { -webkit-user-drag: none; user-drag: none; }
 .palette summary { color: var(--ink-3); font-size: 14px; padding: 8px 0; cursor: pointer; }
 .palette-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .swatch.sm { width: 100%; height: auto; aspect-ratio: 1; }
-.plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.plan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .plan-col { border: 1px solid var(--grey-2); border-radius: 10px; padding: 10px; display: grid; gap: 4px; align-content: start; }
 .plan-col.on { border: 2px solid var(--blue); }
 .plan-col ul { margin: 4px 0 0; padding-left: 14px; font-size: 12px; color: var(--ink-2); line-height: 1.5; }

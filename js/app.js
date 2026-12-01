@@ -153,6 +153,7 @@ async function boot() {
   window.addEventListener('rerender', render);
   render();
   loadWeather();
+  import('./push.js').then((m) => m.listenForeground()).catch(() => {}); // 앱이 열려 있을 때 온 알림 (v1.36.0~)
   // 앱을 오래 켜두면 1시간마다 예보 갱신
   setInterval(loadWeather, 30 * 60 * 1000);
 }
