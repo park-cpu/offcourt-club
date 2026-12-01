@@ -79,9 +79,51 @@ export function sheet(title, build, onClose) {
     )
   );
   body.append(build(close));
+  dragToClose(wrap.firstChild, close);
   root.append(wrap);
   requestAnimationFrame(() => wrap.classList.add('open'));
   return close;
+}
+
+// 아래로 끌어내려 닫기 (v1.31.6~): 시트 내용이 맨 위까지 올라가 있을 때 아래로 끌면 따라 내려오고,
+//   충분히(100px) 또는 빠르게 내리면 닫힘. 아니면 제자리로
+function dragToClose(el, close) {
+  let y0 = 0, x0 = 0, t0 = 0, dy = 0, mode = null; // mode: null 판단 전 · 'drag' 끌기 · 'skip' 스크롤 등
+  el.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return (mode = 'skip');
+    y0 = e.touches[0].clientY;
+    x0 = e.touches[0].clientX;
+    t0 = Date.now();
+    dy = 0;
+    mode = el.scrollTop > 0 ? 'skip' : null;
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (mode === 'skip') return;
+    const d = e.touches[0].clientY - y0;
+    const dx = e.touches[0].clientX - x0;
+    if (mode === null) {
+      if (Math.abs(d) < 6 && Math.abs(dx) < 6) return;
+      // 아래로 끄는 게 아니면(위로 스크롤 · 옆으로 넘기기) 평소대로
+      mode = d > 0 && Math.abs(d) > Math.abs(dx) ? 'drag' : 'skip';
+      if (mode === 'skip') return;
+      el.style.transition = 'none';
+    }
+    e.preventDefault();
+    dy = Math.max(0, d);
+    el.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  const end = () => {
+    if (mode !== 'drag') return void (mode = null);
+    mode = null;
+    el.style.transition = '';
+    const fast = dy > 30 && dy / Math.max(1, Date.now() - t0) > 0.6;
+    if (dy > 100 || fast) {
+      el.style.transform = 'translateY(100%)';
+      close();
+    } else el.style.transform = '';
+  };
+  el.addEventListener('touchend', end);
+  el.addEventListener('touchcancel', end);
 }
 
 export function confirmSheet(title, message, okLabel = '확인', danger = false) {
