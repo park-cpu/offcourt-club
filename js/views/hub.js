@@ -73,7 +73,7 @@ function homeHub(main = false) {
   const sched = list ? load('week:' + wk + ':' + joined.map((c) => c.id).join(','), () => schedulesOf(joined, wk, addDays(wk, 6))) : { data: undefined };
   const cfg = load('cfg', serviceConfig, 300000);
 
-  return h(
+  const page = h(
     'div',
     { class: 'page' },
     ...head,
@@ -109,8 +109,8 @@ function homeHub(main = false) {
     // 내 클럽
     h(
       'section',
-      { class: 'block stack' },
-      h('h2', {}, '내 클럽'),
+      { class: 'block stack hub-clubs' },
+      h('h2', {}, main && joined.length >= 2 ? '어느 클럽으로 들어갈까요?' : '내 클럽'),
       list === undefined
         ? loading()
         : !list.length
@@ -121,8 +121,8 @@ function homeHub(main = false) {
             list.map((c) =>
               h(
                 'div',
-                { class: 'rank-row hub-club' + (c.id === CLUB_ID ? ' on' : '') },
-                h('button', { class: 'rank-main', onclick: () => enterClub(c.id) }, h('strong', {}, c.name), h('small', {}, [SPORT_NAMES[c.club?.sport || 'tennis'], c.club?.region, c.id === CLUB_ID && '지금 보는 클럽'].filter(Boolean).join(' · '))),
+                { class: 'rank-row hub-club' + (!main && c.id === CLUB_ID ? ' on' : '') },
+                h('button', { class: 'rank-main', onclick: () => enterClub(c.id) }, h('strong', {}, c.name), h('small', {}, [SPORT_NAMES[c.club?.sport || 'tennis'], c.club?.region, !main && c.id === CLUB_ID && '지금 보는 클럽'].filter(Boolean).join(' · '))),
                 c.member?.status === 'approved'
                   ? h('button', { class: 'btn small ghost', onclick: () => enterClub(c.id) }, '들어가기')
                   : h('span', { class: 'chip-status ' + (c.member?.status || 'none') }, STATUS[c.member?.status] || '연결 필요'),
@@ -134,6 +134,9 @@ function homeHub(main = false) {
     ),
     cfg.data !== undefined && (isOperatorOf(cfg.data, u) || !cfg.data?.operators?.length) && h('nav', { class: 'menu' }, h('a', { class: 'link-row', href: '#/hub/ops' }, h('span', {}, '서비스 운영자 화면'), h('span', { class: 'muted' }, '›')))
   );
+  // 첫 화면(클럽 고르기)에서는 내 클럽 목록을 맨 위로 (v1.42.0~)
+  if (main) page.querySelector('.hub-me')?.after(page.querySelector('.hub-clubs'));
+  return page;
 }
 
 // ── 클럽 찾기 ─────────────────────────────────────────────

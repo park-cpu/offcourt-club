@@ -16,7 +16,7 @@ import { applyBrand } from './brand.js';
 import { hubView } from './views/hub.js';
 import { landingView } from './views/landing.js';
 import { authUser } from './auth.js';
-import { startAccount, syncSession, landingWanted } from './account.js';
+import { startAccount, syncSession, landingWanted, pickWanted } from './account.js';
 
 const TABS = [
   ['#/', '홈', 'home', ['', 'home', 'rally']],
@@ -50,6 +50,8 @@ function route() {
   // 그냥 사이트로 온 사람(클럽 고른 적 없음 · 로그인 없음)은 코트메이트 첫 화면 (v1.41.0~)
   //   로그인한 사람은 소개 대신 '내 클럽'(클럽 고르기)이 첫 화면 (v1.41.1~)
   if ((head === '' || head === 'home') && landingWanted()) return authUser() ? ['landing', hubView(null, null, { main: true })] : ['landing', landingView()];
+  //   클럽이 2개 이상인 계정은 앱을 열면 클럽 고르기부터 (v1.42.0~)
+  if ((head === '' || head === 'home') && pickWanted()) return ['landing', hubView(null, null, { main: true })];
   if (!settings().adminId && !state.players.length) return ['', setupView()];
   // 로그인하지 않은 방문자는 일정(홈 · 주간 · 일정 상세)만 볼 수 있음
   const PUBLIC = ['', 'home', 'week', 's', 'me', 'rally'];

@@ -104,6 +104,7 @@
 - 카카오 개발자 사이트: 앱 → 플랫폼 키 → REST API 키의 리다이렉트 URI = `https://park-cpu.github.io/offcourt-club/` · `http://localhost:8766/` (functions `REDIRECTS`와 같게). 동의항목 닉네임(필수) · 프로필 사진(선택). 클라이언트 시크릿 ON
 - 회원 한 명 = 계정 하나(v1.40.0~, 사용자 결정 — v1.39.1의 여러 계정 허용은 되돌림): players.uid = 지금 계정, `isLiveMember`(account.js) = approved + (players.uid 없거나 같음). 다른 계정으로 PIN · 승인 연결하면 players.uid를 바꾸고 예전 members는 'replaced'(`retireOthers`, 권한 없으면 isLiveMember가 걸러 냄). `myMember`가 죽은 연결은 status 'replaced'로 돌려줌 → joinBanner '다른 계정으로 바뀌었어요'
 - PIN(v1.40.0~): `isOpenClub()`(Offcourt + PIN 로그인 계속 허용)일 때만 로그인 창 '이름 + PIN' · playerForm PIN 칸 · 관리자 PIN 안내. 새 클럽은 계정 로그인만
+- 클럽 고르기 첫 화면(v1.42.0~): `pickWanted()`(account.js) = 계정 clubs 2개 이상 + 주소에 ?c= 없음 + sessionStorage `oc-club-picked`(PICKED_KEY in service.js, `enterClub`이 적음) 없음 → app.js route 홈 대신 `hubView(…, {main:true})`(내 클럽 목록 맨 위 '어느 클럽으로 들어갈까요?'). 앱 창을 새로 열 때마다 물음. `startAccount`가 첫 계정 정보(clubs)까지 기다려 깜빡임 없게
 - 같은 카카오 계정으로 다시 로그인하면 onAuthStateChanged가 안 불림 → `kakaoReturn`이 signInWithCustomToken 뒤 직접 `emit()` (v1.41.1). `providerName(u)` (auth.js) = 카카오 · 구글 · 체험
 - 계정 연결 창 `accountSheet`: 계정 로그인돼 있으면 그 계정으로 바로 `linkMe`/`linkSheet`. 'replaced' 상태는 `joinBanner`가 지금 연결된 계정 종류 + '이 계정으로 바꾸기' 하나만 (v1.41.2~ 사용자 결정: 다른 계정 고르기 · 로그아웃 선택지 안 줌)
 - 애플 로그인은 아직

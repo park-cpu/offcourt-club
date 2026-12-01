@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────────────────────
 import { authUser, onAuth, startAuth } from './auth.js';
 import { state, session } from './store.js';
-import { loadAccount, rememberClub, getClub, LEGACY_CLUBS } from './service.js';
+import { loadAccount, rememberClub, getClub, LEGACY_CLUBS, PICKED_KEY } from './service.js';
 import { CLUB_ID, clubChosen } from './club.js';
 
 let acc = null;
@@ -33,12 +33,27 @@ export const myMember = () => {
  *   이 기기에 회원 로그인도 없고, 계정이 이 클럽 회원도 아닐 때 → 그냥 사이트로 온 사람
  */
 export const landingWanted = () => !clubChosen && !session.get() && myMember()?.status !== 'approved';
+/**
+ * 클럽 고르기를 첫 화면으로 (v1.42.0~): 계정에 클럽이 2개 이상이고, 클럽 주소(?c=)로 바로 온 게 아니고,
+ *   이 앱 창에서 아직 클럽을 안 골랐을 때. 1개면 지금처럼 바로 그 클럽
+ */
+export const pickWanted = () => {
+  if (!authUser() || (acc?.clubs?.length || 0) < 2) return false;
+  try {
+    return !new URLSearchParams(location.search).get('c') && sessionStorage.getItem(PICKED_KEY) !== '1';
+  } catch {
+    return false;
+  }
+};
 /** 이름 + PIN만으로 쓰던 클럽이고 아직 열어 두는 중 (본인 확인 PIN으로 바로 연결 가능) */
 export const isOpenClub = () => LEGACY_CLUBS.includes(CLUB_ID) && (!profile || profile.open !== false);
 
 export async function startAccount(rerender) {
+  let first;
+  const firstAcc = new Promise((r) => (first = r));
   onAuth(async (u) => {
     acc = u ? await loadAccount(u).catch(() => null) : null;
+    first();
     rerender();
   });
   getClub(CLUB_ID)
@@ -46,7 +61,8 @@ export async function startAccount(rerender) {
     .catch(() => (profile = null))
     .finally(rerender);
   // 첫 화면 전에 로그인 상태를 잠깐 기다림 (오래 걸리면 그냥 진행)
-  await Promise.race([startAuth().catch((e) => console.warn('auth', e)), new Promise((r) => setTimeout(r, 3000))]);
+  //   계정 정보(내 클럽 목록)까지 — 클럽 고르기 첫 화면이 클럽 홈 뒤에 깜빡 바뀌지 않게
+  await Promise.race([startAuth().catch((e) => console.warn('auth', e)).then(() => firstAcc), new Promise((r) => setTimeout(r, 3000))]);
 }
 
 let remembered = false;

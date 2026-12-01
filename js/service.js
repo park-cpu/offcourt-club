@@ -214,7 +214,12 @@ export const allClubs = () => slist('clubs');
 export const setClubFields = (id, fields) => sbatch([put(`clubs/${id}`, fields, true)]);
 
 /** 지금 클럽으로 들어가기 (클럽은 주소 ?c= 로 정해져서 다시 불러옴) */
+/** 이 앱 창에서 클럽을 골랐는지 (v1.42.0~ 클럽 2개 이상인 계정은 앱을 열 때마다 클럽 고르기부터) */
+export const PICKED_KEY = 'oc-club-picked';
 export function enterClub(id, hash = '#/') {
+  try {
+    sessionStorage.setItem(PICKED_KEY, '1');
+  } catch {}
   location.href = `${location.pathname}?c=${encodeURIComponent(id)}${hash}`;
 }
 export const putOp = put;
