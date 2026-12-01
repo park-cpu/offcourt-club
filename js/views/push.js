@@ -11,7 +11,8 @@ import { venueList } from './schedule.js';
 import { pushState, pushBlocker, enablePush, disablePush } from '../push.js';
 import { niceError } from '../service.js';
 
-const usedSites = () => [...new Set(venueList().map((v) => v.booking?.site).filter((x) => BOOKING_SITES[x]))];
+// 알림은 매월 오픈 사이트만 (파주 같은 매일 오픈은 없음, v1.37.0)
+const usedSites = () => [...new Set(venueList().map((v) => v.booking?.site).filter((x) => BOOKING_SITES[x]?.open.type === 'monthly'))];
 
 export function pushRow() {
   if (!featureOn('push')) return null;
@@ -51,7 +52,7 @@ export function pushSheet() {
       join && h('label', { class: 'check' }, join, ' 가입 신청이 들어오면 (관리자)'),
       ...sites.map(([id, c]) => {
         const s = BOOKING_SITES[id];
-        return h('label', { class: 'check' }, c, s.open.type === 'monthly' ? ` ${s.short} 코트 예약 오픈 10분 전 · 정각 (매월 ${s.open.day}일 ${s.open.time})` : ` ${s.short} 코트 — 우리 일정 날짜 예약이 열리는 날 ${s.open.time} 10분 전`);
+        return h('label', { class: 'check' }, c, ` ${s.short} 코트 예약 오픈 10분 전 · 정각 (매월 ${s.open.day}일 ${s.open.time})`);
       }),
       h('p', { class: 'muted small' }, '가입이 승인되면 신청한 사람에게도 알림이 가요.'),
       block

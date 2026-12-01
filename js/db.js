@@ -8,7 +8,7 @@ import { FIREBASE_CONFIG } from './config.js';
 import { CLUB_ID, clubKey } from './club.js'; // 지금 클럽 (v1.32.0~ 주소 ?c=)
 
 // members = 서비스 계정(구글 등) ↔ 이 클럽 회원 연결 · 가입 신청 (v1.34.0~, 문서 id = 계정 uid)
-export const COLLECTIONS = ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'analyses', 'members'];
+export const COLLECTIONS = ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'members'];
 
 export const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 

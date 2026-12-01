@@ -6,7 +6,7 @@ import { db } from '../db.js';
 import { pageHead, loginSheet, linkRow, playerForm } from './common.js';
 import { APP_VERSION } from '../version.js';
 import { installRow } from '../install.js';
-import { featureOn, featureEnabled } from '../features.js';
+import { featureOn } from '../features.js';
 import { authUser, signOutAccount } from '../auth.js';
 import { myMember } from '../account.js';
 import { accountSheet, joinBanner } from './join.js';
@@ -68,7 +68,6 @@ export function meView() {
         ? linkRow('내 클럽 · 클럽 바꾸기', '#/hub', `${authUser().name || '계정'} ›`)
         : h('button', { class: 'link-row', onclick: accountSheet }, h('span', {}, `${SERVICE_NAME} 계정 연결`), h('span', { class: 'muted' }, myMember()?.status === 'pending' ? '승인 대기 ›' : 'PIN 없이 로그인 ›')),
       linkRow('내 전적 · 코인 내역', `#/p/${u.id}`),
-      featureOn('analysis', true) && linkRow(featureEnabled('analysis') ? '🎥 영상 분석' : '🎥 영상 분석 (숨김 중 · 관리자만)', '#/analysis'),
       h('button', { class: 'link-row', onclick: () => editMe(u) }, h('span', {}, '내 정보 · PIN 변경'), h('span', { class: 'muted' }, '›')),
       linkRow('점수 · 코인 규칙', '#/rules'),
       pushRow(),

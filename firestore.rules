@@ -85,7 +85,7 @@ service cloud.firestore {
       // 클럽 데이터
       match /{col}/{id} {
         allow read: if true;
-        allow write: if col in ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'analyses', 'analysisTracks']
+        allow write: if col in ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores']
           && (openClub(c) || isMemberOf(c) || isAdminOf(c) || isOperator());
       }
     }

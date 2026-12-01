@@ -40,7 +40,7 @@ export const TENNIS = {
     stake: (a, b) => (Math.min(a, b) === 0 && Math.max(a, b) >= 6 ? 2 : 1),
   },
   outdoor: true, // 날씨 보여 줌
-  extras: { rally: true, analysis: true }, // 테니스 전용 기능 (랠리 게임 · 영상 분석)
+  extras: { rally: true }, // 테니스 전용 기능 (랠리 게임)
   training: {
     ...training,
     WARM: { body: 'w_dyn', partner: 'w_mini' }, // 몸 풀기 · 둘이 하는 워밍업(미니 테니스)

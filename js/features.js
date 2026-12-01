@@ -21,19 +21,18 @@ export const FEATURE_PLAN = {
   training: 'pro', // 훈련 커리큘럼
   brand: 'pro', // 클럽 로고 · 대표색
   bookingAlert: 'pro', // 코트 예약 오픈 알림
-  analysis: 'pro', // 영상 분석 (시험 중)
   push: 'free', // 푸시 알림 (가입 · 새 일정)
 };
 // 요금제 안내 표 (관리자 클럽 설정 · 클럽 만들기)
 export const PLAN_TABLE = [
   ['free', ['일정 · 참가 신청 · 출석', '대진 짜기 · 점수 기록', '레이팅 · 시즌 순위 · 단식 순위', '코트 예약 바로가기', '푸시 알림 (새 일정 · 가입)', '랠리 게임', '회원 30명까지']],
-  ['pro', ['회원 수 제한 없음', '코인전 · 코인 대출', '아바타 · 볼 · 주간 미션', '명예의 전당', '연습 훈련 커리큘럼', '클럽 로고 · 대표색', '코트 예약 오픈 알림', '영상 분석 (시험 중)']],
+  ['pro', ['회원 수 제한 없음', '코인전 · 코인 대출', '아바타 · 볼 · 주간 미션', '명예의 전당', '연습 훈련 커리큘럼', '클럽 로고 · 대표색', '코트 예약 오픈 알림']],
 ];
 
-// 기능별 기본 상태: 영상 분석은 정확도가 아직 부족해 숨김 (2026-11-25, 관리자만)
+// 영상 분석은 없앰 (v1.37.0, 사용자 결정 — 기술 수준 부족)
 const HIDDEN = { analysis: true };
 // 종목 팩이 켜 줘야 쓸 수 있는 기능
-const SPORT_ONLY = { rally: 1, analysis: 1 };
+const SPORT_ONLY = { rally: 1 };
 const sportHas = (key) => !(key in SPORT_ONLY) || !!sport().extras?.[key];
 
 export const clubPlan = () => (clubProfile()?.plan === 'plus' ? 'pro' : clubProfile()?.plan || 'free');

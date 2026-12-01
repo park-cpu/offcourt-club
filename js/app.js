@@ -5,7 +5,6 @@ import { weekView, scheduleView } from './views/schedule.js';
 import { playView } from './views/play.js';
 import { rankView, profileView, rulesView } from './views/rank.js';
 import { meView } from './views/me.js';
-import { analysisView } from './views/analysis.js';
 import { avatarView, galleryView } from './views/avatar.js';
 import { adminView, setupView } from './views/admin.js';
 import { loadWeather } from './weather.js';
@@ -20,7 +19,7 @@ import { startAccount, syncSession } from './account.js';
 const TABS = [
   ['#/', '홈', 'home', ['', 'home', 'rally']],
   ['#/week', '일정', 'cal', ['week', 's']],
-  ['#/play', '경기', 'ball', ['play', 'analysis']],
+  ['#/play', '경기', 'ball', ['play']],
   ['#/rank', '순위', 'rank', ['rank', 'p', 'rules']],
   ['#/me', '내 정보', 'user', ['me', 'admin', 'avatar', 'avatars', 'hub']],
 ];
@@ -67,7 +66,6 @@ function route() {
     case 'admin': return ['admin', adminView(a)];
     case 'rally': return featureOn('rally', true) ? ['rally', rallyView()] : ['', homeView()];
     // 영상 분석은 숨김 중이면 관리자만 (v1.19.0~, js/features.js)
-    case 'analysis': return featureOn('analysis', true) ? ['analysis', analysisView(a, b)] : ['', homeView()];
     default: return ['', homeView()];
   }
 }
@@ -77,7 +75,7 @@ function route() {
 //   예) 내 정보 → 회원 아바타 구경: '‹ 내 정보' + 내 정보 탭 / 홈 카드 → 일정 상세: '‹ 홈' + 홈 탭
 // 바로 열었을 때(새로고침 · 공유 링크)는 각 화면의 기본값 그대로
 const FLOAT = ['s', 'p', 'rules', 'avatars', 'avatar'];
-const PLACE = { hub: '내 클럽', '': '홈', home: '홈', week: '주간 일정', s: '일정', play: '경기', rank: '순위', p: '회원', me: '내 정보', avatar: '아바타', avatars: '아바타 구경', admin: '관리자', rules: '점수 규칙', rally: '랠리 게임', analysis: '영상 분석' };
+const PLACE = { hub: '내 클럽', '': '홈', home: '홈', week: '주간 일정', s: '일정', play: '경기', rank: '순위', p: '회원', me: '내 정보', avatar: '아바타', avatars: '아바타 구경', admin: '관리자', rules: '점수 규칙', rally: '랠리 게임' };
 const headOf = (hs) => (hs || '').replace(/^#\/?/, '').split('/')[0];
 // 회원 페이지로 돌아갈 땐 그 회원 이름 ('‹ 한도윤')
 const backLabel = (hs) => (headOf(hs) === 'p' ? state.players.find((x) => x.id === hs.split('/')[2])?.name : null) || PLACE[headOf(hs)] || '뒤로';

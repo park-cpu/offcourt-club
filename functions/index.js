@@ -5,7 +5,7 @@
 //   1) 새 일정        clubs/{c}/schedules 생성 → 그 클럽에서 '새 일정' 켠 기기 (등록한 사람 빼고)
 //   2) 가입 신청      clubs/{c}/members  pending → 그 클럽 관리자 기기
 //      가입 승인      pending → approved   → 신청한 계정(uid)의 기기
-//   3) 코트 예약 오픈  고양 매월 25일 21:50 · 22:00, 파주 매일 06:50 (우리 일정 날짜가 열리는 날만)
+//   3) 코트 예약 오픈  고양 매월 25일 21:50 · 22:00 (매월 오픈 사이트만, 파주처럼 매일 열리는 곳은 알림 없음)
 //   ⚠️ 예약 사이트 규칙은 앱의 js/booking.js와 같게 (여기는 복사본)
 // ─────────────────────────────────────────────────────────────
 import { initializeApp } from 'firebase-admin/app';
@@ -24,10 +24,9 @@ const TZ = 'Asia/Seoul';
 
 const link = (club, hash) => `${SITE}${LEGACY.includes(club) ? '' : `?c=${encodeURIComponent(club)}`}${hash}`;
 
-// 예약 사이트 (js/booking.js 복사본)
+// 예약 사이트 (js/booking.js 복사본, 매월 오픈만)
 const BOOKING = {
   goyang: { short: '고양', url: 'https://www.gytennis.or.kr/daily', open: { type: 'monthly', day: 25, time: '22:00' } },
-  paju: { short: '파주', url: 'https://www.pjtennis.or.kr/daily', open: { type: 'rolling', days: 7, time: '07:00' } },
 };
 
 /** 토큰들에 보내고, 없어진 토큰 문서는 지움 */
@@ -114,10 +113,6 @@ const seoulNow = () => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   return { y: +p.year, m: +p.month, d: +p.day };
 };
-const ymd = (y, m, d) => {
-  const t = new Date(Date.UTC(y, m - 1, d));
-  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
-};
 
 /** 매월 오픈: 이 사이트를 켠 기기 모두 */
 async function monthlyAlert(siteId, soon) {
@@ -134,34 +129,6 @@ async function monthlyAlert(siteId, soon) {
   });
 }
 
-/** 매일 오픈: 오늘 열리는 날짜에 우리 클럽 일정이 있고, 그 경기장이 이 사이트일 때만 */
-async function rollingAlert(siteId) {
-  const site = BOOKING[siteId];
-  const { y, m, d } = seoulNow();
-  const target = ymd(y, m, d + site.open.days);
-  const snap = await db.collection('pushTokens').where('prefs.booking', 'array-contains', siteId).get();
-  const byClub = new Map();
-  snap.docs.forEach((doc) => {
-    const c = doc.data().clubId;
-    if (!byClub.has(c)) byClub.set(c, []);
-    byClub.get(c).push(doc);
-  });
-  for (const [club, docs] of byClub) {
-    const [sch, set] = await Promise.all([db.collection(`clubs/${club}/schedules`).where('date', '==', target).get(), db.doc(`clubs/${club}/settings/main`).get()]);
-    const venues = set.data()?.venues || [];
-    const hit = sch.docs.map((x) => x.data()).find((s) => venues.find((v) => v.name === s.venue)?.booking?.site === siteId);
-    if (!hit) continue;
-    await send(docs, {
-      title: `${site.short} 코트 예약 ${site.open.time} 오픈`,
-      body: `${dayText(target)} ${hit.start || ''} ${hit.venue} 일정 날짜 예약이 곧 열려요`,
-      link: site.url,
-      tag: `book-${siteId}-${target}`,
-      ttl: 600,
-    });
-  }
-}
-
 const cron = (schedule, fn) => onSchedule({ schedule, timeZone: TZ, retryCount: 0 }, fn);
 export const goyangSoon = cron('50 21 25 * *', () => monthlyAlert('goyang', true));
 export const goyangOpen = cron('0 22 25 * *', () => monthlyAlert('goyang', false));
-export const pajuSoon = cron('50 6 * * *', () => rollingAlert('paju'));

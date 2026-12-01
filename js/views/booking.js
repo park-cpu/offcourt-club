@@ -22,7 +22,8 @@ export function bookingRow(s) {
     const now = new Date();
     if (t > now) {
       parts.push(h('small', { class: 'venue-addr' }, `이 날짜 예약 오픈: ${whenText(t)} · ${untilText(t, now)}`));
-      if (featureOn('bookingAlert'))
+      // 알림은 매월 오픈 사이트만 (파주처럼 매일 열리는 곳은 알림 없음, v1.37.0)
+      if (featureOn('bookingAlert') && b.site.open.type === 'monthly')
         parts.push(
           h(
             'span',
@@ -63,7 +64,7 @@ export function bookingCard(mode = 'week') {
           'div',
           { class: 'book-main' },
           h('strong', {}, `${site.short} ${nx.label}`, h('span', { class: 'book-until' + (soon ? ' soon' : '') }, untilText(nx.at, now))),
-          h('small', { class: 'muted' }, site.open.type === 'monthly' ? `${whenText(nx.at)} · ${site.open.who}${site.also ? ` (${site.also.map((a) => `${a.who} ${a.day}일 ${a.time}`).join(', ')})` : ''}` : `매일 ${site.open.time}에 ${site.open.days}일 뒤 날짜가 열려요 · 일정마다 알림을 걸 수 있어요`)
+          h('small', { class: 'muted' }, site.open.type === 'monthly' ? `${whenText(nx.at)} · ${site.open.who}${site.also ? ` (${site.also.map((a) => `${a.who} ${a.day}일 ${a.time}`).join(', ')})` : ''}` : `매일 ${site.open.time}에 ${site.open.days}일 뒤 날짜가 열려요`)
         ),
         h(
           'div',

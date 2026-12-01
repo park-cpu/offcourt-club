@@ -65,17 +65,8 @@
 - 클럽 랭킹(v1.9.1~): `rallyScores` 컬렉션, id `회원_난이도`, 항목별 최고값만 저장 (`submitClub`). 로그인 회원만 올라감. 점수 단위 v1.12.2~ 1/10 (`SCORE_V`=2): 예전 문서(sv 없음)는 `clubRows()`가 /10 해서 보여주고 다음 제출 때 sv:2로 저장, 이 기기 기록은 `loadRec`이 한 번 변환
 - 그래픽은 레퍼런스 분위기(NES 테니스)만 참고한 자체 그림 — 특정 게임 로고 · 캐릭터는 쓰지 않음
 
-## 영상 분석 (v1.15.0~)
-- **v1.19.0~ 회원에게 숨김** (정확도 부족, 사용자 결정): `js/features.js`의 `FEATURES.analysis = false` → `featureOn('analysis')`로 메뉴 · 버튼 · 회원 페이지 블록을 숨기고, `#/analysis`는 관리자만 (`featureOn('analysis', true)`). 다시 켜려면 true로 바꾸고 버전 올리기. 분석기 작업(analyzer/)은 계속 가능
-- 결과 형식 `analyzer/FORMAT.md` (코트 좌표 m, 원점 네트 중앙, 카메라 쪽 y<0). 컬렉션 `analyses` (firestore.rules에 추가 → 콘솔 규칙도 바꿔야 저장됨)
-- 계산 `js/analysis.js` (방향 · 깊이 · `shotStats` · `memberShots` · `demoAnalysis`), 화면 `js/views/analysis.js` (`#/analysis[/id|demo[/rally|map|stats]]`). 영상 iframe은 `player`로 재사용(다시 그려져도 안 끊김), 샷 누르면 postMessage seekTo
-- 흐름: 회원이 유튜브 링크로 요청(status queued) → 분석기(Mac 시험판, 나중에 서버)가 JSON 생성 → 관리자 '결과 파일 넣기' → done. 관리자가 Mac에서 돌리는 동안 '분석 시작'으로 processing 표시(v1.15.1~, `statusBox`). 영상 속 P1·P2(가까운 쪽) P3·P4(먼 쪽)를 회원과 지정
-- 피드백(v1.16.0~): `js/coach.js` (`missCauses` · `bounceSummary` · `feedback`) — 샷의 h · reach · run · 위치 · 바운드로 문장 생성. 분석 상세 첫 탭 '피드백'
-- 분석기 0.2 = detect(사람·공) + motion + pose(관절, `pose.py`) + audio(타구음, `audio.py`) → `events.py`의 `build2`(소리+스윙+공 → 타구, 서브 = 베이스라인 + 0.7~2.6초 뒤 반대쪽 리턴)
-- 슬롯 번호 = 옷 색 k-평균으로 4명 구분 → 처음 위치(가까운 왼·오 P1·P2, 먼 왼·오 P3·P4). 결과 `looks`(윗옷 색, `events.py --video`) → 앱이 칩 · 선수 지정에 색 동그라미 + '진회색 상의' 표시 (v1.16.1~)
-- 영상 위 그래픽(v1.17.0~): 분석기 결과의 `tracks`(랠리 구간 선수 상자 10fps · 공 · 바운드, `swing.export_tracks`) → 결과 넣기 때 떼어 `analysisTracks/{분석 id}`에 JSON 문자열로 저장(배열 안 배열 불가 · 1MB 제한), 분석 문서엔 `hasTracks`. `js/tracks.js`가 유튜브 iframe postMessage(infoDelivery)로 재생 시각을 받아 캔버스에 그림. 유튜브 전체 화면에선 안 보임
-- 정확도 기록장 `analyzer/ACCURACY.md` (Claude가 주도 · 갱신). 결과 파일은 `analyzer/out/`(git 제외)
-- 계획: 1) 화면(완료) 2) Mac 시험판 분석기 `analyzer/` 3) 서버(Blaze) 자동 분석
+## 영상 분석 — v1.37.0에 없앰
+- 사용자 결정(기술 수준 부족): 앱 화면 · 파일(js/analysis.js · coach.js · tracks.js · views/analysis.js) · 메뉴 · 요금제 · 규칙 쓰기 삭제. `analyzer/`(Mac 분석기) 폴더와 Firestore의 예전 analyses 데이터는 남아 있음. 다시 하려면 git 기록(v1.36.0 이전)에서 되살릴 것
 
 ## 여러 클럽 서비스 (v1.32.0~ 진행 중)
 - 계획(사용자와 합의): 1) 클럽 설정 분리 ✅ v1.32.0 · 종목 팩(테니스) ✅ v1.33.0 · 2~4단계(구글 로그인 · 가입 · 승인 · 내 클럽 · 운영자) ✅ v1.34.0 — 카카오 · 애플 · 실제 결제는 아직 2) 로그인 · 보안(카카오 · 구글 · 애플 + Firestore 규칙, 기존 회원은 명단에서 고르고 PIN 확인으로 계정 연결 — 재가입 없음) 3) 클럽 검색 · 가입 신청 · 관리자 승인 · 여러 클럽 가입 · 클럽 바꾸기 · '내 일정 모아보기' 4) 서비스 운영자 화면 · 요금제(무료 30명 / 프로 19,900원, 프로 플러스는 v1.36.0에 없앰, 베타 클럽 혜택 — 추정치, 베타 때 운영진 인터뷰로 확인) 5) 읽기 줄이기(지난 시즌 요약 저장). 코트 예약은 ① 예약 링크 → ② 오픈 알림 → ③ 사설 코트 제휴 순
@@ -95,13 +86,13 @@
 - 서비스 이름 '코트메이트'(Courtmate, `SERVICE_NAME` in service.js). 종목은 테니스만 출시, 피클볼은 나중에, 배드민턴은 안 함
 - 예약 연결 `js/booking.js` `BOOKING_SITES`(goyang: 매월 25일 22:00 다음 달 오픈 · 타지역 27일 07:00 / paju: 매일 07:00에 7일 뒤 날짜, 코트 번호 = 사이트 /daily/번호). 경기장 `settings.venues[].booking = {site, court} | {site:'link', url}` (경기장 관리에서 고름, `venueBookingField`). 일정은 경기장 이름으로 찾아 `bookingRow`(일정 상세) · `bookingCard`(일정 탭, 홈은 이틀 안 매월 오픈만) — views/booking.js. 협회가 규칙을 바꾸면 BOOKING_SITES만 고침
 - 오픈 알림 = 서버 없이 .ics(`addToCalendar`, 알림 10분 전 · 정각, 매월 오픈은 RRULE 반복) + 구글 캘린더 링크. 진짜 푸시는 나중에 (FCM + Cloud Functions 예약 실행 필요)
-- 요금제 `features.js`: `FEATURE_PLAN`(coin · avatar · hall · training · brand · bookingAlert · analysis = pro, push = free — 프로 플러스는 v1.36.0에 없앰, 예전 'plus' 값은 pro로 봄), `BETA_ALL_FREE = true`(지금은 모두 무료 → 유료 전환 때 false), 클럽 요금제 = clubs/{id}.plan(운영자가 바꿈). 클럽 관리자 기능 스위치는 없앰(settings.features 안 읽음). 코인전 막힘 = 경기 유형 목록에서 빠지고 `fixType`이 공식전으로. 표 `PLAN_TABLE` → 클럽 설정 '요금제와 기능'
+- 요금제 `features.js`: `FEATURE_PLAN`(coin · avatar · hall · training · brand · bookingAlert = pro, push = free — 프로 플러스는 v1.36.0에 없앰, 예전 'plus' 값은 pro로 봄), `BETA_ALL_FREE = true`(지금은 모두 무료 → 유료 전환 때 false), 클럽 요금제 = clubs/{id}.plan(운영자가 바꿈). 클럽 관리자 기능 스위치는 없앰(settings.features 안 읽음). 코인전 막힘 = 경기 유형 목록에서 빠지고 `fixType`이 공식전으로. 표 `PLAN_TABLE` → 클럽 설정 '요금제와 기능'
 - 대표색 = 6색 + 팔레트 24색(`BRAND_PALETTE`) + 직접 고르기. 로고 없는 클럽 이름(.wordmark-text)은 산세리프
 
 ## 푸시 알림 (v1.36.0~)
 - 앱: `js/push.js`(`enablePush · disablePush · pushBlocker · listenForeground`, 기기 설정 localStorage `clubKey('oc-push')`) · `js/views/push.js`(내 정보 '🔔 알림 설정' `pushRow · pushSheet`). FCM 토큰(`config.js`의 `VAPID_KEY` 필요, 비어 있으면 '알림 서버 준비 중') → 최상위 `pushTokens/{토큰+클럽 해시}` {token, clubId, playerId, uid?, admin, prefs{schedule, join, booking[]}}. 규칙: 읽기 금지(서버만), 쓰기는 id · token 검사. 체험 모드는 저장만
 - 표시: `sw.js`의 push · notificationclick (데이터만 보내는 메시지 {title, body, link, tag}). 아이폰은 홈 화면 앱(iOS 16.4+)만
-- 서버: `functions/index.js` (Node 22, 서울 asia-northeast3, `firebase.json` · `.firebaserc`). 새 일정(등록자 빼고) · 가입 신청(관리자 = clubs.admins의 uid 또는 settings.adminId 회원) · 승인(신청 uid) · 고양 매월 25일 21:50 · 22:00 · 파주 매일 06:50(오늘 열리는 날짜에 그 사이트 경기장 일정이 있는 클럽만). 예약 사이트는 js/booking.js 복사본 — 같이 고칠 것. 죽은 토큰은 보낼 때 지움. 배포: `npx firebase-tools deploy --only functions` (사용자가 로그인 후)
+- 서버: `functions/index.js` (Node 22, 서울 asia-northeast3, `firebase.json` · `.firebaserc`). 새 일정(등록자 빼고) · 가입 신청(관리자 = clubs.admins의 uid 또는 settings.adminId 회원) · 승인(신청 uid) · 고양 매월 25일 21:50 · 22:00. 파주처럼 매일 열리는 사이트는 알림 없음(v1.37.0, 사용자 결정 — 캘린더 버튼도 매월 오픈만). 예약 사이트는 js/booking.js 복사본 — 같이 고칠 것. 죽은 토큰은 보낼 때 지움. 배포: `npx firebase-tools deploy --only functions` (사용자가 로그인 후)
 
 ## 나중에 할 것
 - 카카오 로그인 연동 (보류 중). 간단 버전 = 카카오 계정을 기존 회원에 연결(GitHub Pages 그대로), 보안 강화 버전 = Firebase Blaze + Cloud Functions 커스텀 토큰
