@@ -842,3 +842,23 @@ img { -webkit-user-drag: none; user-drag: none; }
 .check.feat { align-items: flex-start; }
 .check.feat > span { display: flex; flex-direction: column; gap: 2px; }
 .check.feat small { font-size: 12px; }
+
+/* ── 계정 · 여러 클럽 서비스 (v1.34.0~) ── */
+.google-btn { background: #fff; color: var(--ink); border: 1px solid var(--grey); display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 600; }
+.g-mark { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); }
+.old-login { border-top: 1px solid var(--grey-2); padding-top: 12px; }
+.old-login summary { color: var(--ink-3); font-size: 14px; padding: 4px 0 10px; cursor: pointer; }
+.join-banner { border: 2px solid var(--blue); display: grid; gap: 6px; justify-items: start; }
+.join-banner p { margin: 0; }
+.block.hub-me { display: flex; flex-direction: row; align-items: center; gap: 12px; text-align: left; }
+.hub-me .grow { display: grid; gap: 2px; min-width: 0; }
+.hub-photo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.hub-photo.blank { display: grid; place-items: center; background: var(--blue); color: #fff; font-weight: 700; font-size: 18px; }
+.hub-points { margin: 0; padding-left: 18px; color: var(--ink-2); line-height: 1.8; }
+.hub-club { padding: 12px 16px; }
+.hub-club .rank-main { flex: 1; text-align: left; min-width: 0; }
+.hub-club.on { background: var(--blue-soft); }
+.chip-status { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--grey-2); color: var(--ink-2); white-space: nowrap; }
+.chip-status.pending { background: var(--clay-soft); color: var(--clay); }
+.chip-status.rejected { color: var(--down); }
+.rank-row.past { opacity: 0.55; }

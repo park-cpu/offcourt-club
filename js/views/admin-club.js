@@ -9,6 +9,7 @@ import { fileToImage } from '../pixelate.js';
 import { BRAND_COLORS } from '../brand.js';
 import { featureList, featureEnabled } from '../features.js';
 import { CLUB_ID, isHomeClub } from '../club.js';
+import { publicBlock } from './join.js';
 
 // 로고: 세로 120px 이하 PNG로 줄여 저장 (문서 1MB 제한 · 200KB 안쪽)
 async function logoData(file) {
@@ -90,6 +91,8 @@ export function clubBlock() {
       featBox,
       h('button', { class: 'btn primary block', onclick: save }, '클럽 정보 저장')
     ),
+    // 서비스 공개 정보 · 초대 링크 · 요금제 (v1.34.0~)
+    ...publicBlock(),
   ];
 }
 

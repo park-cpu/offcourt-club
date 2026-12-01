@@ -1,0 +1,48 @@
+// ─────────────────────────────────────────────────────────────
+// 계정 ↔ 지금 클럽 회원 연결 (v1.34.0~)
+//   구글(체험 모드는 체험 계정)로 로그인 + 이 클럽 members/{uid}가 승인(approved) + playerId
+//   → 이 기기 로그인(session)을 그 회원으로 자동으로 맞춤. 이름 + PIN 로그인은 옮기는 기간 동안 그대로
+// ─────────────────────────────────────────────────────────────
+import { authUser, onAuth, startAuth } from './auth.js';
+import { state, session } from './store.js';
+import { loadAccount, rememberClub, getClub, LEGACY_CLUBS } from './service.js';
+import { CLUB_ID } from './club.js';
+
+let acc = null;
+let profile; // undefined = 읽는 중, null = 서비스 등록 전
+export const account = () => acc;
+export const clubProfile = () => profile;
+export const setClubProfile = (p) => (profile = p);
+/** 지금 계정의 이 클럽 가입 상태 */
+export const myMember = () => {
+  const u = authUser();
+  return u ? state.members.find((m) => m.uid === u.uid) || null : null;
+};
+/** 이름 + PIN만으로 쓰던 클럽이고 아직 열어 두는 중 (본인 확인 PIN으로 바로 연결 가능) */
+export const isOpenClub = () => LEGACY_CLUBS.includes(CLUB_ID) && (!profile || profile.open !== false);
+
+export async function startAccount(rerender) {
+  onAuth(async (u) => {
+    acc = u ? await loadAccount(u).catch(() => null) : null;
+    rerender();
+  });
+  getClub(CLUB_ID)
+    .then((p) => (profile = p))
+    .catch(() => (profile = null))
+    .finally(rerender);
+  // 첫 화면 전에 로그인 상태를 잠깐 기다림 (오래 걸리면 그냥 진행)
+  await Promise.race([startAuth().catch((e) => console.warn('auth', e)), new Promise((r) => setTimeout(r, 3000))]);
+}
+
+let remembered = false;
+/** 화면 그릴 때마다: 승인된 계정이면 이 기기 로그인을 그 회원으로 */
+export function syncSession() {
+  const m = myMember();
+  if (m?.status !== 'approved' || !m.playerId) return;
+  if (!state.players.some((p) => p.id === m.playerId && p.active !== false)) return;
+  if (session.get()?.playerId !== m.playerId) session.set(m.playerId);
+  if (!remembered && acc && !(acc.clubs || []).includes(CLUB_ID)) {
+    remembered = true;
+    rememberClub(acc, CLUB_ID).catch(() => {});
+  }
+}

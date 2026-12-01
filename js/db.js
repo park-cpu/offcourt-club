@@ -7,9 +7,31 @@
 import { FIREBASE_CONFIG } from './config.js';
 import { CLUB_ID, clubKey } from './club.js'; // 지금 클럽 (v1.32.0~ 주소 ?c=)
 
-export const COLLECTIONS = ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'analyses'];
+// members = 서비스 계정(구글 등) ↔ 이 클럽 회원 연결 · 가입 신청 (v1.34.0~, 문서 id = 계정 uid)
+export const COLLECTIONS = ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'analyses', 'members'];
 
-const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+export const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+
+// Firebase 앱 · Firestore를 한 번만 만들어 같이 씀 (클럽 데이터 · 로그인 · 서비스 데이터) (v1.34.0~)
+let fbPromise = null;
+export function firebase() {
+  fbPromise ||= (async () => {
+    const [{ initializeApp }, fs] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js')]);
+    const app = initializeApp(FIREBASE_CONFIG);
+    let store;
+    try {
+      store = fs.initializeFirestore(app, {
+        localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
+      });
+    } catch (e) {
+      // 사파리 개인정보 보호 모드 등 오프라인 저장소를 못 쓰는 환경
+      console.warn('persistent cache unavailable', e);
+      store = fs.getFirestore(app);
+    }
+    return { app, fs, db: store };
+  })();
+  return fbPromise;
+}
 
 class LocalDB {
   constructor() {
@@ -58,10 +80,10 @@ class LocalDB {
     return true;
   }
   async replaceAll(snapshot) {
-    const d = {};
-    for (const c of COLLECTIONS) d[c] = Object.fromEntries((snapshot[c] || []).map((x) => [x.id, x]));
+    const d = { members: this.read().members || {} };
+    for (const c of DATA_COLS) d[c] = Object.fromEntries((snapshot[c] || []).map((x) => [x.id, x]));
     this.write(d);
-    for (const c of COLLECTIONS) this.onChange(c, snapshot[c] || []);
+    for (const c of DATA_COLS) this.onChange(c, snapshot[c] || []);
   }
 }
 
@@ -70,21 +92,9 @@ class FirestoreDB {
     this.mode = 'firebase';
   }
   async start(onChange) {
-    const [{ initializeApp }, fs] = await Promise.all([
-      import(FB + 'firebase-app.js'),
-      import(FB + 'firebase-firestore.js'),
-    ]);
+    const { fs, db: store } = await firebase();
     this.fs = fs;
-    const app = initializeApp(FIREBASE_CONFIG);
-    try {
-      this.db = fs.initializeFirestore(app, {
-        localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
-      });
-    } catch (e) {
-      // 사파리 개인정보 보호 모드 등 오프라인 저장소를 못 쓰는 환경
-      console.warn('persistent cache unavailable', e);
-      this.db = fs.getFirestore(app);
-    }
+    this.db = store;
     const first = COLLECTIONS.map(
       (c) =>
         new Promise((resolve, reject) => {
@@ -136,7 +146,7 @@ class FirestoreDB {
   async replaceAll(snapshot) {
     // 기존 문서 삭제 후 백업 내용으로 교체 (500개 단위)
     const ops = [];
-    for (const c of COLLECTIONS) {
+    for (const c of DATA_COLS) {
       const snap = await this.fs.getDocs(this.fs.collection(this.db, 'clubs', CLUB_ID, c));
       snap.docs.forEach((d) => ops.push({ type: 'del', col: c, id: d.id }));
       (snapshot[c] || []).forEach((doc) => ops.push({ type: 'put', col: c, doc }));
@@ -146,6 +156,9 @@ class FirestoreDB {
 }
 
 // Firestore는 undefined 값을 거부하므로 제거
+// 백업 · 복원은 계정 연결(members) 빼고 (복원해도 로그인 연결은 그대로)
+const DATA_COLS = COLLECTIONS.filter((c) => c !== 'members');
+
 const clean = (o) => JSON.parse(JSON.stringify(o));
 
 export const db = FIREBASE_CONFIG ? new FirestoreDB() : new LocalDB();

@@ -7,6 +7,10 @@ import { pageHead, loginSheet, linkRow, playerForm } from './common.js';
 import { APP_VERSION } from '../version.js';
 import { installRow } from '../install.js';
 import { featureOn, featureEnabled } from '../features.js';
+import { authUser, signOutAccount } from '../auth.js';
+import { myMember } from '../account.js';
+import { accountSheet, joinBanner } from './join.js';
+import { SERVICE_NAME } from '../service.js';
 
 export function meView() {
   const u = me();
@@ -29,6 +33,8 @@ export function meView() {
         h('button', { class: 'btn primary block', onclick: () => loginSheet() }, '로그인'),
         h('p', { class: 'muted small' }, '회원 등록은 관리자가 해요. PIN을 모르면 관리자에게 물어보세요.')
       ),
+      joinBanner(),
+      h('nav', { class: 'menu' }, linkRow(`내 클럽 · 클럽 찾기`, '#/hub', authUser() ? `${authUser().name || '계정'} ›` : '›')),
       linkRow('점수 · 코인 규칙', '#/rules'),
       h('nav', { class: 'menu' }, installRow()),
       foot
@@ -56,6 +62,10 @@ export function meView() {
       { class: 'menu' },
       featureOn('avatar') && linkRow('내 아바타 꾸미기', '#/avatar', `🎾 ${derived().balls.bal.get(u.id) ?? 0} ›`),
       featureOn('avatar') && linkRow('회원 아바타 구경', '#/avatars'),
+      // 계정 · 여러 클럽 (v1.34.0~)
+      authUser() && myMember()?.status === 'approved'
+        ? linkRow('내 클럽 · 클럽 바꾸기', '#/hub', `${authUser().name || '계정'} ›`)
+        : h('button', { class: 'link-row', onclick: accountSheet }, h('span', {}, `${SERVICE_NAME} 계정 연결`), h('span', { class: 'muted' }, myMember()?.status === 'pending' ? '승인 대기 ›' : 'PIN 없이 로그인 ›')),
       linkRow('내 전적 · 코인 내역', `#/p/${u.id}`),
       featureOn('analysis', true) && linkRow(featureEnabled('analysis') ? '🎥 영상 분석' : '🎥 영상 분석 (숨김 중 · 관리자만)', '#/analysis'),
       h('button', { class: 'link-row', onclick: () => editMe(u) }, h('span', {}, '내 정보 · PIN 변경'), h('span', { class: 'muted' }, '›')),
@@ -69,6 +79,7 @@ export function meView() {
           onclick: async () => {
             if (await confirmSheet('로그아웃', '이 기기에서 로그아웃할까요?', '로그아웃')) {
               session.clear();
+              await signOutAccount().catch(() => {}); // 계정도 같이 (안 그러면 바로 다시 로그인됨)
               window.dispatchEvent(new Event('rerender'));
             }
           },

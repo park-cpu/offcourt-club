@@ -1,10 +1,83 @@
 rules_version = '2';
+// ─────────────────────────────────────────────────────────────
+// 서버 보안 규칙 (v1.34.0~ 여러 클럽 서비스)
+//   Firebase 콘솔 → Firestore Database → 규칙 탭에 이 파일 내용을 그대로 붙여 넣고 '게시'
+//   - 읽기: 클럽 데이터는 지금처럼 누구나 (홈 · 일정 공개)
+//   - 쓰기: 계정 로그인 + 그 클럽 승인 회원 / 클럽 관리자만
+//   - 예외: 예전부터 쓰던 Offcourt는 '이름 + PIN 로그인 계속 허용'(open)이 켜져 있는 동안 지금처럼 누구나
+// ─────────────────────────────────────────────────────────────
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Offcourt 앱이 쓰는 경로만 허용하고, 그 외 경로는 모두 차단합니다.
-    match /clubs/{clubId}/{collection}/{docId} {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function profile(c) { return /databases/$(database)/documents/clubs/$(c); }
+    function memberDoc(c) { return /databases/$(database)/documents/clubs/$(c)/members/$(request.auth.uid); }
+
+    // 서비스 운영자 (service/config.operators)
+    function isOperator() {
+      return signedIn() && exists(/databases/$(database)/documents/service/config)
+        && uid() in get(/databases/$(database)/documents/service/config).data.operators;
+    }
+    // 클럽 관리자 계정 (같은 묶음 쓰기로 클럽을 만드는 중이어도 됨)
+    function isAdminOf(c) {
+      return signedIn() && existsAfter(profile(c)) && uid() in getAfter(profile(c)).data.admins;
+    }
+    // 승인된 회원 계정
+    function isMemberOf(c) {
+      return signedIn() && exists(memberDoc(c)) && get(memberDoc(c)).data.status == 'approved';
+    }
+    // 예전부터 쓰던 클럽 (옮기는 기간): 서비스 등록 전이거나 open이 꺼지지 않았으면 누구나
+    function isLegacy(c) { return c in ['offcourt']; }
+    function openClub(c) {
+      return isLegacy(c) && (!exists(profile(c)) || get(profile(c)).data.get('open', true) == true);
+    }
+
+    // 서비스 설정: 운영자 목록. 처음 한 번만 앱에서 '내 계정을 운영자로' 가능
+    match /service/{id} {
       allow read: if true;
-      allow write: if collection in ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'analyses', 'analysisTracks'];
+      allow create: if id == 'config' && signedIn() && request.resource.data.operators == [uid()];
+      allow update, delete: if isOperator();
+    }
+
+    // 내 계정
+    match /accounts/{u} {
+      allow read: if signedIn() && (uid() == u || isOperator());
+      allow write: if signedIn() && uid() == u;
+    }
+
+    // 클럽 공개 정보 (찾기 · 가입 신청)
+    match /clubs/{c} {
+      allow read: if true;
+      // 새 클럽: 만드는 사람이 관리자, 무료 요금제로. 예전 클럽(Offcourt)의 등록은 서비스 운영자만
+      allow create: if signedIn() && request.resource.data.id == c
+        && request.resource.data.admins == [uid()]
+        && request.resource.data.get('plan', 'free') == 'free'
+        && (isLegacy(c) ? isOperator() : !exists(/databases/$(database)/documents/clubs/$(c)/settings/main));
+      // 관리자는 요금제 빼고 수정, 운영자는 전부
+      allow update: if isOperator()
+        || (signedIn() && uid() in resource.data.admins
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['plan', 'id']));
+      allow delete: if isOperator();
+
+      // 가입 신청 · 계정 연결 (문서 id = 계정 uid)
+      match /members/{u} {
+        allow read: if true;
+        allow create: if signedIn() && (
+          (u == uid() && request.resource.data.uid == uid() && request.resource.data.status == 'pending')
+          || (u == uid() && request.resource.data.status == 'approved' && openClub(c))
+          || isAdminOf(c) || isOperator());
+        allow update: if isAdminOf(c) || isOperator()
+          || (signedIn() && u == uid() && request.resource.data.status == 'pending' && resource.data.status != 'approved')
+          || (signedIn() && u == uid() && openClub(c));
+        allow delete: if isAdminOf(c) || isOperator() || (signedIn() && u == uid());
+      }
+
+      // 클럽 데이터
+      match /{col}/{id} {
+        allow read: if true;
+        allow write: if col in ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'analyses', 'analysisTracks']
+          && (openClub(c) || isMemberOf(c) || isAdminOf(c) || isOperator());
+      }
     }
   }
 }

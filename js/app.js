@@ -14,13 +14,15 @@ import { membersOnly } from './views/common.js';
 import { rallyView } from './views/rally.js';
 import { featureOn } from './features.js';
 import { applyBrand } from './brand.js';
+import { hubView } from './views/hub.js';
+import { startAccount, syncSession } from './account.js';
 
 const TABS = [
   ['#/', '홈', 'home', ['', 'home', 'rally']],
   ['#/week', '일정', 'cal', ['week', 's']],
   ['#/play', '경기', 'ball', ['play', 'analysis']],
   ['#/rank', '순위', 'rank', ['rank', 'p', 'rules']],
-  ['#/me', '내 정보', 'user', ['me', 'admin', 'avatar', 'avatars']],
+  ['#/me', '내 정보', 'user', ['me', 'admin', 'avatar', 'avatars', 'hub']],
 ];
 
 const ICONS = {
@@ -42,6 +44,8 @@ const icon = (name) => {
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   const [head, a, b] = parts;
+  // 서비스 화면 '내 클럽'은 어느 클럽에서든 (v1.34.0~)
+  if (head === 'hub') return ['hub', hubView(a)];
   if (!settings().adminId && !state.players.length) return ['', setupView()];
   // 로그인하지 않은 방문자는 일정(홈 · 주간 · 일정 상세)만 볼 수 있음
   const PUBLIC = ['', 'home', 'week', 's', 'me', 'rally'];
@@ -73,7 +77,7 @@ function route() {
 //   예) 내 정보 → 회원 아바타 구경: '‹ 내 정보' + 내 정보 탭 / 홈 카드 → 일정 상세: '‹ 홈' + 홈 탭
 // 바로 열었을 때(새로고침 · 공유 링크)는 각 화면의 기본값 그대로
 const FLOAT = ['s', 'p', 'rules', 'avatars', 'avatar'];
-const PLACE = { '': '홈', home: '홈', week: '주간 일정', s: '일정', play: '경기', rank: '순위', p: '회원', me: '내 정보', avatar: '아바타', avatars: '아바타 구경', admin: '관리자', rules: '점수 규칙', rally: '랠리 게임', analysis: '영상 분석' };
+const PLACE = { hub: '내 클럽', '': '홈', home: '홈', week: '주간 일정', s: '일정', play: '경기', rank: '순위', p: '회원', me: '내 정보', avatar: '아바타', avatars: '아바타 구경', admin: '관리자', rules: '점수 규칙', rally: '랠리 게임', analysis: '영상 분석' };
 const headOf = (hs) => (hs || '').replace(/^#\/?/, '').split('/')[0];
 // 회원 페이지로 돌아갈 땐 그 회원 이름 ('‹ 한도윤')
 const backLabel = (hs) => (headOf(hs) === 'p' ? state.players.find((x) => x.id === hs.split('/')[2])?.name : null) || PLACE[headOf(hs)] || '뒤로';
@@ -114,6 +118,7 @@ let lastHash = null;
 function render() {
   const main = document.getElementById('main');
   applyBrand(); // 클럽 색 · 제목 (v1.32.0~)
+  syncSession(); // 계정 연결된 회원이면 이 기기 로그인을 그 회원으로 (v1.34.0~)
   track();
   const [key, view] = route();
   const y = window.scrollY;
@@ -141,6 +146,8 @@ async function boot() {
     );
     return;
   }
+  // 계정 로그인 상태 (구글 · 체험 계정). 첫 화면 전에 잠깐 기다림 (v1.34.0~)
+  await startAccount(() => state.ready && render());
   subscribe(render);
   window.addEventListener('hashchange', render);
   window.addEventListener('rerender', render);

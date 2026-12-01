@@ -9,6 +9,7 @@ import { ballsAdmin } from './admin-balls.js';
 import { venuesAdmin } from './admin-venues.js';
 import { venueList } from './schedule.js';
 import { clubBlock } from './admin-club.js';
+import { requestsAdmin, pendingMembers } from './join.js';
 import { CLUB_ID, isHomeClub } from '../club.js';
 
 const guard = () => {
@@ -27,6 +28,7 @@ export function adminView(sub) {
   if (sub === 'items') return itemsAdmin();
   if (sub === 'balls') return ballsAdmin();
   if (sub === 'venues') return venuesAdmin();
+  if (sub === 'requests') return requestsAdmin();
   const checks = ntrpChecks();
   const zero = state.players.filter((p) => p.active !== false && (derived().coins.bal.get(p.id) ?? 0) <= 0).length;
   return h(
@@ -56,6 +58,7 @@ export function adminView(sub) {
     h(
       'nav',
       { class: 'menu' },
+      linkRow('가입 신청 · 계정 연결', '#/admin/requests', pendingMembers().length ? `${pendingMembers().length}명 대기 ›` : '›'),
       linkRow('회원 관리', '#/admin/players', `${state.players.filter((p) => p.active !== false).length}명 ›`),
       linkRow('코인 지급 · 회수', '#/admin/coins', zero ? `코인 0개 ${zero}명 ›` : '›'),
       linkRow('경기장 관리', '#/admin/venues', `${venueList().length}곳 ›`),

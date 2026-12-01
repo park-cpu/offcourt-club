@@ -78,10 +78,11 @@
 - 계획: 1) 화면(완료) 2) Mac 시험판 분석기 `analyzer/` 3) 서버(Blaze) 자동 분석
 
 ## 여러 클럽 서비스 (v1.32.0~ 진행 중)
-- 계획(사용자와 합의): 1) 클럽 설정 분리 ✅ v1.32.0 2) 로그인 · 보안(카카오 · 구글 · 애플 + Firestore 규칙, 기존 회원은 명단에서 고르고 PIN 확인으로 계정 연결 — 재가입 없음) 3) 클럽 검색 · 가입 신청 · 관리자 승인 · 여러 클럽 가입 · 클럽 바꾸기 · '내 일정 모아보기' 4) 서비스 운영자 화면 · 요금제(무료 30명 / 프로 19,900원 / 프로 플러스 29,900원, 베타 클럽 혜택 — 추정치, 베타 때 운영진 인터뷰로 확인) 5) 읽기 줄이기(지난 시즌 요약 저장). 코트 예약은 ① 예약 링크 → ② 오픈 알림 → ③ 사설 코트 제휴 순
+- 계획(사용자와 합의): 1) 클럽 설정 분리 ✅ v1.32.0 · 종목 팩(테니스) ✅ v1.33.0 · 2~4단계(구글 로그인 · 가입 · 승인 · 내 클럽 · 운영자) ✅ v1.34.0 — 카카오 · 애플 · 실제 결제는 아직 2) 로그인 · 보안(카카오 · 구글 · 애플 + Firestore 규칙, 기존 회원은 명단에서 고르고 PIN 확인으로 계정 연결 — 재가입 없음) 3) 클럽 검색 · 가입 신청 · 관리자 승인 · 여러 클럽 가입 · 클럽 바꾸기 · '내 일정 모아보기' 4) 서비스 운영자 화면 · 요금제(무료 30명 / 프로 19,900원 / 프로 플러스 29,900원, 베타 클럽 혜택 — 추정치, 베타 때 운영진 인터뷰로 확인) 5) 읽기 줄이기(지난 시즌 요약 저장). 코트 예약은 ① 예약 링크 → ② 오픈 알림 → ③ 사설 코트 제휴 순
 - 지금 클럽: `js/club.js` `CLUB_ID` = 주소 `?c=` → localStorage `oc-club` → config 기본 'offcourt'. 기기 저장값은 `clubKey(이름)` (기본 클럽은 예전 이름 그대로 → 기존 로그인 · 체험 데이터 유지). 공유 링크는 다른 클럽이면 `?c=` 붙임
 - 클럽 정보: settings.main `clubName · clubColor · clubLogo(PNG data URL, 세로 120px) · features{키: bool}` — 관리자 '클럽 설정' 위쪽(`admin-club.js`). 색은 `brand.js` `applyBrand`가 --blue · --blue-deep · --blue-soft · --win을 바꿈, 로고는 `clubMark`(common.js). 기능 스위치 `featureOn`/`featureEnabled`(features.js, 기본값 `FEATURES`) — 꺼진 기능은 관리자만 들어감
-- ⚠️ 아직 Firestore 규칙은 누구나 쓰기 가능 → 2단계 전에는 다른 클럽에 실제 공개하지 말 것
+- 계정 · 서비스 (v1.34.0~): `js/auth.js`(구글 로그인 · 체험 모드는 이름만 넣는 체험 계정 `oc-auth-demo`) · `js/account.js`(`myMember` · `syncSession` — 승인된 계정이면 render마다 session을 그 회원으로 · `isOpenClub`) · `js/service.js`(지금 클럽 밖 데이터: `clubs/{id}` 공개 정보 { admins:[uid], plan, visibility, open? }, `clubs/{id}/members/{uid}`(id = uid, status pending|approved|rejected, playerId, linkTo), `accounts/{uid}`{clubs}, `service/config`{operators}. 체험 모드는 localStorage `oc-svc-v1` + 다른 클럽 체험 저장소, `SERVICE_NAME`(가칭 'Rallio') · `PLANS`) · `views/join.js`(로그인 창 계정 칸 · 명단 + PIN 연결 · 가입 신청 · 홈 안내 · 관리자 `#/admin/requests` · 클럽 설정 공개 정보) · `views/hub.js`(`#/hub` 내 클럽 · 이번 주 일정, `#/hub/find` · `new` · `ops`). 클럽 들어가기 = `?c=id`로 다시 불러옴(`enterClub`). players 문서 `uid` = 연결된 계정. members는 COLLECTIONS에 있지만 백업 · 복원에서 뺌(`DATA_COLS`)
+- 보안 규칙 `firestore.rules`(v1.34.0~): 새 클럽 데이터 쓰기 = 승인 회원 · 관리자 계정만, 예전 클럽 `offcourt`는 공개 정보가 없거나 `open`이 켜져 있으면 지금처럼 누구나(옮기는 기간, PIN 확인으로 바로 연결 가능). Offcourt 공개 정보 등록 · 요금제 변경은 서비스 운영자만(운영자는 `#/hub/ops`에서 처음 한 번 등록). ⚠️ 규칙은 콘솔에 사용자가 게시해야 적용됨. 모두 계정 연결 뒤 클럽 설정에서 'PIN 로그인 계속 허용'을 끄면 Offcourt도 잠김
 
 ## 종목 팩 (v1.33.0~)
 - 클럽 하나 = 종목 하나. `settings.main.sport`(없으면 'tennis') → `store.settings()`가 부를 때마다 `setSport` (`js/sport.js`의 `SPORTS` 등록부, `sport()`로 지금 팩)

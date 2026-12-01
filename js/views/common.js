@@ -5,6 +5,8 @@ import { isHomeClub } from '../club.js';
 import { MATCH_TYPES, winnerSide, coinStake } from '../rules.js';
 import { put, uid } from '../db.js';
 import { featureOn } from '../features.js';
+import { accountLoginBlock, joinBanner } from './join.js';
+import { isOpenClub } from '../account.js';
 
 // ── 로그인 ─────────────────────────────────────────────
 export function loginSheet(onDone) {
@@ -26,10 +28,14 @@ export function loginSheet(onDone) {
     return h(
       'div',
       { class: 'stack' },
-      field('이름', sel),
-      field('PIN', pin, 'PIN을 잊었다면 관리자에게 초기화를 요청하세요'),
-      h('button', { class: 'btn primary block', onclick: submit }, '로그인'),
-      h('p', { class: 'muted small center' }, '회원 등록은 관리자에게 요청해 주세요')
+      // 계정 로그인 (v1.34.0~): 구글 · 체험 계정 → 처음이면 명단 연결 또는 가입 신청
+      accountLoginBlock(close),
+      h(
+        'details',
+        { class: 'old-login', open: isOpenClub() && players.length > 0 },
+        h('summary', {}, '이름 + PIN으로 로그인 (예전 방식)'),
+        h('div', { class: 'stack' }, field('이름', sel), field('PIN', pin, 'PIN을 잊었다면 관리자에게 초기화를 요청하세요'), h('button', { class: 'btn ghost block', onclick: submit }, '로그인'))
+      )
     );
   });
 }
@@ -40,6 +46,7 @@ export function membersOnly(title) {
     'div',
     { class: 'page' },
     pageHead(title || clubName(), 'Members'),
+    joinBanner(),
     h('div', { class: 'empty' }, h('p', {}, '회원만 볼 수 있어요'), h('p', { class: 'muted small' }, '일정은 로그인 없이 볼 수 있어요.'), h('div', { class: 'row gap center' }, h('a', { class: 'btn ghost', href: '#/week' }, '일정 보기'), h('button', { class: 'btn primary', onclick: () => loginSheet() }, '로그인')))
   );
 }
