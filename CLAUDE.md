@@ -51,6 +51,7 @@
 
 ## 일정 종류 (v1.29.0~)
 - 일정 `kind`: 'match'(매치) | 'practice'(연습), 없으면 매치 (`kindOf` · `SESSION_KINDS` in store.js, 표시 `kindBadge` in schedule.js). 새 일정 기본값 = 마지막 등록 일정의 종류. 경기 · 대진 동작은 종류와 관계없이 같음
+- 훈련 커리큘럼(v1.31.0~): 연습 일정 상세의 `trainingBlock`(js/views/training.js). 드릴 목록 · `buildPlan`은 `js/training.js` (`DRILLS` id는 바꾸지 말 것 — 일정 문서 `training {level 1~3, focus, minutes, items:[{id,min}], by, at}`에 id만 저장). 만들기 · 다시 짜기 · 드릴 바꾸기(↻) · 지우기는 일정 등록자 + 관리자(`canEditSchedule`). 레벨 기본값 = 참가자 평균 NTRP
 - 참여 횟수 = 도착 체크(arrived)한 일정 수, 게스트 제외 (`sessionCounts(range)`). 회원 페이지 `activityBlock`, 순위 '참여' 탭 `#/rank/activity[/시즌 id]` (`activityView` in rank.js)
 
 ## 정원 · 대기 · 공유

@@ -1,0 +1,143 @@
+// ─────────────────────────────────────────────────────────────
+// 연습 일정 상세의 '훈련 커리큘럼' 칸 (v1.31.0~)
+//   일정 등록자 · 관리자가 레벨 · 집중 · 시간을 골라 만들면 일정 문서 training에 저장 → 참가자 모두 같은 순서를 봄
+//   드릴을 누르면 하는 방법 · 포인트가 펼쳐짐, 드릴마다 '↻'로 다른 드릴로 바꿀 수 있음
+// ─────────────────────────────────────────────────────────────
+import { h, sheet, toast, confirmSheet } from '../ui.js';
+import { me, person, rosterOf, scheduleTime } from '../store.js';
+import { put } from '../db.js';
+import { LEVELS, LEVEL_HINT, FOCUS, PHASES, drillById, phaseOf, buildPlan, swapDrill, levelFromNtrp } from '../training.js';
+
+const durationOf = (s) => Math.round((scheduleTime(s, 'end') - scheduleTime(s, 'start')) / 60000) || 120;
+const hm = (base, add) => {
+  const [hh, mm] = base.split(':').map(Number);
+  const t = hh * 60 + mm + add;
+  return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+
+async function save(s, training) {
+  await put('schedules', { ...s, training: training && { ...training, by: me().id, at: Date.now() } });
+}
+
+export function trainingBlock(s, canEdit) {
+  const t = s.training;
+  if (!t || !t.items?.length) {
+    return h(
+      'section',
+      { class: 'block train' },
+      h('h2', {}, '훈련 커리큘럼'),
+      h('p', { class: 'muted small' }, canEdit ? '레벨과 집중할 기술을 고르면 선수 훈련 순서(워밍업 → 기술 → 실전 → 정리)로 커리큘럼을 짜 드려요.' : '아직 커리큘럼이 없어요. 일정을 등록한 사람이 만들 수 있어요.'),
+      canEdit && h('button', { class: 'btn primary block', onclick: () => planSheet(s) }, '커리큘럼 만들기')
+    );
+  }
+
+  let at = 0;
+  let lastPhase = '';
+  const rows = [];
+  t.items.forEach((it, i) => {
+    const d = drillById(it.id);
+    if (!d) return;
+    const phase = phaseOf(it.id);
+    if (phase !== lastPhase) rows.push(h('li', { class: 'train-phase' }, PHASES[phase]));
+    lastPhase = phase;
+    const from = hm(s.start, at);
+    at += it.min;
+    const goal = d.goal?.[t.level];
+    rows.push(
+      h(
+        'li',
+        { class: 'train-item ph-' + phase },
+        h(
+          'details',
+          {},
+          h(
+            'summary',
+            {},
+            h('span', { class: 'train-time' }, h('b', {}, from), h('small', {}, `${it.min}분`)),
+            h('span', { class: 'train-main' }, h('strong', {}, d.name), h('small', {}, d.who, goal ? ` · 목표: ${goal}` : '')),
+            canEdit && (phase === 'main' || phase === 'live') && h('button', { class: 'train-swap', 'aria-label': '다른 드릴로', onclick: (e) => { e.preventDefault(); swap(s, i); } }, '↻')
+          ),
+          h('div', { class: 'train-detail' }, h('p', { class: 'eyebrow' }, '하는 방법'), h('ol', {}, d.how.map((x) => h('li', {}, x))), h('p', { class: 'eyebrow' }, '포인트'), h('ul', {}, d.tip.map((x) => h('li', {}, x))))
+        )
+      )
+    );
+  });
+
+  return h(
+    'section',
+    { class: 'block train' },
+    h('div', { class: 'row between' }, h('h2', {}, '훈련 커리큘럼'), h('span', { class: 'muted small' }, `총 ${at}분`)),
+    h('div', { class: 'chips-wrap' }, h('span', { class: 'chip on' }, LEVELS[t.level]), h('span', { class: 'chip' }, FOCUS[t.focus]?.label || '종합')),
+    h('ul', { class: 'train-list' }, rows),
+    h('p', { class: 'muted small' }, '드릴을 누르면 하는 방법과 포인트가 보여요. 인원이 많으면 코트마다 같은 드릴을 나눠서 해요.'),
+    canEdit &&
+      h(
+        'div',
+        { class: 'row gap' },
+        h('button', { class: 'btn ghost grow', onclick: () => reroll(s) }, '다시 짜기'),
+        h('button', { class: 'btn ghost grow', onclick: () => planSheet(s) }, '설정 바꾸기'),
+        h('button', { class: 'btn ghost danger', onclick: () => clear(s) }, '지우기')
+      )
+  );
+}
+
+async function reroll(s) {
+  const t = s.training;
+  await save(s, { ...t, items: buildPlan(t) });
+  toast('새로 짰어요');
+}
+
+async function swap(s, i) {
+  const t = s.training;
+  const items = swapDrill(t.items, i, t.level, t.focus);
+  if (!items) return toast('바꿀 수 있는 다른 드릴이 없어요');
+  await save(s, { ...t, items });
+}
+
+async function clear(s) {
+  if (!(await confirmSheet('커리큘럼 지우기', '이 일정의 훈련 커리큘럼을 지울까요?', '지우기', true))) return;
+  const { training, ...rest } = s;
+  await put('schedules', rest);
+}
+
+function planSheet(s) {
+  const t = s.training;
+  // 처음엔 참가자 평균 NTRP로 레벨 추천
+  const people = rosterOf(s).map((a) => person(a.playerId)).filter((p) => p.ntrp);
+  const avg = people.length ? people.reduce((x, p) => x + Number(p.ntrp), 0) / people.length : 0;
+  const v = { level: t?.level || levelFromNtrp(avg), focus: t?.focus || 'mix', minutes: t?.minutes || durationOf(s) };
+
+  sheet('훈련 커리큘럼', (close) => {
+    const levelBox = h('div');
+    const focusBox = h('div');
+    const minBox = h('div');
+    const draw = () => {
+      levelBox.replaceChildren(
+        h('div', { class: 'seg small' }, Object.entries(LEVELS).map(([k, l]) => h('button', { type: 'button', class: v.level === +k ? 'on' : '', onclick: () => { v.level = +k; draw(); } }, l))),
+        h('p', { class: 'muted small' }, LEVEL_HINT[v.level] + (avg ? ` (참가자 평균 NTRP ${avg.toFixed(1)})` : ''))
+      );
+      focusBox.replaceChildren(
+        h('div', { class: 'chips-wrap' }, Object.entries(FOCUS).map(([k, f]) => h('button', { type: 'button', class: 'chip' + (v.focus === k ? ' on' : ''), onclick: () => { v.focus = k; draw(); } }, f.label))),
+        h('p', { class: 'muted small' }, FOCUS[v.focus].desc)
+      );
+      minBox.replaceChildren(
+        h('div', { class: 'chips-wrap' }, [...new Set([60, 90, 120, 150, 180, durationOf(s)])].filter((m) => m >= 30 && m <= 240).sort((a, b) => a - b).map((m) => h('button', { type: 'button', class: 'chip' + (v.minutes === m ? ' on' : ''), onclick: () => { v.minutes = m; draw(); } }, `${m}분`))),
+        h('p', { class: 'muted small' }, `일정 시간은 ${durationOf(s)}분이에요`)
+      );
+    };
+    draw();
+    const ok = async () => {
+      await save(s, { ...v, items: buildPlan(v) });
+      close();
+      toast('커리큘럼을 만들었어요');
+    };
+    return h(
+      'div',
+      { class: 'stack' },
+      h('div', {}, h('p', { class: 'eyebrow' }, '레벨'), levelBox),
+      h('div', {}, h('p', { class: 'eyebrow' }, '집중할 기술'), focusBox),
+      h('div', {}, h('p', { class: 'eyebrow' }, '훈련 시간'), minBox),
+      h('button', { class: 'btn primary block', onclick: ok }, t ? '이 설정으로 다시 짜기' : '만들기')
+    );
+  });
+}

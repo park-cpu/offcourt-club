@@ -777,3 +777,23 @@ img { -webkit-user-drag: none; user-drag: none; }
 .me-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .me-name { font-size: 24px; font-weight: 800; overflow-wrap: anywhere; }
 .me-info .kv { grid-template-columns: 48px 1fr; gap: 6px; }
+
+/* 훈련 커리큘럼 (v1.31.0~) */
+.train .chips-wrap { margin: 6px 0 10px; }
+.train-list { list-style: none; margin: 0; padding: 0; }
+.train-phase { margin: 14px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--blue); }
+.train-item { border-radius: 12px; background: var(--paper); margin-bottom: 6px; border-left: 4px solid var(--blue); }
+.train-item.ph-warm, .train-item.ph-cool { border-left-color: var(--grey); }
+.train-item.ph-live { border-left-color: var(--point); }
+.train-item summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: pointer; }
+.train-item summary::-webkit-details-marker { display: none; }
+.train-time { display: flex; flex-direction: column; align-items: flex-start; min-width: 44px; }
+.train-time b { font-family: var(--serif); font-size: 17px; }
+.train-time small { font-size: 11px; color: var(--ink-3); }
+.train-main { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.train-main strong { font-size: 15px; }
+.train-main small { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+.train-swap { width: 34px; height: 34px; border-radius: 50%; background: var(--card); font-size: 17px; color: var(--blue); flex: none; }
+.train-detail { padding: 0 12px 12px 68px; font-size: 14px; line-height: 1.55; }
+.train-detail ol, .train-detail ul { margin: 2px 0 8px; padding-left: 18px; }
+.train-detail .eyebrow { margin: 6px 0 0; }
