@@ -7,7 +7,7 @@ import { pageHead, loginSheet, linkRow, playerForm, faceImg } from './common.js'
 import { APP_VERSION } from '../version.js';
 import { installRow } from '../install.js';
 import { featureOn } from '../features.js';
-import { authUser, signOutAccount } from '../auth.js';
+import { authUser, signOutAccount, providerName } from '../auth.js';
 import { myMember, isOpenClub } from '../account.js';
 import { accountSheet, joinBanner } from './join.js';
 import { SERVICE_NAME } from '../service.js';
@@ -21,19 +21,29 @@ export function meView() {
     isHomeClub ? `Offcourt Club ${APP_VERSION}` : `${clubName()} · 앱 ${APP_VERSION}`,
     db.mode === 'local' && h('span', { class: 'warn-inline' }, ' · 체험 모드 (이 기기에만 저장)')
   );
+  const acc = authUser();
   if (!u)
     return h(
       'div',
       { class: 'page' },
       pageHead('내 정보', 'Member'),
-      h(
-        'section',
-        { class: 'block center' },
-        h('img', { src: 'assets/badge.png', alt: '', class: 'badge-img' }),
-        h('p', {}, '로그인하면 참가 신청, 출석, 점수 기록을 할 수 있어요.'),
-        h('button', { class: 'btn primary block', onclick: () => loginSheet() }, '로그인'),
-        h('p', { class: 'muted small' }, '회원 등록은 관리자가 해요. PIN을 모르면 관리자에게 물어보세요.')
-      ),
+      // 계정으로는 로그인했는데 이 클럽 회원과 아직 연결 전 → '로그인' 버튼 대신 지금 계정 + 연결 안내 (v1.41.1~)
+      acc
+        ? h(
+            'section',
+            { class: 'block hub-me' },
+            acc.photo ? h('img', { src: acc.photo, alt: '', class: 'hub-photo', referrerPolicy: 'no-referrer' }) : h('span', { class: 'hub-photo blank' }, (acc.name || '?').slice(0, 1)),
+            h('span', { class: 'grow' }, h('strong', {}, acc.name || '내 계정'), h('small', { class: 'muted' }, `${providerName(acc)} 계정으로 로그인됨`)),
+            h('button', { class: 'btn small ghost', onclick: async () => { await signOutAccount().catch(() => {}); window.dispatchEvent(new Event('rerender')); } }, '로그아웃')
+          )
+        : h(
+            'section',
+            { class: 'block center' },
+            h('img', { src: 'assets/badge.png', alt: '', class: 'badge-img' }),
+            h('p', {}, '로그인하면 참가 신청, 출석, 점수 기록을 할 수 있어요.'),
+            h('button', { class: 'btn primary block', onclick: () => loginSheet() }, '로그인'),
+            h('p', { class: 'muted small' }, '회원 등록은 관리자가 해요. PIN을 모르면 관리자에게 물어보세요.')
+          ),
       joinBanner(),
       h('nav', { class: 'menu' }, linkRow(`내 클럽 · 클럽 찾기`, '#/hub', authUser() ? `${authUser().name || '계정'} ›` : '›')),
       linkRow('점수 · 코인 규칙', '#/rules'),

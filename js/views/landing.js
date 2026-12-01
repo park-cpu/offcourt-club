@@ -31,7 +31,7 @@ export function landingView() {
       h('p', { class: 'landing-sub' }, '일정 · 출석 · 대진 · 점수 · 순위까지. 클럽 운영진도 회원도 휴대폰 하나로 끝나요.'),
       u
         ? h('div', { class: 'stack' }, h('p', { class: 'landing-hi' }, `${u.name || '회원'}님, 반가워요`), h('a', { class: 'btn primary block', href: '#/hub' }, '내 클럽으로'))
-        : h('div', { class: 'landing-login' }, accountLoginBlock(() => (location.hash = '#/hub'), { club: false }))
+        : h('div', { class: 'landing-login' }, accountLoginBlock(() => window.dispatchEvent(new Event('rerender')), { club: false }))
     ),
     h(
       'section',

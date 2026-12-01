@@ -44,12 +44,15 @@ export async function startAuth() {
   kakaoReturn(); // 카카오 로그인에서 돌아온 경우
   await new Promise((resolve) => {
     mod.onAuthStateChanged(auth, (u) => {
-      user = u ? { uid: u.uid, name: u.displayName || '', photo: u.photoURL || '', provider: u.uid.startsWith('kakao:') ? 'kakao' : 'google' } : null;
+      user = toUser(u);
       emit();
       resolve();
     });
   });
 }
+
+const toUser = (u) => (u ? { uid: u.uid, name: u.displayName || '', photo: u.photoURL || '', provider: u.uid.startsWith('kakao:') ? 'kakao' : 'google' } : null);
+export const providerName = (u) => (u?.provider === 'kakao' ? '카카오' : u?.provider === 'demo' ? '체험' : '구글');
 
 export async function signInGoogle() {
   if (!mod) throw new Error('로그인 준비 중이에요. 잠시 뒤 다시 눌러 주세요');
@@ -120,6 +123,11 @@ function kakaoReturn() {
       if (!d.token) throw new Error('카카오 로그인에 실패했어요');
       sessionStorage.setItem('oc-after-login', '1');
       return mod.signInWithCustomToken(auth, d.token);
+    })
+    .then((cred) => {
+      // 이미 같은 카카오 계정으로 로그인돼 있으면 onAuthStateChanged가 다시 안 불림 → 직접 알림 (v1.41.1)
+      user = toUser(cred.user);
+      emit();
     })
     .catch((e) => {
       console.warn('kakao', e);

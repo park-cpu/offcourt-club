@@ -8,7 +8,7 @@
 import { h, sheet, toast, field, select, confirmSheet, levelInput, levelLabel, ntrpText } from '../ui.js';
 import { state, me, session, settings, hashPin, clubName, activePlayers } from '../store.js';
 import { batch, put } from '../db.js';
-import { authUser, isDemoAuth, signInGoogle, signInDemo, signInKakao, kakaoReady, onAuth } from '../auth.js';
+import { authUser, isDemoAuth, signInGoogle, signInDemo, signInKakao, kakaoReady, onAuth, signOutAccount, providerName } from '../auth.js';
 import { account, myMember, isOpenClub, clubProfile, setClubProfile, isLiveMember, landingWanted } from '../account.js';
 import { applyJoin, cancelJoin, rememberClub, niceError, sbatch, putOp, SERVICE_NAME, planOf, PLANS, LEGACY_CLUBS } from '../service.js';
 import { CLUB_ID } from '../club.js';
@@ -24,17 +24,19 @@ const rerender = () => window.dispatchEvent(new Event('rerender'));
 //   이미 이름 + PIN으로 로그인한 회원이면 그 회원과 바로 연결 (PIN 확인을 이미 한 셈)
 function afterAccountLogin(wait = 300) {
   setTimeout(() => {
-    if (!authUser() || myMember()?.status === 'approved') return;
+    const m = myMember();
+    if (!authUser() || m?.status === 'approved') return;
     if (me()) linkMe(me());
-    else if (!myMember()) joinSheet();
+    else if (!m) joinSheet();
+    else if (m.status === 'replaced') linkSheet(); // 다른 계정으로 바뀐 회원 → 이름 + PIN으로 이 계정으로 되돌리기
   }, wait);
 }
 // 카카오처럼 다른 사이트에 다녀오는 로그인은 돌아온 뒤에 이어서 (v1.39.0~)
 onAuth((u) => {
   if (!u || sessionStorage.getItem('oc-after-login') !== '1') return;
   sessionStorage.removeItem('oc-after-login');
-  // 첫 화면에서 로그인했으면 클럽 연결 대신 '내 클럽'으로
-  if (landingWanted()) return void (location.hash = '#/hub');
+  // 첫 화면에서 로그인했으면 클럽 연결 창 없이 — 첫 화면이 '내 클럽'으로 바뀜 (app.js route)
+  if (landingWanted()) return void rerender();
   afterAccountLogin(1500);
 });
 
@@ -104,9 +106,21 @@ export async function linkMe(p) {
   }
 }
 
-/** 계정 연결 창 (내 정보) */
+/** 계정 연결 창 (내 정보) — 이미 계정으로 로그인돼 있으면 그 계정으로 바로 연결 (v1.41.1~) */
 export function accountSheet() {
-  sheet('계정 연결', (close) => h('div', { class: 'stack' }, h('p', { class: 'muted small' }, `${SERVICE_NAME} 계정을 연결하면 PIN 없이 들어오고, 다른 클럽 일정도 한 번에 볼 수 있어요. 기록은 그대로예요.`), accountLoginBlock(close)));
+  sheet('계정 연결', (close) => {
+    const u = authUser();
+    const intro = h('p', { class: 'muted small' }, `${SERVICE_NAME} 계정을 연결하면 PIN 없이 들어오고, 다른 클럽 일정도 한 번에 볼 수 있어요. 기록은 그대로예요.`);
+    if (!u) return h('div', { class: 'stack' }, intro, accountLoginBlock(close));
+    return h(
+      'div',
+      { class: 'stack' },
+      intro,
+      h('p', {}, `지금 ${providerName(u)} 계정(${u.name || '이름 없음'})으로 로그인돼 있어요.`),
+      h('button', { class: 'btn primary block', onclick: () => { close(); me() ? linkMe(me()) : linkSheet(); } }, `이 ${providerName(u)} 계정으로 연결`),
+      h('button', { class: 'btn ghost block', onclick: async () => { await signOutAccount().catch(() => {}); close(); accountSheet(); } }, '다른 계정으로 로그인')
+    );
+  });
 }
 
 /** 예전 회원: 명단 고르기 + PIN 확인 → 연결 */
@@ -215,8 +229,19 @@ export function joinBanner() {
       h('p', { class: 'muted small' }, `${m.name}님의 신청을 관리자가 확인하고 있어요. 승인되면 바로 회원 화면이 열려요.`),
       h('button', { class: 'btn small ghost', onclick: async () => { if (!(await confirmSheet('신청 취소', '가입 신청을 취소할까요?', '취소하기', true))) return; try { await cancelJoin(u, account(), CLUB_ID); rerender(); } catch (e) { toast(niceError(e)); } } }, '신청 취소')
     );
-  if (m?.status === 'replaced')
-    return h('section', { class: 'block join-banner' }, h('strong', {}, '다른 계정으로 바뀌었어요'), h('p', { class: 'muted small' }, `${m.name}님은 지금 다른 계정(구글 · 카카오)으로 연결돼 있어요. 이 계정으로 바꾸려면 명단에서 이름 + PIN으로 다시 연결해 주세요.`), h('button', { class: 'btn small primary', onclick: joinSheet }, '이 계정으로 연결'));
+  if (m?.status === 'replaced') {
+    const now = state.players.find((p) => p.id === m.playerId)?.uid || '';
+    const other = now.startsWith('kakao:') ? '카카오' : now.startsWith('demo_') ? '다른 체험' : '구글';
+    return h(
+      'section',
+      { class: 'block join-banner stack' },
+      h('strong', {}, `${m.name}님은 ${other} 계정으로 연결돼 있어요`),
+      h('p', { class: 'muted small' }, `한 회원에는 계정 하나만 연결돼요. 지금 ${providerName(u)} 계정으로 바꾸거나, 원래 ${other} 계정으로 다시 로그인하세요.`),
+      h('div', { class: 'row gap' },
+        h('button', { class: 'btn small primary', onclick: linkSheet }, `${providerName(u)} 계정으로 바꾸기`),
+        h('button', { class: 'btn small ghost', onclick: async () => { await signOutAccount().catch(() => {}); rerender(); } }, `${providerName(u)} 로그아웃`))
+    );
+  }
   if (m?.status === 'rejected')
     return h('section', { class: 'block join-banner' }, h('strong', {}, '가입이 승인되지 않았어요'), h('p', { class: 'muted small' }, '궁금한 점은 클럽 관리자에게 물어봐 주세요.'), h('button', { class: 'btn small ghost', onclick: () => applySheet() }, '다시 신청'));
   return h('section', { class: 'block join-banner' }, h('strong', {}, `${clubName()} 회원이 아니에요`), h('p', { class: 'muted small' }, '예전 회원이면 명단에서 연결하고, 처음이면 가입 신청해 주세요.'), h('button', { class: 'btn small primary', onclick: joinSheet }, '연결 · 가입 신청'));
