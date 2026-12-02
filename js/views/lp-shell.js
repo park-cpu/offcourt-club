@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // 코트메이트 소개 화면 공통 (v1.47.6~) — 첫 화면(landing.js) · 요금제(pricing.js)가 같이 씀
 //   글자 로고 = assets/courtmate-wordmark(-white).png (v1.47.7~, 사용자 디자인 'cour+mate' — 파란 위 줄엔 흰색)
-//   cmLogo(): 코트메이트 로고 (사용자 디자인 — 색 공 5개 C + 검은 m, v1.47.8~ 위 줄엔 로고만 · 글자 없음, index.html 로딩 화면과 같은 그림)
+//   cmLogo(): 코트메이트 로고 (사용자 디자인 — 색 공 5개 C + 검은 m, index.html 로딩 화면과 같은 그림). v1.47.12~ 위 줄은 글자 로고 'cour+mate' 이미지
 //   lpNav(): 위 고정 줄 + 햄버거 메뉴 (노션처럼: 할 수 있는 것 요약 → 요금제 · 클럽 찾기 …)
 //   startSheet(): '시작하기' = 계정 로그인 창
 // ─────────────────────────────────────────────────────────────
@@ -116,7 +116,7 @@ export function lpNav() {
   return h(
     'header',
     { class: 'lp-nav' },
-    h('a', { class: 'lp-brand', href: '#/', onclick: close, 'aria-label': SERVICE_NAME }, cmLogo()),
+    h('a', { class: 'lp-brand', href: '#/', onclick: close, 'aria-label': SERVICE_NAME }, h('img', { class: 'lp-wordmark', src: 'assets/courtmate-wordmark.png', alt: 'courtmate' })), // v1.47.12~ 글자 로고만 (사용자 지정)
     h('div', { class: 'lp-nav-right' }, u ? h('a', { class: 'btn primary small', href: '#/hub' }, '내 클럽') : h('button', { class: 'btn primary small', onclick: startSheet }, '무료로 시작하기'), burger),
     panel
   );

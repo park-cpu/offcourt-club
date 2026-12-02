@@ -1145,3 +1145,7 @@ body:has(.pricing-page) { background: #fff; }
 .trend.up { color: #16a34a; }
 .trend.down { color: #e5484d; }
 .me-card .me-rank { color: inherit; text-decoration: none; }
+
+/* v1.47.12 첫 화면 · 요금제 위 줄 = 글자 로고 cour+mate / 알림 켜짐 = 색 채운 종 */
+.lp .lp-brand .lp-wordmark { height: 22px; width: auto; display: block; }
+.bell-btn.on .bell-ic { fill: currentColor; }

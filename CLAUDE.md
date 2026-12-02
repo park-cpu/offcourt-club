@@ -126,6 +126,7 @@
 - 강조색 `settings.clubAccent`(brand.js `ACCENT_COLORS`, `--point`) — 클럽 설정 대표 색 아래. 색 고르기 상자는 admin-club.js `colorPicker`
 - '코인 · 볼 지급' = `#/admin/coins` (`coinsAdmin` 탭 코인 | 볼, 볼은 admin-balls.js `grantSection`). `#/admin/balls` = 볼 적립 · 주간 미션만
 - 가입 신청은 회원 관리 안 (`pendingBlock` 맨 위 · `linkedBlock` 아래, join.js). `#/admin/requests`(푸시 링크)는 회원 관리로 보냄. 새 신청 표시 = 관리자 메뉴 줄 `.new-badge` · 내 정보 탭 `.has-dot`(app.js `newRequests`)
+- 알림 버튼(`pushButton`, v1.47.12~): 켜짐 = 색 채운 종(`.bell-btn.on .bell-ic` fill), 꺼짐 = 선 + 사선
 - 내 정보 ▲▼(v1.47.11~, 사용자 지정, me.js `trend`): 기준 = '전일 대비'처럼 마지막 날 하루 변동. 코인 = 마지막으로 코인이 오간 날(가입 지급 제외) 합(`coinTrend`), NTRP = 마지막 경기한 날 레이팅 변동 ÷ NTRP 1.0 레이팅(소수 2자리, 등록 NTRP 값은 그대로, `levelTrend`), 순위 = 이번 시즌 공식전 복식 `rankList`, 클럽의 마지막 공식전 복식 날 전 등수와 비교(`rankInfo`, 전에 순위 없었으면 표시 없음). 초록 #16a34a ▲ · 빨강 #e5484d ▼ (`.trend`)
 - 내 정보 카드 아바타 칸 56%, 버튼 '꾸미기 · 구경하기'. 볼은 카드에 없음(v1.45.1~, 아바타 화면 ball-chip에서만)
 
@@ -140,7 +141,7 @@
 - 코트메이트 서비스 색(v1.47.1~, 사용자 지정) = Sky #639ED9 · Sky Deep #3083D5(v1.47.3~ 노션 블루 #2383E2 채도 조금 낮춤, 진한 #2469AE) · Neon #E2FF00(v1.47.5~ 로고 네온에 맞춤, 예전 #C4FF2E) · Ink #0E1B2C — `.lp` 안 `--cm-*` 변수, 클럽 색(--blue)과 별개. 버튼 = 블루(Sky Deep), 네온 = 포인트만(v1.47.2~), 박스 배경 네온 동그라미 라인 없음(v1.47.3~). 로고(v1.47.4~, 사용자 디자인) = 공 5개로 된 C + 검은 m (v1.47.8~ 색 공) — index.html `.boot` 안 SVG(viewBox 1000×807), 로딩 화면에서 공이 차례로 커짐(`boot-dot`, `--i` 순서). 로딩 바탕 = 흰색(v1.47.9~, 예전 v1.47.5 블루), 최소 1.4초(app.js `BOOT_MIN_MS`, 애니메이션 한 바퀴 — 길이를 바꾸면 같이). 시안 `design/courtmate-logos.html`은 커밋 안 함
 - 첫 화면 기능 미리보기 애니메이션(v1.47.2~) `landing-anim.js`: `animMock(종류)` = 예시 화면 + 재생 함수, `startAnims(page)`(onMount)가 IntersectionObserver로 보일 때만 재생 · `.reveal` 나타나기. 움직임 줄이기 설정이면 마지막 모습만
 - 첫 화면 정리(v1.47.6~): 공통 부분 `js/views/lp-shell.js` — `cmLogo`(로고 SVG, index.html 로딩 화면과 같은 그림) · `lpNav`(위 줄 + 메뉴: `MENU_FEATS` 모집 · 대진 · 기록 · 정산 · 알림 → 첫 화면 `lp-f-종류` 칸, 다른 화면에서 누르면 `takePendingScroll`로 첫 화면에 와서 내려감) · `startSheet`(시작하기 = 계정 로그인 창). 요금제는 첫 화면에서 빼고 `#/pricing`(`js/views/pricing.js`, 노션 요금제 흐름: 카드 · 비교 표 `COMPARE` · `FAQ`, app.js route에서 key 'landing'이라 아래 탭 없음). 무엇이 프로인지 바뀌면 `FEATURE_PLAN` · `PLAN_TABLE` · pricing.js 같이 고칠 것
-- 로고(v1.47.8~) = 색 공 5개(아래부터 초록 #36ED85 · 보라 #8750FF · 하늘 #00B6FF · 빨강 #FF3737 · 주황 #FF7237) + 검은 m — lp-shell.js `CM_LOGO` · index.html 로딩 화면 둘 다 고칠 것. 위 줄 = 흰 바탕 + 로고만(글자 없음), 버튼 블루, 맨 아래 시작하기만 네온. 글자 로고 'cour+mate'는 `assets/courtmate-wordmark(-white).png`(v1.47.7, 지금은 안 씀)
+- 로고(v1.47.8~) = 색 공 5개(아래부터 초록 #36ED85 · 보라 #8750FF · 하늘 #00B6FF · 빨강 #FF3737 · 주황 #FF7237) + 검은 m — lp-shell.js `CM_LOGO` · index.html 로딩 화면 둘 다 고칠 것. 위 줄 = 흰 바탕 + 글자 로고 'cour+mate' 이미지(`assets/courtmate-wordmark.png`, v1.47.12~ 사용자 지정 — 예전 v1.47.8은 색 공 로고), 버튼 블루, 맨 아래 시작하기만 네온. 글자 로고 'cour+mate'는 `assets/courtmate-wordmark(-white).png`(v1.47.7, 지금은 안 씀)
 - 홈 로고: `homeMark`(home.js)가 같은 그림이면 예전 요소 재사용 → 깜빡임 방지. 로고 20px + 꺾쇠 svg(`.club-caret`)
 
 ## 나중에 할 것
