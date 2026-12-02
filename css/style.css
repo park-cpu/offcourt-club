@@ -914,3 +914,7 @@ img { -webkit-user-drag: none; user-drag: none; }
 .fee-list li.dim .grow { color: var(--ink-3); text-decoration: line-through; }
 .fee-chip.payee { margin-left: 6px; vertical-align: middle; }
 .fee-holder { display: block; margin-top: 2px; }
+/* v1.46.8 내 정보 카드: 정보 줄을 아바타 칸 윗선에 맞추고, 항목 이름 · 값 글줄(기준선) 맞춤 */
+.me-card { align-items: start; }
+.me-card .me-kv { align-self: start; align-items: baseline; line-height: 1.25; margin-top: 0; }
+.me-card .me-kv dt, .me-card .me-kv dd { line-height: 1.25; }
