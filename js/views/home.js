@@ -11,6 +11,15 @@ import { featureOn } from '../features.js';
 import { joinBanner } from './join.js';
 import { bookingCard } from './booking.js';
 
+// 홈 로고는 같은 그림이면 예전 요소를 다시 씀 → 다른 화면에 갔다 와도 그림을 새로 불러오며 깜빡이지 않게 (v1.47.0~)
+let markCache = null;
+function homeMark() {
+  const fresh = clubMark();
+  const key = fresh.tagName + '|' + (fresh.src || fresh.textContent);
+  if (markCache?.key !== key) markCache = { key, node: fresh };
+  return markCache.node;
+}
+
 export function homeView() {
   const t = today();
   const u = me();
@@ -30,7 +39,7 @@ export function homeView() {
   const hero = h(
     'header',
     { class: 'home-bar' },
-    clubSwitcher(clubMark()),
+    clubSwitcher(homeMark()),
     h('div', { class: 'home-bar-meta' }, h('strong', {}, season ? season.name : 'Season —'), mine || h('a', { href: '#/me' }, '로그인 ›'))
   );
 

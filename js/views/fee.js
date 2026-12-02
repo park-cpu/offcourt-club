@@ -10,6 +10,7 @@
 import { h, toast, field } from '../ui.js';
 import { me, rosterOf, person, state, scheduleTime } from '../store.js';
 import { put } from '../db.js';
+import { featureOn } from '../features.js';
 
 const won = (n) => `${Math.round(n).toLocaleString()}원`;
 const PAID_LABEL = { sent: '확인해주세요', ok: '입금 확인' };
@@ -26,7 +27,7 @@ export const hasFee = (s) => !!(s.fee && s.fee.total > 0);
 // 정산 칸은 경기 끝나기 5분 전부터 (v1.46.9~) — 그 전엔 참가 명단, 그 뒤엔 참가 명단 대신 정산 명단
 export const FEE_OPEN_MIN = 5;
 export const feeOpenAt = (s) => scheduleTime(s, 'end') - FEE_OPEN_MIN * 60000;
-export const feeOpen = (s, now = Date.now()) => hasFee(s) && now >= feeOpenAt(s);
+export const feeOpen = (s, now = Date.now()) => featureOn('fee') && hasFee(s) && now >= feeOpenAt(s);
 
 async function copy(text, msg) {
   try {

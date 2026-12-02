@@ -132,6 +132,11 @@
 - 클럽 고르기 첫 화면은 이 기기에 기억한 클럽(localStorage oc-club)이 내 클럽이면 안 뜸(`pickWanted`). 홈 로고 옆 ▾(`clubSwitcher` in hub.js, 계정 로그인 때만) → 클럽 바꾸기 창
 - 내 정보: 알림 = 오른쪽 위 `pushButton`(push.js), '개인정보 설정'(#/me/edit), 꾸미기 → #/avatar/shop · 구경하기 → #/avatar/gallery
 
+## 첫 화면 · 요금제 (v1.47.0~, 사용자 지정)
+- 첫 화면 `landing.js`: 서비스 소개 페이지 흐름 참고(사용자가 피그마 · 노션 예시) — `.lp-nav` 고정(이름 · 무료로 시작하기 → #lp-start · ☰ `lp-menu`), 큰 제목, `FEATS`(아이콘 · 설명 · `MOCKS` HTML 예시 화면), `PERKS`, 요금제, `lp-start`(accountLoginBlock). 그림은 자체 SVG · HTML
+- 요금제: 무료 = 일정 · 대진 · 알림 · 랠리 · 30명. 프로 = 인원 제한 없음 · 레이팅/순위(`FEATURE_PLAN.rank`, 화면 막기는 유료 전환 때 연결 — 아직 안 막음) · 정산(`fee`, 막기 연결됨) · 코인 · 아바타 · 명예의 전당 · 커리큘럼 · 예약 알림. 로고 · 대표색(brand)은 무료
+- 홈 로고: `homeMark`(home.js)가 같은 그림이면 예전 요소 재사용 → 깜빡임 방지. 로고 20px + 꺾쇠 svg(`.club-caret`)
+
 ## 나중에 할 것
 - 애플 로그인
 

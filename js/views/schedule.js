@@ -167,7 +167,7 @@ export function scheduleView(id) {
       att.length ? h('ul', { class: 'people' }, confirmed.map((a) => personRow(a, u))) : h('p', { class: 'muted' }, '아직 참가자가 없어요'),
       waiting.length > 0 && [h('h2', { class: 'sub' }, `대기 ${waiting.length}명`), h('ul', { class: 'people waiting' }, waiting.map((a) => personRow(a, u)))],
       cap > 0 && h('p', { class: 'muted small' }, '정원이 차면 대기로 신청돼요. 누가 취소하면 먼저 신청한 대기자부터 자동으로 확정돼요.'),
-      hasFee(s) && h('p', { class: 'muted small fee-soon' }, `💰 정산은 경기 끝나기 5분 전(${fmtClock(feeOpenAt(s))})에 열려요`)
+      featureOn('fee') && hasFee(s) && h('p', { class: 'muted small fee-soon' }, `💰 정산은 경기 끝나기 5분 전(${fmtClock(feeOpenAt(s))})에 열려요`)
     ),
     !canEdit && u && s.createdBy && h('p', { class: 'muted small center' }, `일정 수정은 등록한 ${person(s.createdBy).name}님만 할 수 있어요`),
     canEdit &&
@@ -313,7 +313,7 @@ export function editSchedule(s, date) {
       if (!pv.venue) return toast('경기장 이름을 입력해 주세요');
       if (!f.date.value) return toast('날짜를 선택해 주세요');
       if (f.end.value <= f.start.value) return toast('종료 시간이 시작보다 늦어야 해요');
-      const fee = f.fee.read();
+      const fee = featureOn('fee') ? f.fee.read() : { fee: s?.fee || null };
       if (fee.error) return toast(fee.error);
       const doc = {
         ...(s || {}),
@@ -367,7 +367,7 @@ export function editSchedule(s, date) {
       !s && field('반복', f.repeat, '같은 요일·시간으로 매주 등록'),
       field('예약자', f.booker),
       field('메모', f.note),
-      f.fee.node,
+      featureOn('fee') && f.fee.node,
       h('button', { class: 'btn primary block', onclick: save }, s ? '저장' : '등록')
     );
   });

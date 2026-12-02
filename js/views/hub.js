@@ -40,7 +40,12 @@ const loading = () => h('p', { class: 'muted small' }, '불러오는 중…');
 // ── 홈 로고 옆 ▾ 클럽 바꾸기 (v1.46.0~) — 계정 로그인한 사람만 ─────────
 export function clubSwitcher(mark) {
   if (!authUser()) return mark;
-  return h('button', { type: 'button', class: 'club-switch', onclick: switchSheet, 'aria-label': '클럽 바꾸기' }, mark, h('span', { class: 'club-caret' }, '▾'));
+  const caret = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  caret.setAttribute('viewBox', '0 0 24 24');
+  caret.setAttribute('class', 'club-caret');
+  caret.setAttribute('aria-hidden', 'true');
+  caret.innerHTML = '<path d="M6 9l6 6 6-6"/>';
+  return h('button', { type: 'button', class: 'club-switch', onclick: switchSheet, 'aria-label': '클럽 바꾸기' }, mark, caret);
 }
 
 function switchSheet() {

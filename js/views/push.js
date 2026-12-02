@@ -24,7 +24,13 @@ export function pushRow() {
 export function pushButton() {
   if (!featureOn('push')) return null;
   const on = !!pushState();
-  return h('button', { type: 'button', class: 'bell-btn' + (on ? ' on' : ''), onclick: pushSheet, 'aria-label': on ? '알림 설정 (켜짐)' : '알림 설정 (꺼짐)' }, h('span', { class: 'bell-ic' }, on ? '🔔' : '🔕'), h('small', {}, on ? '알림 켜짐' : '알림'));
+  // 이모지 대신 선 그림 종 (v1.47.0~) — 꺼져 있으면 사선
+  const ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  ic.setAttribute('viewBox', '0 0 24 24');
+  ic.setAttribute('class', 'bell-ic');
+  ic.setAttribute('aria-hidden', 'true');
+  ic.innerHTML = '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>' + (on ? '' : '<path d="M4 4l16 16"/>');
+  return h('button', { type: 'button', class: 'bell-btn' + (on ? ' on' : ''), onclick: pushSheet, 'aria-label': on ? '알림 설정 (켜짐)' : '알림 설정 (꺼짐)' }, ic, h('small', {}, on ? '알림 켜짐' : '알림'));
 }
 
 export function pushSheet() {
