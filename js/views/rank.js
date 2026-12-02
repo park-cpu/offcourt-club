@@ -1,5 +1,5 @@
 import { h, empty, pct, fmtNum, ntrpText, toast, confirmSheet, levelLabel } from '../ui.js';
-import { state, settings, currentSeason, seasonList, seasonStats, derived, activePlayers, careerText, me, isAdmin, fmtShort, today, addDays, playersMap, ballRulesAt, weekRules, weekStart, sessionCounts } from '../store.js';
+import { state, settings, levelOf, currentSeason, seasonList, seasonStats, derived, activePlayers, careerText, me, isAdmin, fmtShort, today, addDays, playersMap, ballRulesAt, weekRules, weekStart, sessionCounts } from '../store.js';
 import { put, uid } from '../db.js';
 import { ratingToNtrp, RULES, MATCH_TYPES, winnerSide, matchOrder, isRated, canBorrow, computeRelations, missionLabel } from '../rules.js';
 import { pageHead, backLink, nameTag, canRecord, faceImg } from './common.js';
@@ -83,7 +83,7 @@ export function rankView(a, b) {
         'span',
         { class: 'rank-main' },
         h('strong', {}, r.name),
-        h('small', {}, (isCoin ? `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · ${coinText(r.coins)}` : `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · ${levelLabel()} ${ntrpText(r.ntrp)}`) + (i == null && r.adapt ? ` · 적응 ${r.adapt}경기 제외` : ''))
+        h('small', {}, (isCoin ? `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · ${coinText(r.coins)}` : `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · ${levelLabel()} ${ntrpText(levelOf(r.id))}`) + (i == null && r.adapt ? ` · 적응 ${r.adapt}경기 제외` : ''))
       ),
       h('span', { class: 'sp' }, Math.round(r.sp), h('small', {}, 'pt'))
     );
@@ -138,7 +138,7 @@ function ratingTable() {
       { class: 'rank-row', href: `#/p/${r.id}` },
       h('span', { class: 'rank-num' }, num),
       faceImg(state.players.find((x) => x.id === r.id), 34),
-      h('span', { class: 'rank-main' }, h('strong', {}, r.name), h('small', {}, `${levelLabel()} ${ntrpText(r.ntrp)} → 추정 ${ntrpText(ratingToNtrp(r.r))} · ${extra}`)),
+      h('span', { class: 'rank-main' }, h('strong', {}, r.name), h('small', {}, `${levelLabel()} ${ntrpText(ratingToNtrp(r.r))} · ${extra}`)),
       h('span', { class: 'sp' }, Math.round(r.r))
     );
   return h(
@@ -184,7 +184,7 @@ export function profileView(id) {
     h(
       'section',
       { class: 'hero hero-p' },
-      h('div', { class: 'hero-top' }, h('span', {}, `${levelLabel()} ${ntrpText(p.ntrp)}`), h('span', {}, `구력 ${careerText(p.since)}`)),
+      h('div', { class: 'hero-top' }, h('span', {}, `${levelLabel()} ${ntrpText(levelOf(id))}`), h('span', {}, `구력 ${careerText(p.since)}`)),
       h('div', { class: 'pname-big' }, p.photo && faceImg(p, 56), p.name),
       h('div', { class: 'hero-bottom' }, h('span', {}, s.form.length ? s.form.join(' ') : '경기 기록 없음'), h('span', {}, `최고 ${s.best}연승`))
     ),
@@ -192,7 +192,7 @@ export function profileView(id) {
       'div',
       { class: 'stat-grid' },
       big('코인', bal, bal <= 0 ? 'warn' : '', (coins.debt.get(id) ?? 0) > 0 ? `남은 대출 ${coins.debt.get(id)}` : ''),
-      big('레이팅', Math.round(r), '', `추정 ${levelLabel()} ${ntrpText(ratingToNtrp(r))}`),
+      big('레이팅', Math.round(r), '', `시작 ${levelLabel()} ${ntrpText(p.ntrp)}`),
       big('통산', `${s.wins}-${s.losses}`, '', `승률 ${pct(s.winRate)}`),
       big('공식전 복식', ss && ss.games ? Math.round(ss.sp) : '-', '', ss && ss.games ? `${ss.wins}승 ${ss.losses}패${rankOf('official:d')}` : '이번 시즌 기록 없음'),
       big('코인전 복식', cs && cs.games ? Math.round(cs.sp) : '-', '', cs && cs.games ? `${cs.wins}승 ${cs.losses}패 · 코인 ${fmtNum(cs.coins)}${rankOf('coin:d')}` : '이번 시즌 기록 없음'),
@@ -431,10 +431,10 @@ export function rulesView() {
       h('p', {}, '경기 전 두 팀의 평균 레이팅으로 "이길 확률"을 계산하고, 결과가 예상과 얼마나 다른지에 따라 오르내려요 (Elo 방식).'),
       h('p', { class: 'muted' }, `예) 1000점 팀 vs 1200점 팀 → 1000점 팀이 이길 확률 약 24%. 1000점 팀이 이기면 약 +${Math.round(RULES.kProvisional * 0.76)}점, 1200점 팀이 이기면 약 +${Math.round(RULES.kProvisional * 0.24)}점 (처음 ${RULES.provisionalGames}경기, 점수차 ×1.0 기준).`),
       h('ul', {}, h('li', {}, '강한 상대를 이기면 → 크게 상승'), h('li', {}, '이길 만한 상대를 이기면 → 조금 상승'), h('li', {}, '약한 상대에게 지면 → 크게 하락')),
-      h('h3', {}, '추정 NTRP'),
-      h('p', {}, '프로필의 "추정 NTRP"는 지금 레이팅을 NTRP로 바꿔 보여준 값이에요. "처음엔 3.0이었는데 지금 경기력은 3.5 수준"처럼 볼 수 있어요.'),
+      h('h3', {}, '지금 NTRP는 자동으로 바뀌어요'),
+      h('p', {}, '화면에 보이는 NTRP는 지금 레이팅을 NTRP로 바꾼 값이라, 경기 결과에 따라 관리자 승인 없이 자동으로 오르내려요. 처음 등록한 값은 "시작 NTRP"로 따로 남아요.'),
       h('h3', {}, 'NTRP를 잘못 적었다면?'),
-      h('p', {}, '경기를 하면 레이팅이 실제 실력 쪽으로 조금씩 움직이지만, 복식은 팀 평균으로 계산돼서 꽤 오래 걸려요 (0.5 차이를 반 정도 메우는 데 30경기 이상). 그래서 시작 NTRP가 확실히 틀렸다면 관리자에게 수정을 요청해 주세요. NTRP를 고치면 지난 경기까지 처음부터 다시 계산돼 바로 반영돼요.')
+      h('p', {}, '경기를 하면 레이팅이 실제 실력 쪽으로 조금씩 움직이지만, 복식은 팀 평균으로 계산돼서 꽤 오래 걸려요 (0.5 차이를 반 정도 메우는 데 30경기 이상). 그래서 시작 NTRP가 확실히 틀렸다면 관리자에게 시작 NTRP 수정을 요청해 주세요. NTRP를 고치면 지난 경기까지 처음부터 다시 계산돼 바로 반영돼요.')
     ),
     sec(
       '2. 점수차 반영',

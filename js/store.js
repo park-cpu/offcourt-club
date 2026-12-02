@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────
 import { db, COLLECTIONS } from './db.js';
 import { catalogItems } from './catalog.js';
-import { computeRatings, computeStats, computeCoins, computeBalls, ntrpToRating, RULES } from './rules.js';
+import { computeRatings, computeStats, computeCoins, computeBalls, ntrpToRating, ratingToNtrp, RULES } from './rules.js';
 import { setSport } from './sport.js';
 import { BUILTIN_ITEMS } from './avatar-items.js';
 import { DEFAULT_LOOK, LOOK_VERSION, DEFAULT_WEAR, HAIRS_BY_SEX } from './pixel.js';
@@ -76,6 +76,13 @@ export function derived() {
   derivedCache = { ratings, deltas, spDeltas, allStats, coins, balls };
   return derivedCache;
 }
+
+// 지금 NTRP (v1.47.14~ 사용자 지정: 관리자 승인 없이 자동) — 회원 = 레이팅으로 계산, 게스트 = 입력한 값
+//   players.ntrp는 '시작 NTRP'(레이팅 시작점)로만 씀 — 바꾸면 지난 경기까지 재계산되므로 자동으로 고쳐 쓰지 않음
+export const levelOf = (id) => {
+  const r = derived().ratings.get(id);
+  return r == null ? person(id)?.ntrp : ratingToNtrp(r);
+};
 
 // 대진용 레이팅: 회원은 계산된 레이팅, 게스트는 입력한 NTRP 기준
 export const ratingOf = (id) => derived().ratings.get(id) ?? ntrpToRating(person(id).ntrp);

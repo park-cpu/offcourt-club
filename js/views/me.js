@@ -1,5 +1,5 @@
 import { h, sheet, toast, confirmSheet, ntrpText, levelLabel } from '../ui.js';
-import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName, state, currentSeason, addDays, playersMap } from '../store.js';
+import { me, isAdmin, session, derived, levelOf, careerText, itemsMap, lookOf, clubName, state, currentSeason, addDays, playersMap } from '../store.js';
 import { isRated, ntrpToRating } from '../rules.js';
 import { rankList } from './rank.js';
 import { isHomeClub } from '../club.js';
@@ -118,7 +118,7 @@ export function meView() {
         ...[
           ['내 클럽', clubName()],
           ['이름', u.name],
-          [levelLabel(), withTrend(ntrpText(u.ntrp), trend(levelTrend(deltas, u.id), 2))],
+          [levelLabel(), withTrend(ntrpText(levelOf(u.id)), trend(levelTrend(deltas, u.id), 2))],
           ['시작일', sinceText(u.since)],
           ['코인', withTrend(coins.bal.get(u.id) ?? 0, trend(coinTrend(coins, u.id)))],
           rank && ['순위', h('a', { href: '#/rank', class: 'me-rank' }, rank.text, trend(rank.diff))],

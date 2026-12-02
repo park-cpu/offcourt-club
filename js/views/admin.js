@@ -1,6 +1,6 @@
 import { h, sheet, toast, field, select, go, confirmSheet, empty, ntrpText, levelLabel, levelInput } from '../ui.js';
 import { isOpenClub } from '../account.js';
-import { state, me, isAdmin, settings, derived, today, fmtShort, careerText, hashPin, session, customItems, seasonList, currentSeason } from '../store.js';
+import { state, me, isAdmin, settings, derived, levelOf, today, fmtShort, careerText, hashPin, session, customItems, seasonList, currentSeason } from '../store.js';
 import { ratingToNtrp, RULES } from '../rules.js';
 import { put, remove, batch, uid, db, COLLECTIONS } from '../db.js';
 import { pageHead, backLink, linkRow, playerForm, genderPicker, GENDER_LABEL } from './common.js';
@@ -32,32 +32,13 @@ export function adminView(sub) {
   if (sub === 'balls') return ballsAdmin();
   if (sub === 'venues') return venuesAdmin();
   if (sub === 'requests') return requestsAdmin();
-  const checks = ntrpChecks();
   const zero = state.players.filter((p) => p.active !== false && (derived().coins.bal.get(p.id) ?? 0) <= 0).length;
   return h(
     'div',
     { class: 'page' },
     backLink('#/me', '내 정보'),
     pageHead('관리자', 'Admin'),
-    checks.length > 0 &&
-      h(
-        'section',
-        { class: 'block stack' },
-        h('h2', {}, `${levelLabel()} 확인 필요 ${checks.length}명`),
-        h('p', { class: 'muted small' }, `경기 결과로 계산한 추정 NTRP가 등록 NTRP와 ${NTRP_GAP} 이상 달라요. 회원 관리에서 NTRP를 고치면 지난 경기까지 다시 계산돼요.`),
-        h(
-          'div',
-          { class: 'rank-list' },
-          checks.map(({ p, est, gap, games }) =>
-            h(
-              'a',
-              { class: 'rank-row', href: '#/admin/players' },
-              h('span', { class: 'rank-main' }, h('strong', {}, p.name), h('small', {}, `등록 ${ntrpText(p.ntrp)} → 추정 ${ntrpText(est)} · ${games}경기`)),
-              h('span', { class: 'sp' }, `${gap > 0 ? '▲' : '▼'}${Math.abs(gap).toFixed(1)}`)
-            )
-          )
-        )
-      ),
+    // 'NTRP 확인 필요'는 v1.47.14에 뺌 — NTRP가 경기 결과로 자동 반영되므로 (사용자 지정)
     h(
       'nav',
       { class: 'menu' },
@@ -87,7 +68,6 @@ export function ntrpChecks() {
 // ── 회원 ──────────────────────────────────────────────
 function playersAdmin() {
   const { coins } = derived();
-  const flag = new Map(ntrpChecks().map((x) => [x.p.id, x.est]));
   // 삭제한 회원(deleted)은 목록에서 숨김 — 지난 경기 이름 · 상대 레이팅을 지키려고 문서는 남김 (v1.27.8~)
   const list = state.players.filter((p) => !p.deleted).sort((a, b) => (a.active === false) - (b.active === false) || a.name.localeCompare(b.name, 'ko'));
   const open = (p) =>
@@ -119,7 +99,7 @@ function playersAdmin() {
         h(
           'button',
           { class: 'rank-row' + (p.active === false ? ' dim' : ''), onclick: () => open(p) },
-          h('span', { class: 'rank-main' }, h('strong', {}, p.name, p.id === settings().adminId ? ' · 관리자' : ''), h('small', {}, `${GENDER_LABEL[p.gender] || '성별 미입력'} · ${levelLabel()} ${ntrpText(p.ntrp)} · 구력 ${careerText(p.since)}${p.active === false ? ' · 비활성' : ''}${flag.has(p.id) ? ` · ⚠ 추정 ${flag.get(p.id).toFixed(1)}` : ''}`)),
+          h('span', { class: 'rank-main' }, h('strong', {}, p.name, p.id === settings().adminId ? ' · 관리자' : ''), h('small', {}, `${GENDER_LABEL[p.gender] || '성별 미입력'} · ${levelLabel()} ${ntrpText(levelOf(p.id))} (시작 ${ntrpText(p.ntrp)}) · 구력 ${careerText(p.since)}${p.active === false ? ' · 비활성' : ''}`)),
           h('span', { class: 'sp' }, coins.bal.get(p.id) ?? 0, h('small', {}, '코인'))
         )
       )

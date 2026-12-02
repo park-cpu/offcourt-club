@@ -4,7 +4,7 @@
 //   드릴을 누르면 하는 방법 · 포인트가 펼쳐짐, 드릴마다 '↻'로 다른 드릴로 바꿀 수 있음
 // ─────────────────────────────────────────────────────────────
 import { h, sheet, toast, confirmSheet } from '../ui.js';
-import { me, person, rosterOf, scheduleTime, courtsOf } from '../store.js';
+import { me, person, rosterOf, scheduleTime, courtsOf, levelOf } from '../store.js';
 import { put } from '../db.js';
 import { drillAnim, hasAnim } from '../drill-anim.js';
 import { LEVELS, levelHint, focusList, PHASES, drillById, phaseOf, buildPlan, swapDrill, levelFromNtrp, groupsOf } from '../training.js';
@@ -126,8 +126,9 @@ async function clear(s) {
 function planSheet(s) {
   const t = s.training;
   // 처음엔 참가자 평균 등급(테니스 NTRP)으로 레벨 추천
-  const people = rosterOf(s).map((a) => person(a.playerId)).filter((p) => p.ntrp);
-  const avg = people.length ? people.reduce((x, p) => x + Number(p.ntrp), 0) / people.length : 0;
+  // v1.47.14~ 회원은 경기 결과로 자동 계산한 지금 NTRP(levelOf)
+  const people = rosterOf(s).map((a) => Number(levelOf(a.playerId))).filter((n) => n > 0);
+  const avg = people.length ? people.reduce((x, n) => x + n, 0) / people.length : 0;
   const v = { level: t?.level || levelFromNtrp(avg), focus: t?.focus || 'mix', minutes: t?.minutes || durationOf(s) };
 
   sheet('훈련 커리큘럼', (close) => {
