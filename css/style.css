@@ -907,3 +907,5 @@ img { -webkit-user-drag: none; user-drag: none; }
 .fee-chip.ok { background: var(--blue-soft); color: var(--blue); }
 .fee-check { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--grey-2); background: var(--card); color: transparent; font-weight: 900; font-size: 16px; }
 .fee-check.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.fee-title { font-size: 15px; margin: 8px 0 0; padding-top: 12px; border-top: 1px solid var(--grey-2); }
+.fee-title small { font-size: 12px; font-weight: 500; }

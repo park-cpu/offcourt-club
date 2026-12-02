@@ -122,7 +122,6 @@ export function feeFields(base) {
   const src = { bank: f.bank || prev?.bank || '', account: f.account || prev?.account || '', holder: f.holder || prev?.holder || '', kakao: f.kakao || prev?.kakao || '' };
   const num = (v, ph) => h('input', { class: 'input', type: 'number', min: 0, step: 100, inputMode: 'numeric', value: v || '', placeholder: ph });
   const i = {
-    on: h('input', { type: 'checkbox', checked: hasFee(base || {}) }),
     total: num(f.total, '예) 40000'),
     per: num(f.per, '비우면 자동'),
     bank: h('input', { class: 'input', value: src.bank, placeholder: '예) 카카오뱅크', maxLength: 20 }),
@@ -138,16 +137,13 @@ export function feeFields(base) {
     field('계좌번호', i.account, '참가자가 눌러서 복사할 수 있어요'),
     field('카카오페이 송금 링크 (선택)', i.kakao, '카카오페이 앱 → 송금 → 송금코드(QR) → 링크 복사')
   );
-  const sync = () => (body.hidden = !i.on.checked);
-  i.on.addEventListener('change', sync);
-  sync();
   return {
-    node: h('div', { class: 'stack' }, h('label', { class: 'check' }, i.on, h('span', {}, '💰 정산하기 (참가비 나눠 내기)')), body),
+    // v1.46.1~ 체크 없이 항상 펼침 — 금액을 넣으면 정산, 비우면 정산 없음
+    node: h('div', { class: 'stack' }, h('h3', { class: 'fee-title' }, '💰 정산 ', h('small', { class: 'muted' }, '선택 · 금액을 넣으면 참가자에게 보여요')), body),
     read() {
-      if (!i.on.checked) return { fee: null };
       const total = Math.max(0, Math.round(Number(i.total.value) || 0));
       const per = Math.max(0, Math.round(Number(i.per.value) || 0));
-      if (!total && !per) return { error: '총 금액이나 1인 금액을 넣어 주세요' };
+      if (!total && !per) return { fee: null };
       const kakao = i.kakao.value.trim();
       if (kakao && !kakaoOk(kakao)) return { error: '카카오페이 송금 링크는 https://qr.kakaopay.com/ 으로 시작해야 해요' };
       if (!i.account.value.trim() && !kakao) return { error: '계좌번호나 카카오페이 링크를 넣어 주세요' };
