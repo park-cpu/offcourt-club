@@ -153,8 +153,8 @@ const newRequests = () => {
   return !!m && m.id === settings().adminId && (state.members || []).some((x) => x.status === 'pending');
 };
 
-// 로딩 화면(코트메이트 로고)은 공 애니메이션이 한 바퀴 다 보일 때까지 (v1.47.5~, css boot-dot 1.4초)
-const BOOT_MIN_MS = 1400;
+// 로딩 화면 최소 시간 (v1.47.5~ 공 애니메이션 1.4초 → v1.47.13~ 글자 로고라 기다리지 않음)
+const BOOT_MIN_MS = 0;
 
 async function boot() {
   const minShow = new Promise((r) => setTimeout(r, Math.max(0, BOOT_MIN_MS - performance.now())));

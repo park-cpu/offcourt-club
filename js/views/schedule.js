@@ -6,7 +6,7 @@ import {
 import { put, remove, batch, uid } from '../db.js';
 import { settings, scheduleEnded } from '../store.js';
 import { weatherChip } from '../weather.js';
-import { bookingRow, bookingCard } from './booking.js';
+import { bookingCard } from './booking.js';
 import { shareButton, scheduleText } from '../share.js';
 import { trainingBlock } from './training.js';
 import { featureOn } from '../features.js';
@@ -138,8 +138,7 @@ export function scheduleView(id) {
         h('dt', {}, '예약자'), h('dd', {}, s.booker || '-'),
         cap > 0 && [h('dt', {}, '정원'), h('dd', {}, `${cap}명`)],
         weatherChip(s) && [h('dt', {}, '날씨'), h('dd', {}, weatherChip(s, 'on-blue'))],
-        // 코트 예약 사이트 · 오픈 시각 · 알림 (v1.35.0~)
-        s.date >= t && bookingRow(s),
+        // 코트 예약 줄은 v1.47.13에 뺌 (사용자 지정 — 예약 안내는 일정 탭 카드 bookingCard만)
         s.note && [h('dt', {}, '메모'), h('dd', {}, s.note)]
       )
     ),

@@ -56,7 +56,7 @@ img { max-width: 100%; display: block; }
 }
 .boot { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: #fff; } /* v1.47.9~ 흰 바탕 (사용자 지정) */
 /* 로딩 화면 = 코트메이트 로고 (v1.47.4~): 공 5개가 아래 → 위 → 오른쪽 순서로 차례로 커졌다 작아짐 */
-.boot-logo { width: min(34vw, 132px); height: auto; animation: boot-in 0.4s ease-out both; }
+.boot-logo { width: min(52vw, 200px); height: auto; animation: boot-in 0.4s ease-out both; } /* v1.47.13~ 글자 로고 */
 .boot-dots circle { transform-box: fill-box; transform-origin: center; animation: boot-dot 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * 0.14s); }
 @keyframes boot-dot { 0%, 55%, 100% { transform: scale(0.62); } 22% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .boot-dots circle { animation: none; } }
