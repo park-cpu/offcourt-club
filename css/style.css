@@ -54,7 +54,7 @@ img { max-width: 100%; display: block; }
   margin: 0 auto;
   padding: 16px 16px calc(var(--tabbar) + 20px + env(safe-area-inset-bottom));
 }
-.boot { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: #fff; }
+.boot { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: #3083d5; } /* v1.47.5~ 코트메이트 블루 */
 /* 로딩 화면 = 코트메이트 로고 (v1.47.4~): 공 5개가 아래 → 위 → 오른쪽 순서로 차례로 커졌다 작아짐 */
 .boot-logo { width: min(34vw, 132px); height: auto; animation: boot-in 0.4s ease-out both; }
 .boot-dots circle { transform-box: fill-box; transform-origin: center; animation: boot-dot 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * 0.14s); }
@@ -1008,7 +1008,7 @@ body:has(.lp) { background: #fbfaf7; }
 .lp-foot a { color: var(--ink-3); }
 @media (min-width: 480px) { .lp-hero h1 { font-size: 44px; } }
 /* v1.47.1 코트메이트 서비스 색: 하늘색 + 네온그린 (클럽 색과 따로, 첫 화면에만) */
-.lp { --cm-sky: #639ed9; --cm-sky-deep: #3083d5; --cm-sky-soft: #e6f0fa; --cm-neon: #c4ff2e; --cm-ink: #0e1b2c; --blue: var(--cm-sky-deep); --blue-deep: #2469ae; --blue-soft: var(--cm-sky-soft); color: var(--cm-ink); }
+.lp { --cm-sky: #639ed9; --cm-sky-deep: #3083d5; --cm-sky-soft: #e6f0fa; --cm-neon: #e2ff00; --cm-ink: #0e1b2c; --blue: var(--cm-sky-deep); --blue-deep: #2469ae; --blue-soft: var(--cm-sky-soft); color: var(--cm-ink); }
 body:has(.lp) { background: #f6f9fc; }
 .lp-nav { background: rgba(246, 249, 252, 0.92); }
 .lp-menu { background: #f6f9fc; }
@@ -1030,7 +1030,7 @@ body:has(.lp) { background: #f6f9fc; }
 .lp .plan-col.on { border-color: var(--cm-sky); }
 
 /* ── v1.47.2 첫 화면 기능 미리보기 애니메이션 ── */
-.lp-hero h1 span { background: linear-gradient(transparent 68%, rgba(196, 255, 46, 0.75) 68%, rgba(196, 255, 46, 0.75) 92%, transparent 92%); color: var(--cm-sky-deep); padding: 0 2px; }
+.lp-hero h1 span { background: linear-gradient(transparent 68%, rgba(226, 255, 0, 0.75) 68%, rgba(226, 255, 0, 0.75) 92%, transparent 92%); color: var(--cm-sky-deep); padding: 0 2px; }
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .reveal.in { opacity: 1; transform: none; }
 .lp-feat-stage { position: relative; padding: 18px 14px; border-radius: 20px; background: linear-gradient(160deg, #eaf2fb 0%, #d8e7f7 100%); overflow: hidden; }
@@ -1047,14 +1047,14 @@ body:has(.lp) { background: #f6f9fc; }
 @keyframes lp-tap { 50% { transform: scale(0.97); } }
 /* 대진 */
 .lp-m-trigger { align-self: start; justify-self: start; font-size: 12px; font-weight: 800; color: #fff; background: var(--cm-sky-deep); border-radius: 999px; padding: 6px 12px; transition: transform 0.15s, box-shadow 0.3s; }
-.lp-m-trigger.press { transform: scale(0.94); box-shadow: 0 0 0 6px rgba(196, 255, 46, 0.6); }
+.lp-m-trigger.press { transform: scale(0.94); box-shadow: 0 0 0 6px rgba(226, 255, 0, 0.6); }
 .anim-draw .lp-m-match { opacity: 0; transform: translateX(30px); transition: opacity 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .anim-draw .lp-m-match.on { opacity: 1; transform: none; }
 .lp-m-match b { min-width: 52px; text-align: right; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .lp-m-match b.bump { animation: lp-bump 0.25s ease; }
 @keyframes lp-bump { 40% { transform: scale(1.25); color: var(--cm-sky); } }
-.lp-m-match .live { width: 7px; height: 7px; border-radius: 50%; background: #7fd400; box-shadow: 0 0 0 0 rgba(196, 255, 46, 0.9); animation: lp-live 1.2s infinite; display: inline-block; }
-@keyframes lp-live { 70% { box-shadow: 0 0 0 7px rgba(196, 255, 46, 0); } 100% { box-shadow: 0 0 0 0 rgba(196, 255, 46, 0); } }
+.lp-m-match .live { width: 7px; height: 7px; border-radius: 50%; background: #7fd400; box-shadow: 0 0 0 0 rgba(226, 255, 0, 0.9); animation: lp-live 1.2s infinite; display: inline-block; }
+@keyframes lp-live { 70% { box-shadow: 0 0 0 7px rgba(226, 255, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(226, 255, 0, 0); } }
 /* 순위 */
 .lp-m-ranks { position: relative; }
 .lp-m-ranks .lp-m-rank { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-top: 0; border-bottom: 1px solid var(--grey-2); transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1); background: #fff; }

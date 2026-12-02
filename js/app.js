@@ -150,9 +150,14 @@ const newRequests = () => {
   return !!m && m.id === settings().adminId && (state.members || []).some((x) => x.status === 'pending');
 };
 
+// 로딩 화면(코트메이트 로고)은 공 애니메이션이 한 바퀴 다 보일 때까지 (v1.47.5~, css boot-dot 1.4초)
+const BOOT_MIN_MS = 1400;
+
 async function boot() {
+  const minShow = new Promise((r) => setTimeout(r, Math.max(0, BOOT_MIN_MS - performance.now())));
   try {
     await startStore();
+    await minShow;
   } catch (e) {
     document.getElementById('main').replaceChildren(
       h('div', { class: 'page' }, h('div', { class: 'empty' }, h('p', {}, '서버에 연결하지 못했어요.'), h('p', { class: 'muted small' }, String(e.message || e)), h('button', { class: 'btn primary', onclick: () => location.reload() }, '다시 시도')))
