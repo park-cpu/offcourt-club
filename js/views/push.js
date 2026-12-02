@@ -20,6 +20,13 @@ export function pushRow() {
   return h('button', { class: 'link-row', onclick: pushSheet }, h('span', {}, '🔔 알림 설정'), h('span', { class: 'muted' }, on ? '켜짐 ›' : '꺼짐 ›'));
 }
 
+// 내 정보 오른쪽 위 종 버튼 (v1.46.0~ 메뉴 줄 대신)
+export function pushButton() {
+  if (!featureOn('push')) return null;
+  const on = !!pushState();
+  return h('button', { type: 'button', class: 'bell-btn' + (on ? ' on' : ''), onclick: pushSheet, 'aria-label': on ? '알림 설정 (켜짐)' : '알림 설정 (꺼짐)' }, h('span', { class: 'bell-ic' }, on ? '🔔' : '🔕'), h('small', {}, on ? '알림 켜짐' : '알림'));
+}
+
 export function pushSheet() {
   sheet('알림 설정', (close) => {
     const st = pushState();

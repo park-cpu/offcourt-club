@@ -10,6 +10,7 @@ import { bookingRow, bookingCard } from './booking.js';
 import { shareButton, scheduleText } from '../share.js';
 import { trainingBlock } from './training.js';
 import { featureOn } from '../features.js';
+import { feeBlock, feeFields } from './fee.js';
 
 // 네이버 지도: 지도 링크가 있으면 그것, 없으면 주소(없으면 경기장명)로 검색
 export const mapUrlOf = (s) => (s.mapUrl && /^https?:\/\//.test(s.mapUrl) ? s.mapUrl : `https://map.naver.com/p/search/${encodeURIComponent(s.address || s.venue || '')}`);
@@ -142,6 +143,8 @@ export function scheduleView(id) {
     ),
     // 연습 일정은 훈련 커리큘럼 (v1.31.0~)
     kindOf(s) === 'practice' && featureOn('training') && trainingBlock(s, canEdit),
+    // 정산 (v1.46.0~)
+    feeBlock(s, canEdit),
     h(
       'section',
       { class: 'block' },
@@ -261,6 +264,7 @@ export function editSchedule(s, date) {
       repeat: select({ class: 'input' }, [[1, '반복 안 함'], [2, '매주 · 2주'], [4, '매주 · 4주'], [8, '매주 · 8주'], [12, '매주 · 12주']], 1),
       booker: h('input', { class: 'input', value: base.booker || '' }),
       note: h('input', { class: 'input', value: base.note || '', placeholder: '선택 사항' }),
+      fee: feeFields(s),
     };
     // 시작 시간을 고르면 종료는 2시간 뒤로 자동 (v1.31.1~, 종료는 다시 바꿀 수 있음)
     const autoEnd = () => {
@@ -298,6 +302,8 @@ export function editSchedule(s, date) {
       if (!pv.venue) return toast('경기장 이름을 입력해 주세요');
       if (!f.date.value) return toast('날짜를 선택해 주세요');
       if (f.end.value <= f.start.value) return toast('종료 시간이 시작보다 늦어야 해요');
+      const fee = f.fee.read();
+      if (fee.error) return toast(fee.error);
       const doc = {
         ...(s || {}),
         id: s?.id || uid('s_'),
@@ -315,6 +321,8 @@ export function editSchedule(s, date) {
         createdBy: s?.createdBy || me().id,
         createdAt: s?.createdAt || Date.now(),
       };
+      if (fee.fee) doc.fee = fee.fee;
+      else delete doc.fee;
       const ops = [{ type: 'put', col: 'schedules', doc }];
       // 새 경기장을 목록에 저장 (같은 이름이 있으면 그대로)
       if (pv.isNew && f.keep.checked && !list.some((v) => v.name === pv.venue)) {
@@ -348,6 +356,7 @@ export function editSchedule(s, date) {
       !s && field('반복', f.repeat, '같은 요일·시간으로 매주 등록'),
       field('예약자', f.booker),
       field('메모', f.note),
+      f.fee.node,
       h('button', { class: 'btn primary block', onclick: save }, s ? '저장' : '등록')
     );
   });

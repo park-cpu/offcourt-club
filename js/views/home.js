@@ -6,6 +6,7 @@ import { weatherChip } from '../weather.js';
 import { rankList } from './rank.js';
 import { hallBlock } from './hall.js';
 import { clubMark } from './common.js';
+import { clubSwitcher } from './hub.js';
 import { featureOn } from '../features.js';
 import { joinBanner } from './join.js';
 import { bookingCard } from './booking.js';
@@ -29,7 +30,7 @@ export function homeView() {
   const hero = h(
     'header',
     { class: 'home-bar' },
-    clubMark(),
+    clubSwitcher(clubMark()),
     h('div', { class: 'home-bar-meta' }, h('strong', {}, season ? season.name : 'Season —'), mine || h('a', { href: '#/me' }, '로그인 ›'))
   );
 

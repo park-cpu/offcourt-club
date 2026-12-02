@@ -37,6 +37,38 @@ function load(key, fn, maxAge = 30000) {
 const forget = () => cache.clear();
 const loading = () => h('p', { class: 'muted small' }, '불러오는 중…');
 
+// ── 홈 로고 옆 ▾ 클럽 바꾸기 (v1.46.0~) — 계정 로그인한 사람만 ─────────
+export function clubSwitcher(mark) {
+  if (!authUser()) return mark;
+  return h('button', { type: 'button', class: 'club-switch', onclick: switchSheet, 'aria-label': '클럽 바꾸기' }, mark, h('span', { class: 'club-caret' }, '▾'));
+}
+
+function switchSheet() {
+  const u = authUser();
+  const acc = account();
+  sheet('클럽 바꾸기', (close) => {
+    const box = h('div', { class: 'rank-list' }, loading());
+    myClubs(u, acc)
+      .then((list) => {
+        const rows = list.filter((c) => c.member?.status === 'approved' || c.id === CLUB_ID);
+        box.replaceChildren(
+          ...(rows.length
+            ? rows.map((c) =>
+                h(
+                  'button',
+                  { class: 'rank-row' + (c.id === CLUB_ID ? ' on' : ''), onclick: () => (c.id === CLUB_ID ? close() : enterClub(c.id)) },
+                  h('span', { class: 'rank-main' }, h('strong', {}, c.name), h('small', {}, [SPORT_NAMES[c.club?.sport || 'tennis'], c.club?.region].filter(Boolean).join(' · '))),
+                  h('span', { class: c.id === CLUB_ID ? 'chip-status approved' : 'muted' }, c.id === CLUB_ID ? '지금 클럽' : '›')
+                )
+              )
+            : [h('p', { class: 'muted small' }, '가입한 클럽이 없어요.')])
+        );
+      })
+      .catch((e) => box.replaceChildren(h('p', { class: 'muted small' }, niceError(e))));
+    return h('div', { class: 'stack' }, box, h('div', { class: 'row gap' }, h('a', { class: 'btn ghost grow', href: '#/hub/find', onclick: close }, '클럽 찾기'), h('a', { class: 'btn ghost grow', href: '#/hub', onclick: close }, '내 클럽 관리')));
+  });
+}
+
 const STATUS = { pending: '승인 대기', approved: '회원', rejected: '거절됨', replaced: '다른 계정 사용 중' };
 
 export function hubView(sub, sub2, { main = false } = {}) {
@@ -101,8 +133,9 @@ function homeHub(main = false) {
                 'div',
                 { class: 'rank-row hub-club' + (!main && c.id === CLUB_ID ? ' on' : '') },
                 h('button', { class: 'rank-main', onclick: () => enterClub(c.id) }, h('strong', {}, c.name), h('small', {}, [SPORT_NAMES[c.club?.sport || 'tennis'], c.club?.region, !main && c.id === CLUB_ID && '지금 보는 클럽'].filter(Boolean).join(' · '))),
+                // 승인된 클럽은 줄을 누르면 들어감 (v1.46.0~ '들어가기' 버튼 없앰)
                 c.member?.status === 'approved'
-                  ? h('button', { class: 'btn small ghost', onclick: () => enterClub(c.id) }, '들어가기')
+                  ? !main && c.id === CLUB_ID ? null : h('span', { class: 'muted' }, '›')
                   : h('span', { class: 'chip-status ' + (c.member?.status || 'none') }, STATUS[c.member?.status] || '연결 필요'),
                 c.member?.status === 'pending' && h('button', { class: 'btn small ghost danger', onclick: async () => { if (!(await confirmSheet('신청 취소', `${c.name} 가입 신청을 취소할까요?`, '취소하기', true))) return; try { await cancelJoin(u, acc, c.id); forget(); rerender(); } catch (e) { toast(niceError(e)); } } }, '취소')
               )

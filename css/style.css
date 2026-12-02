@@ -691,7 +691,7 @@ body:has(.home-page) { background: var(--blue); }
 /* 이미지 끌기 · 길게 눌러 저장 막기 (v1.29.4) */
 img { -webkit-user-drag: none; user-drag: none; }
 /* 내 정보 첫 화면: 아바타 + 이름 · NTRP (v1.29.5) */
-.me-card { display: grid; grid-template-columns: minmax(150px, 56%) 1fr; gap: 12px; align-items: center; }
+.me-card { display: grid; grid-template-columns: minmax(140px, 52%) 1fr; gap: 12px; align-items: center; }
 .me-avatar { display: block; background: var(--blue-soft); border-radius: 12px; padding: 4px; }
 .me-avatar canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border-radius: 8px; }
 .me-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -873,11 +873,37 @@ img { -webkit-user-drag: none; user-drag: none; }
 /* v1.45.0 내 정보 카드: 아바타 크게 · 정보 작게, 아바타 버튼 두 개 */
 .me-avatar-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .me-avatar-btns .btn { padding-left: 4px; padding-right: 4px; }
-.me-card .me-kv { font-size: 13px; gap: 6px 10px; }
-.me-card .me-kv dt { font-size: 11px; }
+.me-card .me-kv { font-size: 16px; gap: 10px 8px; }
+.me-card .me-kv dd { white-space: nowrap; overflow-wrap: normal; letter-spacing: -0.02em; }
+.me-card .me-kv dt { font-size: 13px; }
 /* 새 가입 신청 표시 */
 .new-badge { display: inline-block; background: var(--point); color: #fff; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 3px 9px; }
 .new-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--point); margin-right: 6px; vertical-align: middle; }
 .pending-block { border: 2px solid var(--point); }
 #tabbar a.has-dot { position: relative; }
 #tabbar a.has-dot::after { content: ''; position: absolute; top: 9px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: var(--point); border: 2px solid var(--card, #fff); }
+
+/* v1.46.0 내 정보 오른쪽 위 알림 버튼 */
+.bell-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; border: 0; background: transparent; color: var(--ink-3); font-weight: 700; padding: 2px 4px; }
+.bell-btn .bell-ic { font-size: 22px; line-height: 1; }
+.bell-btn small { font-size: 10px; }
+.bell-btn.on { color: var(--blue); }
+/* v1.46.0 홈 로고 옆 클럽 바꾸기 */
+.club-switch { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: inherit; padding: 0; min-width: 0; }
+.club-caret { font-size: 14px; opacity: 0.85; }
+/* v1.46.0 일정 정산 */
+.fee-amount { display: flex; align-items: baseline; gap: 10px; }
+.fee-amount .num { font-family: 'Newsreader', serif; font-size: 32px; font-weight: 700; color: var(--blue); }
+.fee-acct { display: flex; align-items: center; gap: 10px; background: var(--slide-bg, #e7e3d9); border-radius: 12px; padding: 10px 12px; }
+.fee-acct strong { font-size: 15px; letter-spacing: 0.01em; }
+.btn.kakao-pay { background: #fee500; color: #191919; border-color: #fee500; font-weight: 800; }
+.fee-mine { padding: 10px 12px; border-radius: 12px; background: var(--blue-soft); font-weight: 700; margin: 0; }
+.fee-mine.ok { color: var(--blue); }
+.fee-list { list-style: none; margin: 0; padding: 0; }
+.fee-list li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--grey-2); }
+.fee-list li:first-child { border-top: 0; }
+.fee-chip { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: var(--grey-2); color: var(--ink-3); }
+.fee-chip.sent { background: #fff3cd; color: #8a6100; }
+.fee-chip.ok { background: var(--blue-soft); color: var(--blue); }
+.fee-check { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--grey-2); background: var(--card); color: transparent; font-weight: 900; font-size: 16px; }
+.fee-check.on { background: var(--blue); border-color: var(--blue); color: #fff; }

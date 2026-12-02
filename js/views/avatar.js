@@ -28,7 +28,7 @@ export function avatarView(tab) {
   if (ed.id !== u.id) Object.assign(ed, { id: u.id, look: structuredClone(pick(lookOf(u.id))), dirty: false, sel: null });
   // 다른 기기에서 저장된 게 있고 편집 중이 아니면 최신으로
   if (!ed.dirty) ed.look = structuredClone(pick(lookOf(u.id)));
-  if (tab) ed.tab = tab;
+  ed.tab = tab || 'closet'; // 주소에 탭이 없으면 옷장 (v1.46.0~ 예전엔 마지막 탭이 남아 구경에 고정됨)
   const items = itemsMap();
   const owned = ownedSet(u.id);
   const bal = derived().balls.bal.get(u.id) ?? 0;

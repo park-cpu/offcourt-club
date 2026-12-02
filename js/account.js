@@ -37,10 +37,14 @@ export const landingWanted = () => !clubChosen && !session.get() && myMember()?.
  * 클럽 고르기를 첫 화면으로 (v1.42.0~): 계정에 클럽이 2개 이상이고, 클럽 주소(?c=)로 바로 온 게 아니고,
  *   이 앱 창에서 아직 클럽을 안 골랐을 때. 1개면 지금처럼 바로 그 클럽
  */
+/** 클럽 고르기 첫 화면: 클럽 2개 이상 + 이번에 고른 적 없음 + 지난번 클럽 기억 없음 */
 export const pickWanted = () => {
   if (!authUser() || (acc?.clubs?.length || 0) < 2) return false;
   try {
-    return !new URLSearchParams(location.search).get('c') && sessionStorage.getItem(PICKED_KEY) !== '1';
+    if (new URLSearchParams(location.search).get('c') || sessionStorage.getItem(PICKED_KEY) === '1') return false;
+    // 지난번에 들어간 클럽(이 기기 기억)이 내 클럽이면 그 클럽으로 바로 (v1.46.0~, 바꾸기는 홈 로고 옆 ▾)
+    const saved = localStorage.getItem('oc-club');
+    return !(saved && acc.clubs.includes(saved));
   } catch {
     return false;
   }

@@ -127,6 +127,11 @@
 - 가입 신청은 회원 관리 안 (`pendingBlock` 맨 위 · `linkedBlock` 아래, join.js). `#/admin/requests`(푸시 링크)는 회원 관리로 보냄. 새 신청 표시 = 관리자 메뉴 줄 `.new-badge` · 내 정보 탭 `.has-dot`(app.js `newRequests`)
 - 내 정보 카드 아바타 칸 56%, 버튼 '꾸미기 · 구경하기'. 볼은 카드에 없음(v1.45.1~, 아바타 화면 ball-chip에서만)
 
+## 정산 · 클럽 바꾸기 (v1.46.0~, 사용자 지정)
+- 일정 정산 `js/views/fee.js`: 일정 문서 `fee {total, per, bank, account, holder, kakao}` (per 0 = 총액 ÷ 참가 확정 인원, 100원 올림 `perOf`). 입금 상태는 출석 문서 `paid: 'sent'|'ok'` (사람마다 문서가 달라 동시 수정 안전). 회원 '송금했어요' = sent, 등록자 · 관리자 ✓ = ok, 등록자는 '받는 사람'. 카카오페이 링크는 `https://qr.kakaopay.com/…`만(`kakaoOk`) — 카카오페이 송금 API는 없어서 개인 송금코드 링크를 여는 방식. 계좌는 지난번 내 일정 값으로 미리 채움. 실제 돈은 앱을 거치지 않음
+- 클럽 고르기 첫 화면은 이 기기에 기억한 클럽(localStorage oc-club)이 내 클럽이면 안 뜸(`pickWanted`). 홈 로고 옆 ▾(`clubSwitcher` in hub.js, 계정 로그인 때만) → 클럽 바꾸기 창
+- 내 정보: 알림 = 오른쪽 위 `pushButton`(push.js), '개인정보 설정'(#/me/edit), 꾸미기 → #/avatar/shop · 구경하기 → #/avatar/gallery
+
 ## 나중에 할 것
 - 애플 로그인
 

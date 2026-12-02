@@ -11,7 +11,7 @@ import { authUser, providerName } from '../auth.js';
 import { myMember, isOpenClub, logoutAll } from '../account.js';
 import { accountSheet, joinBanner } from './join.js';
 import { SERVICE_NAME } from '../service.js';
-import { pushRow } from './push.js';
+import { pushRow, pushButton } from './push.js';
 
 // 테니스 시작 연월 → '2016년 4월' (v1.44.0~ 구력 대신)
 const sinceText = (ym) => {
@@ -61,13 +61,13 @@ export function meView() {
   return h(
     'div',
     { class: 'page' },
-    pageHead('내 정보', isAdmin() ? 'Admin · Member' : 'Member'),
+    pageHead('내 정보', isAdmin() ? 'Admin · Member' : 'Member', pushButton()),
     // 아바타(+ 꾸미기 버튼) · 내 클럽 · 이름 · NTRP · 시작일 · 코인 · 볼 (v1.44.0~ 사용자 지정 — 이름 강조 · 프로필 사진 없음)
     h(
       'section',
       { class: 'block me-card' + (featureOn('avatar') ? '' : ' no-avatar') },
       featureOn('avatar') &&
-        h('div', { class: 'me-avatar-col' }, h('a', { class: 'me-avatar', href: '#/avatar', 'aria-label': '아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())), h('div', { class: 'me-avatar-btns' }, h('a', { class: 'btn small ghost', href: '#/avatar' }, '꾸미기'), h('a', { class: 'btn small ghost', href: '#/avatar/gallery' }, '구경하기'))),
+        h('div', { class: 'me-avatar-col' }, h('a', { class: 'me-avatar', href: '#/avatar/shop', 'aria-label': '아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())), h('div', { class: 'me-avatar-btns' }, h('a', { class: 'btn small ghost', href: '#/avatar/shop' }, '꾸미기'), h('a', { class: 'btn small ghost', href: '#/avatar/gallery' }, '구경하기'))),
       h(
         'dl',
         { class: 'kv me-kv' },
@@ -90,8 +90,7 @@ export function meView() {
       authUser() && myMember()?.status === 'approved'
         ? linkRow('내 클럽', '#/hub', `${clubName()} ›`)
         : h('button', { class: 'link-row', onclick: accountSheet }, h('span', {}, `${SERVICE_NAME} 계정 연결`), h('span', { class: 'muted' }, myMember()?.status === 'pending' ? '승인 대기 ›' : 'PIN 없이 로그인 ›')),
-      linkRow(isOpenClub() ? '내 정보 · PIN 변경' : '내 정보 수정', '#/me/edit'),
-      pushRow(),
+      linkRow('개인정보 설정', '#/me/edit'),
       installRow(),
       isAdmin() && linkRow('관리자 메뉴', '#/admin', (state.members || []).some((x) => x.status === 'pending') ? h('span', { class: 'new-badge' }, `새 가입 신청 ${(state.members || []).filter((x) => x.status === 'pending').length}`) : '›'),
       h(
@@ -121,7 +120,7 @@ export function meEditView() {
     'div',
     { class: 'page' },
     backLink('#/me', '내 정보'),
-    pageHead(isOpenClub() ? '내 정보 · PIN 변경' : '내 정보 수정', 'Profile'),
+    pageHead('개인정보 설정', 'Profile'),
     h(
       'section',
       { class: 'block' },
