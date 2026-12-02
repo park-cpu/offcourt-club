@@ -909,3 +909,6 @@ img { -webkit-user-drag: none; user-drag: none; }
 .fee-check.on { background: var(--blue); border-color: var(--blue); color: #fff; }
 .fee-title { font-size: 15px; margin: 8px 0 0; padding-top: 12px; border-top: 1px solid var(--grey-2); }
 .fee-title small { font-size: 12px; font-weight: 500; }
+.fee-ex { border: 1px solid var(--grey-2); background: var(--card); color: var(--ink-3); font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px; }
+.fee-ex.on { background: var(--grey-2); color: var(--ink); }
+.fee-list li.dim .grow { color: var(--ink-3); text-decoration: line-through; }
