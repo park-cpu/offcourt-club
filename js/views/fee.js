@@ -12,7 +12,7 @@ import { me, rosterOf, person, state } from '../store.js';
 import { put } from '../db.js';
 
 const won = (n) => `${Math.round(n).toLocaleString()}원`;
-const PAID_LABEL = { sent: '보냈어요', ok: '입금 확인' };
+const PAID_LABEL = { sent: '확인해주세요', ok: '입금 확인' };
 
 /** 1인 금액 = 총액 ÷ 정산 인원(참가 확정 − 정산 제외), 100원 단위 올림 (v1.46.3~ 직접 정하기 없앰) */
 export function perOf(s, count) {
@@ -105,8 +105,7 @@ export function feeBlock(s, canEdit) {
           return h(
             'li',
             { class: ex ? 'dim' : '' },
-            h('span', { class: 'grow' }, p.name, a.isGuest && h('small', { class: 'muted' }, ` 게스트 · ${person(p.invitedBy).name}`), self && !ex && h('span', { class: 'fee-chip payee' }, '받는 사람')),
-            !ex && !self && a.paid === 'sent' && h('span', { class: 'fee-chip sent' }, PAID_LABEL.sent),
+            h('span', { class: 'grow' }, p.name, a.isGuest && h('small', { class: 'muted' }, ` 게스트 · ${person(p.invitedBy).name}`), self && !ex && h('span', { class: 'fee-chip payee' }, '받는 사람'), !ex && !self && a.paid === 'sent' && h('span', { class: 'fee-chip payee sent' }, PAID_LABEL.sent)),
             ex || self ? null : h(
               'button',
               { class: 'fee-check' + (a.paid === 'ok' ? ' on' : ''), onclick: () => setPaid(a, a.paid === 'ok' ? null : 'ok') },
@@ -117,7 +116,7 @@ export function feeBlock(s, canEdit) {
           );
         })
       ),
-    canEdit && h('p', { class: 'muted small' }, '입금을 확인하면 \'입금 확인\'을 눌러 주세요. 회원이 \'송금했어요\'를 누르면 \'보냈어요\'가 표시돼요. 돈을 안 내는 사람(코치 · 초대 손님 등)은 \'정산 제외\'를 누르면 나누는 인원에서 빠져요.')
+    canEdit && h('p', { class: 'muted small' }, '입금을 확인하면 \'입금 확인\'을 눌러 주세요. 회원이 \'송금했어요\'를 누르면 이름 옆에 \'확인해주세요\'가 표시돼요. 돈을 안 내는 사람(코치 · 초대 손님 등)은 \'정산 제외\'를 누르면 나누는 인원에서 빠져요.')
   );
 }
 
