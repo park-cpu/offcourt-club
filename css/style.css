@@ -1008,7 +1008,7 @@ body:has(.lp) { background: #fbfaf7; }
 body:has(.lp) { background: #f6f9fc; }
 .lp-nav { background: rgba(246, 249, 252, 0.92); }
 .lp-menu { background: #f6f9fc; }
-.lp .btn.primary { background: var(--cm-neon); border-color: var(--cm-neon); color: var(--cm-ink); }
+.lp .btn.primary { background: var(--cm-sky-deep); border-color: var(--cm-sky-deep); color: #fff; } /* v1.47.2 버튼 = 블루, 네온은 포인트만 */
 .lp .btn.ghost { border-color: #c9d6e4; color: var(--cm-ink); background: #fff; }
 .lp-brand { color: var(--cm-sky-deep); }
 .lp-brand::after { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cm-neon); margin-left: 3px; box-shadow: 0 0 0 1.5px var(--cm-sky-deep); vertical-align: 2px; }
@@ -1022,6 +1022,64 @@ body:has(.lp) { background: #f6f9fc; }
 .lp-m-pic { background: var(--cm-sky); }
 .lp-perk-ic { stroke: var(--cm-sky-deep); }
 .lp-start { background: linear-gradient(160deg, var(--cm-sky) 0%, var(--cm-sky-deep) 100%); }
-.lp-start .btn.primary { background: var(--cm-neon); color: var(--cm-ink); }
+.lp-start .btn.primary { background: var(--cm-ink); border-color: var(--cm-ink); color: #fff; }
 .lp .landing-beta { background: var(--cm-sky-soft); color: var(--cm-sky-deep); }
 .lp .plan-col.on { border-color: var(--cm-sky); }
+
+/* ── v1.47.2 첫 화면 기능 미리보기 애니메이션 ── */
+.lp-hero h1 span { background: linear-gradient(transparent 68%, rgba(196, 255, 46, 0.75) 68%, rgba(196, 255, 46, 0.75) 92%, transparent 92%); color: var(--cm-sky-deep); padding: 0 2px; }
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.reveal.in { opacity: 1; transform: none; }
+.lp-feat-stage { position: relative; padding: 18px 14px; border-radius: 20px; background: linear-gradient(160deg, #eaf3fc 0%, #d9e9f8 100%); overflow: hidden; }
+.lp-feat-stage::before { content: ''; position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 10px solid var(--cm-neon); right: -46px; bottom: -46px; opacity: 0.8; }
+.lp-feat.alt .lp-feat-stage::before { left: -46px; right: auto; top: -46px; bottom: auto; }
+.lp-feat-stage .lp-mock { position: relative; }
+.lp-ball { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--cm-neon); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.12); flex: none; }
+/* 일정 */
+.anim-sched .lp-m-chips { min-height: 58px; align-content: flex-start; }
+.anim-sched .lp-m-chips span { transform: scale(0.4); opacity: 0; transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.25s; }
+.anim-sched .lp-m-chips span.on { transform: none; opacity: 1; }
+.anim-sched .lp-m-chips span:last-child.on { background: var(--cm-neon); }
+.lp-m-btn { transition: background 0.3s, color 0.3s; }
+.lp-m-btn.tap { animation: lp-tap 0.3s ease; }
+.lp-m-btn.full { background: var(--cm-ink); color: var(--cm-neon); }
+@keyframes lp-tap { 50% { transform: scale(0.97); } }
+/* 대진 */
+.lp-m-trigger { align-self: start; justify-self: start; font-size: 12px; font-weight: 800; color: #fff; background: var(--cm-sky-deep); border-radius: 999px; padding: 6px 12px; transition: transform 0.15s, box-shadow 0.3s; }
+.lp-m-trigger.press { transform: scale(0.94); box-shadow: 0 0 0 6px rgba(196, 255, 46, 0.6); }
+.anim-draw .lp-m-match { opacity: 0; transform: translateX(30px); transition: opacity 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.anim-draw .lp-m-match.on { opacity: 1; transform: none; }
+.lp-m-match b { min-width: 52px; text-align: right; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.lp-m-match b.bump { animation: lp-bump 0.25s ease; }
+@keyframes lp-bump { 40% { transform: scale(1.25); color: var(--cm-sky); } }
+.lp-m-match .live { width: 7px; height: 7px; border-radius: 50%; background: #7fd400; box-shadow: 0 0 0 0 rgba(196, 255, 46, 0.9); animation: lp-live 1.2s infinite; display: inline-block; }
+@keyframes lp-live { 70% { box-shadow: 0 0 0 7px rgba(196, 255, 46, 0); } 100% { box-shadow: 0 0 0 0 rgba(196, 255, 46, 0); } }
+/* 순위 */
+.lp-m-ranks { position: relative; }
+.lp-m-ranks .lp-m-rank { position: absolute; left: 0; right: 0; top: 0; height: 40px; border-top: 0; border-bottom: 1px solid var(--grey-2); transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1); background: #fff; }
+.lp-m-rank span { position: relative; display: grid; gap: 3px; }
+.lp-m-bar { display: block; height: 4px; border-radius: 4px; background: var(--cm-sky); width: 0; transition: width 0.8s ease; }
+.lp-m-rank small { transition: opacity 0.3s; }
+.lp-m-toast { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #fff; background: var(--cm-ink); border-radius: 10px; padding: 8px 10px; opacity: 0; transform: translateY(8px); transition: opacity 0.3s, transform 0.3s; }
+.lp-m-toast.on { opacity: 1; transform: none; }
+/* 정산 */
+.lp-m-fee { flex-wrap: wrap; }
+.lp-m-feecount { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--ink-3); transition: color 0.3s; }
+.lp-m-feecount.done { color: var(--cm-ink); background: var(--cm-neon); border-radius: 999px; padding: 2px 8px; }
+.lp-m-flag { font-style: normal; font-size: 10px; font-weight: 800; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--cm-neon); color: var(--cm-ink); opacity: 0; transform: scale(0.6); display: inline-block; transition: opacity 0.25s, transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.lp-m-flag.on { opacity: 1; transform: none; }
+.lp-m-row em { transition: background 0.25s, color 0.25s; }
+.lp-m-row em.ok { animation: lp-tap 0.3s ease; }
+/* 알림 */
+.lp-phone { background: linear-gradient(170deg, #6aa8df, #2e6ca8); color: #fff; min-height: 280px; }
+.lp-phone .lp-mock-bar i { background: rgba(255, 255, 255, 0.5); }
+.lp-m-clock { display: grid; justify-items: center; padding: 6px 0 10px; }
+.lp-m-clock b { font-size: 44px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; }
+.lp-m-clock small { font-size: 12px; opacity: 0.85; margin-top: 4px; }
+.lp-m-stack { display: grid; gap: 8px; }
+.lp-phone .lp-m-push { background: rgba(255, 255, 255, 0.88); color: var(--cm-ink); backdrop-filter: blur(8px); opacity: 0; transform: translateY(-16px) scale(0.96); transition: opacity 0.35s, transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+.lp-phone .lp-m-push.on { opacity: 1; transform: none; }
+.lp-m-push .app { font-size: 10px; color: var(--ink-3); }
+.lp-m-pic { display: block; width: 26px; height: 26px; border-radius: 8px; background: var(--cm-sky-deep); position: relative; padding: 0; }
+.lp-m-pic::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--cm-neon); }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }

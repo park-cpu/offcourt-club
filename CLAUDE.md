@@ -135,7 +135,8 @@
 ## 첫 화면 · 요금제 (v1.47.0~, 사용자 지정)
 - 첫 화면 `landing.js`: 서비스 소개 페이지 흐름 참고(사용자가 피그마 · 노션 예시) — `.lp-nav` 고정(이름 · 무료로 시작하기 → #lp-start · ☰ `lp-menu`), 큰 제목, `FEATS`(아이콘 · 설명 · `MOCKS` HTML 예시 화면), `PERKS`, 요금제, `lp-start`(accountLoginBlock). 그림은 자체 SVG · HTML
 - 요금제: 무료 = 일정 · 대진 · 알림 · 랠리 · 30명. 프로 = 인원 제한 없음 · 레이팅/순위(`FEATURE_PLAN.rank`, 화면 막기는 유료 전환 때 연결 — 아직 안 막음) · 정산(`fee`, 막기 연결됨) · 코인 · 아바타 · 명예의 전당 · 커리큘럼 · 예약 알림. 로고 · 대표색(brand)은 무료
-- 코트메이트 서비스 색(v1.47.1~, 사용자 지정) = Sky #5B9BD5 · Sky Deep #2E6CA8 · Neon #C4FF2E · Ink #0E1B2C — `.lp` 안 `--cm-*` 변수, 클럽 색(--blue)과 별개. 로고 시안 5개는 `design/courtmate-logos.html`(커밋 안 함 · 사용자 선택 대기)
+- 코트메이트 서비스 색(v1.47.1~, 사용자 지정) = Sky #5B9BD5 · Sky Deep #2E6CA8 · Neon #C4FF2E · Ink #0E1B2C — `.lp` 안 `--cm-*` 변수, 클럽 색(--blue)과 별개. 버튼 = 블루(Sky Deep), 네온 = 포인트만(v1.47.2~). 로고는 사용자가 직접 디자인해서 줄 예정 (시안 `design/courtmate-logos.html`은 커밋 안 함)
+- 첫 화면 기능 미리보기 애니메이션(v1.47.2~) `landing-anim.js`: `animMock(종류)` = 예시 화면 + 재생 함수, `startAnims(page)`(onMount)가 IntersectionObserver로 보일 때만 재생 · `.reveal` 나타나기. 움직임 줄이기 설정이면 마지막 모습만
 - 홈 로고: `homeMark`(home.js)가 같은 그림이면 예전 요소 재사용 → 깜빡임 방지. 로고 20px + 꺾쇠 svg(`.club-caret`)
 
 ## 나중에 할 것

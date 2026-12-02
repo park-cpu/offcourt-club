@@ -5,7 +5,8 @@
 //   → 큰 제목 + 시작 버튼 → 기능마다 설명 + 화면 미리보기(HTML로 그린 예시) → 장점 4가지 → 요금제 → 마지막 시작 칸(로그인)
 //   그림 · 글은 모두 자체 제작 (다른 서비스 로고 · 이미지 안 씀)
 // ─────────────────────────────────────────────────────────────
-import { h } from '../ui.js';
+import { h, onMount } from '../ui.js';
+import { animMock, startAnims } from './landing-anim.js';
 import { authUser } from '../auth.js';
 import { accountLoginBlock } from './join.js';
 import { SERVICE_NAME, SERVICE_NAME_EN, PLANS } from '../service.js';
@@ -36,48 +37,6 @@ const ICON = {
 
 const toStart = () => document.getElementById('lp-start')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 const toId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-// ── 화면 미리보기 (예시 데이터로 그린 작은 카드) ──
-const mock = (...kids) => h('div', { class: 'lp-mock' }, h('div', { class: 'lp-mock-bar' }, h('i'), h('i'), h('i')), ...kids);
-const MOCKS = {
-  sched: () =>
-    mock(
-      h('div', { class: 'lp-m-sched' }, h('b', { class: 'lp-m-date' }, '12.6'), h('span', {}, '토 07:00–09:00 · 2코트')),
-      h('div', { class: 'lp-m-chips' }, ['민준', '서연', '지후', '하은', '도윤', '수아', '+2'].map((n) => h('span', {}, n))),
-      h('div', { class: 'lp-m-btn' }, '참가하기 · 6/8명')
-    ),
-  draw: () =>
-    mock(
-      ...[
-        ['1코트', '민준 · 서연', '지후 · 하은', '6 : 4'],
-        ['2코트', '도윤 · 수아', '예준 · 지아', '진행 중'],
-      ].map(([c, a, b, sc]) => h('div', { class: 'lp-m-match' }, h('small', {}, c), h('span', {}, a), h('em', {}, 'vs'), h('span', {}, b), h('b', {}, sc)))
-    ),
-  rank: () =>
-    mock(
-      ...[
-        [1, '민준', '1,184', '▲12'],
-        [2, '서연', '1,152', '▲8'],
-        [3, '지후', '1,120', '▼3'],
-      ].map(([n, name, r, d]) => h('div', { class: 'lp-m-rank' }, h('b', {}, n), h('span', {}, name), h('strong', {}, r), h('small', { class: d.startsWith('▲') ? 'up' : 'down' }, d)))
-    ),
-  fee: () =>
-    mock(
-      h('div', { class: 'lp-m-fee' }, h('b', {}, '10,000원'), h('small', {}, '총 40,000원 ÷ 4명')),
-      ...[
-        ['민준', 'ok', '입금확인 완료'],
-        ['서연', 'sent', '확인해주세요'],
-        ['지후', '', '입금 확인'],
-      ].map(([n, k, t]) => h('div', { class: 'lp-m-row' }, h('span', {}, n), h('em', { class: k }, t)))
-    ),
-  push: () =>
-    mock(
-      ...[
-        ['새 매치 일정', '12/6(토) 07:00~09:00 · 성사체육공원'],
-        ['코트 예약 10분 전', '22:00에 다음 달 예약이 열려요'],
-      ].map(([t, b]) => h('div', { class: 'lp-m-push' }, svg(ICON.bell, 'lp-m-pic'), h('div', {}, h('b', {}, t), h('small', {}, b))))
-    ),
-};
 
 const FEATS = [
   ['cal', '일정 · 출석', '참가 신청부터 도착 체크까지 한 화면에서', '정원이 차면 대기 순서대로 자동 확정. 날씨 · 지도 · 코트 예약 링크까지 일정 하나에 다 들어 있어요.', 'sched'],
@@ -126,7 +85,7 @@ export function landingView() {
     if (menuOpen) toggleMenu();
   }
 
-  return h(
+  const page = h(
     'div',
     { class: 'page landing-page lp' },
     // 위 고정 줄
@@ -145,7 +104,7 @@ export function landingView() {
       h('h1', {}, '테니스 클럽 운영,', h('br'), h('span', {}, '이제 앱 하나로.')),
       h('p', { class: 'lp-sub' }, '일정 · 출석 · 대진 · 점수 · 순위 · 정산까지. 운영진도 회원도 휴대폰 하나로 끝나요.'),
       h('div', { class: 'lp-cta' }, u ? h('a', { class: 'btn primary', href: '#/hub' }, '내 클럽으로') : h('button', { class: 'btn primary', onclick: toStart }, '무료로 시작하기'), h('a', { class: 'btn ghost', href: '#/hub/find' }, '우리 클럽 찾기')),
-      h('div', { class: 'lp-hero-shot' }, MOCKS.draw()),
+      h('div', { class: 'lp-hero-shot reveal' }, animMock('draw')),
       h('p', { class: 'lp-en' }, SERVICE_NAME_EN)
     ),
     // 기능
@@ -158,8 +117,8 @@ export function landingView() {
         h(
           'article',
           { class: 'lp-feat' + (i % 2 ? ' alt' : '') },
-          h('div', { class: 'lp-feat-text' }, h('span', { class: 'lp-tag' }, svg(ICON[ic]), tag), h('h3', {}, title), h('p', {}, text)),
-          MOCKS[m]()
+          h('div', { class: 'lp-feat-text reveal' }, h('span', { class: 'lp-tag' }, svg(ICON[ic]), tag), h('h3', {}, title), h('p', {}, text)),
+          h('div', { class: 'lp-feat-stage reveal' }, animMock(m))
         )
       )
     ),
@@ -169,7 +128,7 @@ export function landingView() {
       { class: 'lp-perks', id: 'lp-perks' },
       h('p', { class: 'lp-eyebrow' }, '왜 코트메이트일까요'),
       h('h2', { class: 'lp-h2' }, '운영은 가볍게, 경기는 즐겁게'),
-      h('div', { class: 'lp-perk-grid' }, PERKS.map(([ic, t, d]) => h('div', { class: 'lp-perk' }, svg(ICON[ic], 'lp-perk-ic'), h('strong', {}, t), h('p', {}, d))))
+      h('div', { class: 'lp-perk-grid' }, PERKS.map(([ic, t, d]) => h('div', { class: 'lp-perk reveal' }, svg(ICON[ic], 'lp-perk-ic'), h('strong', {}, t), h('p', {}, d))))
     ),
     // 요금제
     h(
@@ -200,4 +159,7 @@ export function landingView() {
     ),
     h('footer', { class: 'lp-foot' }, h('span', {}, `© ${SERVICE_NAME}`), h('a', { href: `?c=${HOME_CLUB_ID}#/` }, 'Offcourt 회원이세요? Offcourt 홈 ›'))
   );
+  // 기능 미리보기는 화면에 보일 때 움직임 (v1.47.2~)
+  onMount(() => startAnims(page));
+  return page;
 }
