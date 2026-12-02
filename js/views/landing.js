@@ -8,7 +8,7 @@
 import { h, onMount } from '../ui.js';
 import { animMock, startAnims } from './landing-anim.js';
 import { authUser } from '../auth.js';
-import { SERVICE_NAME, SERVICE_NAME_EN } from '../service.js';
+import { SERVICE_NAME_EN } from '../service.js';
 import { BETA_ALL_FREE } from '../features.js';
 import { HOME_CLUB_ID } from '../club.js';
 import { svg, ICON, lpNav, startSheet, takePendingScroll } from './lp-shell.js';
@@ -78,7 +78,7 @@ export function landingView() {
       // v1.47.6~ 로그인 칸 대신 시작하기 버튼만 (누르면 로그인 창)
       u ? h('a', { class: 'btn primary block', href: '#/hub' }, '내 클럽으로') : h('button', { class: 'btn primary block', onclick: startSheet }, '시작하기')
     ),
-    h('footer', { class: 'lp-foot' }, h('span', {}, `© ${SERVICE_NAME}`), h('a', { href: `?c=${HOME_CLUB_ID}#/` }, 'Offcourt 회원이세요? Offcourt 홈 ›'))
+    h('footer', { class: 'lp-foot' }, h('span', {}, '© courtmate'), h('a', { href: `?c=${HOME_CLUB_ID}#/` }, 'Offcourt 회원이세요? Offcourt 홈 ›'))
   );
   // 기능 미리보기는 화면에 보일 때 움직임 (v1.47.2~)
   onMount(() => {

@@ -1134,9 +1134,8 @@ body:has(.pricing-page) { background: #fff; }
 .pr-faq details[open] summary::after { content: '−'; }
 .pr-faq details p { margin: 0 2px 16px; color: var(--ink-2); font-size: 14px; line-height: 1.6; word-break: keep-all; }
 .lp-feat, .lp-feats, .lp-perks { scroll-margin-top: calc(64px + env(safe-area-inset-top)); }
-/* v1.47.7 위 줄 = 블루 바탕 + 흰 글자 로고, 버튼 = 네온 (맨 아래 시작하기도) */
-.lp .lp-nav { background: var(--cm-sky-deep); border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.lp-brand .cm-wordmark { height: 15px; width: auto; display: block; }
-.lp .lp-nav .lp-burger { color: #fff; }
-.lp .lp-nav .btn.primary, .lp .lp-start .btn.primary { background: var(--cm-neon); border-color: var(--cm-neon); color: var(--cm-ink); }
-.lp .lp-brand { gap: 7px; } .lp .lp-brand .cm-logo { width: 26px; }
+/* v1.47.8 위 줄 = 흰 바탕 + 로고만(글자 없음), 버튼 = 블루 / 맨 아래 시작하기만 네온 */
+.lp .lp-nav { background: rgba(255, 255, 255, 0.94); }
+.lp .lp-menu { background: #fff; }
+.lp .lp-brand .cm-logo { width: 34px; }
+.lp .lp-start .btn.primary { background: var(--cm-neon); border-color: var(--cm-neon); color: var(--cm-ink); }

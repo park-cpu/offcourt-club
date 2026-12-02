@@ -214,17 +214,19 @@ const BUILD = {
     ];
     const node = frame('anim-push lp-phone', clock, stack);
     const card = ([app, t, b]) => h('div', { class: 'lp-m-push' }, h('span', { class: 'lp-m-pic' }), h('div', {}, h('small', { class: 'app' }, app + ' · 지금'), h('b', {}, t), h('small', {}, b)));
-    const end = () => stack.replaceChildren(...items.map((x) => { const c = card(x); c.classList.add('on'); return c; }));
+    // 세 칸을 처음부터 다 깔아 두고(안 보이게) 하나씩 나타나게 — 칸 높이가 변하지 않음 (v1.47.8~)
+    //   최신 알림이 맨 위: 아래 칸(첫 알림)부터 차례로 켜짐
+    const cards = items.map(card);
+    stack.replaceChildren(...cards.slice().reverse());
+    const end = () => cards.forEach((c) => c.classList.add('on'));
     async function play(alive) {
       if (reduce()) return end();
       while (alive()) {
-        stack.replaceChildren();
+        cards.forEach((c) => c.classList.remove('on'));
         await sleep(600);
-        for (const it of items) {
+        for (const c of cards) {
           if (!alive()) return;
-          const c = card(it);
-          stack.prepend(c);
-          requestAnimationFrame(() => c.classList.add('on'));
+          c.classList.add('on');
           await sleep(1300);
         }
         await sleep(2200);

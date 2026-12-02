@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // 코트메이트 소개 화면 공통 (v1.47.6~) — 첫 화면(landing.js) · 요금제(pricing.js)가 같이 씀
 //   글자 로고 = assets/courtmate-wordmark(-white).png (v1.47.7~, 사용자 디자인 'cour+mate' — 파란 위 줄엔 흰색)
-//   cmLogo(): 코트메이트 로고 (사용자 디자인 — 네온 공 5개 C + 검은 m, index.html 로딩 화면과 같은 그림)
+//   cmLogo(): 코트메이트 로고 (사용자 디자인 — 색 공 5개 C + 검은 m, v1.47.8~ 위 줄엔 로고만 · 글자 없음, index.html 로딩 화면과 같은 그림)
 //   lpNav(): 위 고정 줄 + 햄버거 메뉴 (노션처럼: 할 수 있는 것 요약 → 요금제 · 클럽 찾기 …)
 //   startSheet(): '시작하기' = 계정 로그인 창
 // ─────────────────────────────────────────────────────────────
@@ -22,7 +22,7 @@ export const svg = (paths, cls = '', box = '0 0 24 24') => {
 };
 
 export const CM_LOGO =
-  '<g fill="#e2ff00"><circle cx="228" cy="689" r="118"/><circle cx="118" cy="440" r="118"/><circle cx="228" cy="190" r="118"/><circle cx="490" cy="118" r="118"/><circle cx="738" cy="204" r="118"/></g>' +
+  '<circle cx="228" cy="689" r="118" fill="#36ed85"/><circle cx="118" cy="440" r="118" fill="#8750ff"/><circle cx="228" cy="190" r="118" fill="#00b6ff"/><circle cx="490" cy="118" r="118" fill="#ff3737"/><circle cx="738" cy="204" r="118" fill="#ff7237"/>' +
   '<path fill="#000" d="M372 360H1000V807H827V534H773V807H600V534H546V807H372Z"/>';
 export const cmLogo = (cls = 'cm-logo') => svg(CM_LOGO, cls, '0 0 1000 807');
 
@@ -116,7 +116,7 @@ export function lpNav() {
   return h(
     'header',
     { class: 'lp-nav' },
-    h('a', { class: 'lp-brand', href: '#/', onclick: close, 'aria-label': SERVICE_NAME }, cmLogo(), h('img', { class: 'cm-wordmark', src: 'assets/courtmate-wordmark-white.png', alt: '' })),
+    h('a', { class: 'lp-brand', href: '#/', onclick: close, 'aria-label': SERVICE_NAME }, cmLogo()),
     h('div', { class: 'lp-nav-right' }, u ? h('a', { class: 'btn primary small', href: '#/hub' }, '내 클럽') : h('button', { class: 'btn primary small', onclick: startSheet }, '무료로 시작하기'), burger),
     panel
   );
