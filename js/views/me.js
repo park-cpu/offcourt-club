@@ -29,9 +29,9 @@ function trend(diff, digits = 0) {
   if (!v) return null;
   return h('span', { class: 'trend ' + (v > 0 ? 'up' : 'down'), 'aria-label': (v > 0 ? '상승 ' : '하락 ') + Math.abs(v).toFixed(digits) }, v > 0 ? '▲' : '▼', Math.abs(v).toFixed(digits));
 }
-// 코인: 마지막으로 코인이 오간 날(가입 지급 빼고)의 합
+// 코인: 코인전 승패로 오간 코인만 (v1.47.15~ 사용자 지정 — 출석 · 가입 · 관리자 지급 · 대출처럼 자동으로 받은 건 빼고), 마지막 코인전 날의 합
 function coinTrend(coins, id) {
-  const log = (coins.ledger.get(id) || []).filter((e) => e.date && e.reason !== '가입 지급');
+  const log = (coins.ledger.get(id) || []).filter((e) => e.date && String(e.reason).startsWith('코인전'));
   if (!log.length) return 0;
   const last = log.reduce((d, e) => (e.date > d ? e.date : d), '');
   return log.filter((e) => e.date === last).reduce((s, e) => s + (e.amount || 0), 0);

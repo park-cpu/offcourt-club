@@ -127,7 +127,7 @@
 - '코인 · 볼 지급' = `#/admin/coins` (`coinsAdmin` 탭 코인 | 볼, 볼은 admin-balls.js `grantSection`). `#/admin/balls` = 볼 적립 · 주간 미션만
 - 가입 신청은 회원 관리 안 (`pendingBlock` 맨 위 · `linkedBlock` 아래, join.js). `#/admin/requests`(푸시 링크)는 회원 관리로 보냄. 새 신청 표시 = 관리자 메뉴 줄 `.new-badge` · 내 정보 탭 `.has-dot`(app.js `newRequests`)
 - 알림 버튼(`pushButton`, v1.47.12~): 켜짐 = 색 채운 종(`.bell-btn.on .bell-ic` fill), 꺼짐 = 선 + 사선
-- 내 정보 ▲▼(v1.47.11~, 사용자 지정, me.js `trend`): 기준 = '전일 대비'처럼 마지막 날 하루 변동. 코인 = 마지막으로 코인이 오간 날(가입 지급 제외) 합(`coinTrend`), NTRP = 마지막 경기한 날 레이팅 변동 ÷ NTRP 1.0 레이팅(소수 2자리, 등록 NTRP 값은 그대로, `levelTrend`), 순위 = 이번 시즌 공식전 복식 `rankList`, 클럽의 마지막 공식전 복식 날 전 등수와 비교(`rankInfo`, 전에 순위 없었으면 표시 없음). 초록 #16a34a ▲ · 빨강 #e5484d ▼ (`.trend`)
+- 내 정보 ▲▼(v1.47.11~, 사용자 지정, me.js `trend`): 기준 = '전일 대비'처럼 마지막 날 하루 변동. 코인 = 코인전 승패 코인만(v1.47.15~, 출석 · 지급 · 대출 제외), 마지막 코인전 날의 합(`coinTrend`), NTRP = 마지막 경기한 날 레이팅 변동 ÷ NTRP 1.0 레이팅(소수 2자리, 등록 NTRP 값은 그대로, `levelTrend`), 순위 = 이번 시즌 공식전 복식 `rankList`, 클럽의 마지막 공식전 복식 날 전 등수와 비교(`rankInfo`, 전에 순위 없었으면 표시 없음). 초록 #16a34a ▲ · 빨강 #e5484d ▼ (`.trend`)
 - 내 정보 카드 아바타 칸 56%, 버튼 '꾸미기 · 구경하기'. 볼은 카드에 없음(v1.45.1~, 아바타 화면 ball-chip에서만)
 
 ## 정산 · 클럽 바꾸기 (v1.46.0~, 사용자 지정)
