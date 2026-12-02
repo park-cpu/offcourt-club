@@ -77,15 +77,11 @@ export function feeBlock(s, canEdit) {
       h(
         'div',
         { class: 'fee-acct' },
-        h('span', { class: 'grow' }, h('strong', {}, acct), f.holder && h('small', { class: 'muted' }, ` 예금주 ${f.holder}`)),
-        h('button', { class: 'btn small ghost', onclick: () => copy(acct, '계좌번호를 복사했어요') }, '복사')
+        h('span', { class: 'grow' }, h('strong', {}, acct), f.holder && h('small', { class: 'muted fee-holder' }, `예금주 ${f.holder}`)),
+        // 숫자만 복사 (은행 이름 · 하이픈 빼고, v1.46.6~)
+        h('button', { class: 'btn small ghost', onclick: () => copy(f.account.replace(/[^0-9]/g, '') || f.account, '계좌번호를 복사했어요') }, '복사')
       ),
-    h(
-      'div',
-      { class: 'row gap' },
-      kakaoOk(f.kakao) && h('a', { class: 'btn kakao-pay grow', href: f.kakao, target: '_blank', rel: 'noopener' }, '카카오페이 송금'),
-      per > 0 && h('button', { class: 'btn ghost grow', onclick: () => copy(String(per), `${won(per)}을 복사했어요`) }, '금액 복사')
-    ),
+    kakaoOk(f.kakao) && h('a', { class: 'btn kakao-pay block', href: f.kakao, target: '_blank', rel: 'noopener' }, '카카오페이 송금'),
     // 내 상태
     myRow &&
       !isPayee &&
@@ -110,13 +106,14 @@ export function feeBlock(s, canEdit) {
             'li',
             { class: ex ? 'dim' : '' },
             h('span', { class: 'grow' }, p.name, a.isGuest && h('small', { class: 'muted' }, ` 게스트 · ${person(p.invitedBy).name}`), self && !ex && h('span', { class: 'fee-chip payee' }, '받는 사람')),
-            h('button', { class: 'fee-ex' + (ex ? ' on' : ''), onclick: () => setExempt(a, !ex) }, ex ? '정산 제외 취소' : '정산 제외'),
             !ex && !self && a.paid === 'sent' && h('span', { class: 'fee-chip sent' }, PAID_LABEL.sent),
             ex || self ? null : h(
               'button',
               { class: 'fee-check' + (a.paid === 'ok' ? ' on' : ''), onclick: () => setPaid(a, a.paid === 'ok' ? null : 'ok') },
               a.paid === 'ok' ? '입금확인 완료' : '입금 확인'
-            )
+            ),
+            // 정산 제외는 맨 오른쪽 (v1.46.6~)
+            h('button', { class: 'fee-ex' + (ex ? ' on' : ''), onclick: () => setExempt(a, !ex) }, ex ? '정산 제외 취소' : '정산 제외')
           );
         })
       ),

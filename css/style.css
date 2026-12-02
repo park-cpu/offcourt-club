@@ -913,3 +913,4 @@ img { -webkit-user-drag: none; user-drag: none; }
 .fee-ex.on { background: var(--grey-2); color: var(--ink); }
 .fee-list li.dim .grow { color: var(--ink-3); text-decoration: line-through; }
 .fee-chip.payee { margin-left: 6px; vertical-align: middle; }
+.fee-holder { display: block; margin-top: 2px; }
