@@ -2,41 +2,16 @@
 // 코트메이트 첫 화면 (v1.41.0~, v1.47.0 새로 꾸밈) — 클럽 주소(?c=) · 초대 링크 없이 그냥 사이트로 온 사람
 //   (어떤 클럽도 고른 적 없고, 회원 로그인도 없을 때 — account.js landingWanted · 로그아웃 뒤)
 //   서비스 소개 페이지 흐름을 참고(사용자 지정): 위 고정 줄(이름 · 무료로 시작하기 · 메뉴 ☰)
-//   → 큰 제목 + 시작 버튼 → 기능마다 설명 + 화면 미리보기(HTML로 그린 예시) → 장점 4가지 → 요금제 → 마지막 시작 칸(로그인)
+//   → 큰 제목 + 시작 버튼 → 기능마다 설명 + 화면 미리보기(HTML로 그린 예시) → 장점 4가지 → 마지막 시작하기 버튼 (v1.47.6~ 요금제는 따로 #/pricing, 로그인은 시작하기 창)
 //   그림 · 글은 모두 자체 제작 (다른 서비스 로고 · 이미지 안 씀)
 // ─────────────────────────────────────────────────────────────
 import { h, onMount } from '../ui.js';
 import { animMock, startAnims } from './landing-anim.js';
 import { authUser } from '../auth.js';
-import { accountLoginBlock } from './join.js';
-import { SERVICE_NAME, SERVICE_NAME_EN, PLANS } from '../service.js';
-import { PLAN_TABLE, BETA_ALL_FREE } from '../features.js';
+import { SERVICE_NAME, SERVICE_NAME_EN } from '../service.js';
+import { BETA_ALL_FREE } from '../features.js';
 import { HOME_CLUB_ID } from '../club.js';
-
-const svg = (paths, cls = '') => {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('viewBox', '0 0 24 24');
-  s.setAttribute('aria-hidden', 'true');
-  if (cls) s.setAttribute('class', cls);
-  s.innerHTML = paths;
-  return s;
-};
-const ICON = {
-  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-  close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
-  court: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 12h16M8 3v18M16 3v18M8 7.5h8M8 16.5h8"/>',
-  chart: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
-  won: '<circle cx="12" cy="12" r="8.5"/><path d="M8 9l1.6 6L12 10l2.4 5L16 9M7.5 12h9"/>',
-  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
-  time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  scale: '<path d="M12 4v16M6 20h12M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>',
-  spark: '<path d="M12 3l2 6.5L20.5 12 14 14l-2 6.5L10 14 3.5 12 10 9.5z"/>',
-  users: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 6.5a3 3 0 0 1 0 5.8M17.5 19a5 5 0 0 0-2.4-4.3"/>',
-};
-
-const toStart = () => document.getElementById('lp-start')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-const toId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+import { svg, ICON, lpNav, startSheet, takePendingScroll } from './lp-shell.js';
 
 const FEATS = [
   ['cal', '일정 · 출석', '참가 신청부터 도착 체크까지 한 화면에서', '정원이 차면 대기 순서대로 자동 확정. 날씨 · 지도 · 코트 예약 링크까지 일정 하나에 다 들어 있어요.', 'sched'],
@@ -53,49 +28,13 @@ const PERKS = [
   ['users', '계정 하나로 여러 클럽', '카카오 · 구글 계정 하나로 가입한 클럽을 오가며 써요.'],
 ];
 
-let menuOpen = false;
-
 export function landingView() {
   const u = authUser();
-  const panel = h(
-    'div',
-    { class: 'lp-menu' + (menuOpen ? ' open' : '') },
-    h(
-      'nav',
-      { class: 'lp-menu-links' },
-      [
-        ['기능', () => toId('lp-feats')],
-        ['장점', () => toId('lp-perks')],
-        ['요금제', () => toId('lp-plans')],
-      ].map(([t, fn]) => h('button', { type: 'button', onclick: () => (closeMenu(), fn()) }, t)),
-      h('a', { href: '#/hub/find', onclick: () => closeMenu() }, '클럽 찾기'),
-      h('a', { href: '#/hub/new', onclick: () => closeMenu() }, '새 클럽 만들기'),
-      h('a', { href: `?c=${HOME_CLUB_ID}#/` }, 'Offcourt 회원')
-    ),
-    h('div', { class: 'lp-menu-cta' }, u ? h('a', { class: 'btn primary block', href: '#/hub' }, '내 클럽으로') : h('button', { class: 'btn primary block', onclick: () => (closeMenu(), toStart()) }, '무료로 시작하기 · 로그인'))
-  );
-  const burger = h('button', { type: 'button', class: 'lp-burger', 'aria-label': '메뉴', 'aria-expanded': String(menuOpen), onclick: () => toggleMenu() }, svg(menuOpen ? ICON.close : ICON.menu));
-  function toggleMenu() {
-    menuOpen = !menuOpen;
-    panel.classList.toggle('open', menuOpen);
-    burger.replaceChildren(svg(menuOpen ? ICON.close : ICON.menu));
-    burger.setAttribute('aria-expanded', String(menuOpen));
-  }
-  function closeMenu() {
-    if (menuOpen) toggleMenu();
-  }
-
   const page = h(
     'div',
     { class: 'page landing-page lp' },
-    // 위 고정 줄
-    h(
-      'header',
-      { class: 'lp-nav' },
-      h('span', { class: 'lp-brand' }, SERVICE_NAME),
-      h('div', { class: 'lp-nav-right' }, u ? h('a', { class: 'btn primary small', href: '#/hub' }, '내 클럽') : h('button', { class: 'btn primary small', onclick: toStart }, '무료로 시작하기'), burger),
-      panel
-    ),
+    // 위 고정 줄 (로고 · 시작하기 · 메뉴 — lp-shell.js)
+    lpNav(),
     // 큰 제목
     h(
       'section',
@@ -103,7 +42,7 @@ export function landingView() {
       BETA_ALL_FREE && h('span', { class: 'lp-pill' }, '베타 · 모든 기능 무료'),
       h('h1', {}, '테니스 클럽 운영,', h('br'), h('span', {}, '이제 앱 하나로.')),
       h('p', { class: 'lp-sub' }, '일정 · 출석 · 대진 · 점수 · 순위 · 정산까지. 운영진도 회원도 휴대폰 하나로 끝나요.'),
-      h('div', { class: 'lp-cta' }, u ? h('a', { class: 'btn primary', href: '#/hub' }, '내 클럽으로') : h('button', { class: 'btn primary', onclick: toStart }, '무료로 시작하기'), h('a', { class: 'btn ghost', href: '#/hub/find' }, '우리 클럽 찾기')),
+      h('div', { class: 'lp-cta' }, u ? h('a', { class: 'btn primary', href: '#/hub' }, '내 클럽으로') : h('button', { class: 'btn primary', onclick: startSheet }, '무료로 시작하기'), h('a', { class: 'btn ghost', href: '#/hub/find' }, '우리 클럽 찾기')),
       h('div', { class: 'lp-hero-shot reveal' }, animMock('draw')),
       h('p', { class: 'lp-en' }, SERVICE_NAME_EN)
     ),
@@ -116,7 +55,7 @@ export function landingView() {
       FEATS.map(([ic, tag, title, text, m], i) =>
         h(
           'article',
-          { class: 'lp-feat' + (i % 2 ? ' alt' : '') },
+          { class: 'lp-feat' + (i % 2 ? ' alt' : ''), id: 'lp-f-' + m },
           h('div', { class: 'lp-feat-text reveal' }, h('span', { class: 'lp-tag' }, svg(ICON[ic]), tag), h('h3', {}, title), h('p', {}, text)),
           h('div', { class: 'lp-feat-stage reveal' }, animMock(m))
         )
@@ -130,36 +69,24 @@ export function landingView() {
       h('h2', { class: 'lp-h2' }, '운영은 가볍게, 경기는 즐겁게'),
       h('div', { class: 'lp-perk-grid' }, PERKS.map(([ic, t, d]) => h('div', { class: 'lp-perk reveal' }, svg(ICON[ic], 'lp-perk-ic'), h('strong', {}, t), h('p', {}, d))))
     ),
-    // 요금제
-    h(
-      'section',
-      { class: 'lp-plans', id: 'lp-plans' },
-      h('p', { class: 'lp-eyebrow' }, '요금제'),
-      h('h2', { class: 'lp-h2' }, '작은 클럽은 무료로'),
-      BETA_ALL_FREE && h('p', { class: 'landing-beta' }, '지금은 베타 기간이라 모든 기능이 무료예요'),
-      h(
-        'div',
-        { class: 'plan-grid' },
-        PLAN_TABLE.map(([k, items]) =>
-          h('div', { class: 'plan-col' + (k === 'pro' ? ' on' : '') }, h('strong', {}, PLANS[k].label), h('span', { class: 'plan-price' }, PLANS[k].price ? `월 ${PLANS[k].price.toLocaleString()}원` : '0원'), h('ul', {}, items.map((x) => h('li', {}, x))))
-        )
-      ),
-      h('p', { class: 'muted small' }, '금액은 베타 뒤 확정돼요.')
-    ),
     // 마지막 시작 칸
     h(
       'section',
       { class: 'lp-start', id: 'lp-start' },
       h('h2', {}, '지금 무료로 시작하세요'),
       h('p', {}, '계정 하나로 클럽을 찾거나 새로 만들 수 있어요.'),
-      u
-        ? h('a', { class: 'btn primary block', href: '#/hub' }, '내 클럽으로')
-        : h('div', { class: 'lp-login' }, accountLoginBlock(() => window.dispatchEvent(new Event('rerender')), { club: false })),
-      h('div', { class: 'lp-start-links' }, h('a', { href: '#/hub/find' }, '클럽 찾기 ›'), h('a', { href: '#/hub/new' }, '새 클럽 만들기 ›'))
+      // v1.47.6~ 로그인 칸 대신 시작하기 버튼만 (누르면 로그인 창)
+      u ? h('a', { class: 'btn primary block', href: '#/hub' }, '내 클럽으로') : h('button', { class: 'btn primary block', onclick: startSheet }, '시작하기')
     ),
     h('footer', { class: 'lp-foot' }, h('span', {}, `© ${SERVICE_NAME}`), h('a', { href: `?c=${HOME_CLUB_ID}#/` }, 'Offcourt 회원이세요? Offcourt 홈 ›'))
   );
   // 기능 미리보기는 화면에 보일 때 움직임 (v1.47.2~)
-  onMount(() => startAnims(page));
+  onMount(() => {
+    startAnims(page);
+    // 요금제 화면 메뉴에서 기능을 눌러 왔으면 그 칸으로
+    const id = takePendingScroll();
+    // (render가 화면 이동 때 맨 위로 올린 다음에 내려가야 해서 한 박자 뒤)
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 0);
+  });
   return page;
 }
