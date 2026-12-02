@@ -1004,7 +1004,7 @@ body:has(.lp) { background: #fbfaf7; }
 .lp-foot a { color: var(--ink-3); }
 @media (min-width: 480px) { .lp-hero h1 { font-size: 44px; } }
 /* v1.47.1 코트메이트 서비스 색: 하늘색 + 네온그린 (클럽 색과 따로, 첫 화면에만) */
-.lp { --cm-sky: #5b9bd5; --cm-sky-deep: #2e6ca8; --cm-sky-soft: #e8f1fa; --cm-neon: #c4ff2e; --cm-ink: #0e1b2c; --blue: var(--cm-sky-deep); --blue-deep: #1f4f80; --blue-soft: var(--cm-sky-soft); color: var(--cm-ink); }
+.lp { --cm-sky: #639ed9; --cm-sky-deep: #3083d5; --cm-sky-soft: #e6f0fa; --cm-neon: #c4ff2e; --cm-ink: #0e1b2c; --blue: var(--cm-sky-deep); --blue-deep: #2469ae; --blue-soft: var(--cm-sky-soft); color: var(--cm-ink); }
 body:has(.lp) { background: #f6f9fc; }
 .lp-nav { background: rgba(246, 249, 252, 0.92); }
 .lp-menu { background: #f6f9fc; }
@@ -1014,8 +1014,7 @@ body:has(.lp) { background: #f6f9fc; }
 .lp-brand::after { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cm-neon); margin-left: 3px; box-shadow: 0 0 0 1.5px var(--cm-sky-deep); vertical-align: 2px; }
 .lp-pill { background: var(--cm-ink); color: var(--cm-neon); }
 .lp-hero h1 span { color: var(--cm-sky); }
-.lp-hero-shot { background: linear-gradient(160deg, #6aa8df 0%, #4a8bc8 100%); position: relative; overflow: hidden; }
-.lp-hero-shot::before { content: ''; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; border: 12px solid var(--cm-neon); opacity: 0.9; }
+.lp-hero-shot { background: linear-gradient(160deg, #6ba3db 0%, #3d8ad6 100%); position: relative; overflow: hidden; }
 .lp-hero-shot .lp-mock { position: relative; }
 .lp-eyebrow, .lp-tag { color: var(--cm-sky-deep); }
 .lp-m-btn { background: var(--cm-sky-deep); }
@@ -1030,10 +1029,8 @@ body:has(.lp) { background: #f6f9fc; }
 .lp-hero h1 span { background: linear-gradient(transparent 68%, rgba(196, 255, 46, 0.75) 68%, rgba(196, 255, 46, 0.75) 92%, transparent 92%); color: var(--cm-sky-deep); padding: 0 2px; }
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .reveal.in { opacity: 1; transform: none; }
-.lp-feat-stage { position: relative; padding: 18px 14px; border-radius: 20px; background: linear-gradient(160deg, #eaf3fc 0%, #d9e9f8 100%); overflow: hidden; }
-.lp-feat-stage::before { content: ''; position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 10px solid var(--cm-neon); right: -46px; bottom: -46px; opacity: 0.8; }
-.lp-feat.alt .lp-feat-stage::before { left: -46px; right: auto; top: -46px; bottom: auto; }
-.lp-feat-stage .lp-mock { position: relative; }
+.lp-feat-stage { position: relative; padding: 18px 14px; border-radius: 20px; background: linear-gradient(160deg, #eaf2fb 0%, #d8e7f7 100%); overflow: hidden; }
+.lp-feat.alt .lp-feat-stage .lp-mock { position: relative; }
 .lp-ball { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--cm-neon); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.12); flex: none; }
 /* 일정 */
 .anim-sched .lp-m-chips { min-height: 58px; align-content: flex-start; }
@@ -1071,7 +1068,7 @@ body:has(.lp) { background: #f6f9fc; }
 .lp-m-row em { transition: background 0.25s, color 0.25s; }
 .lp-m-row em.ok { animation: lp-tap 0.3s ease; }
 /* 알림 */
-.lp-phone { background: linear-gradient(170deg, #6aa8df, #2e6ca8); color: #fff; min-height: 280px; }
+.lp-phone { background: linear-gradient(170deg, #6ba3db, #2469ae); color: #fff; min-height: 280px; }
 .lp-phone .lp-mock-bar i { background: rgba(255, 255, 255, 0.5); }
 .lp-m-clock { display: grid; justify-items: center; padding: 6px 0 10px; }
 .lp-m-clock b { font-size: 44px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; }
