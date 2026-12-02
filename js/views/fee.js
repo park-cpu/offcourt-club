@@ -8,7 +8,7 @@
 //   실제 돈은 앱을 거치지 않음 (계좌 복사 · 카카오페이 링크로 각자 보냄)
 // ─────────────────────────────────────────────────────────────
 import { h, toast, field } from '../ui.js';
-import { me, rosterOf, person, state } from '../store.js';
+import { me, rosterOf, person, state, scheduleTime } from '../store.js';
 import { put } from '../db.js';
 
 const won = (n) => `${Math.round(n).toLocaleString()}원`;
@@ -22,6 +22,11 @@ export function perOf(s, count) {
 }
 
 export const hasFee = (s) => !!(s.fee && s.fee.total > 0);
+
+// 정산 칸은 경기 끝나기 5분 전부터 (v1.46.9~) — 그 전엔 참가 명단, 그 뒤엔 참가 명단 대신 정산 명단
+export const FEE_OPEN_MIN = 5;
+export const feeOpenAt = (s) => scheduleTime(s, 'end') - FEE_OPEN_MIN * 60000;
+export const feeOpen = (s, now = Date.now()) => hasFee(s) && now >= feeOpenAt(s);
 
 async function copy(text, msg) {
   try {
@@ -93,8 +98,10 @@ export function feeBlock(s, canEdit) {
         ? h('div', { class: 'row between fee-mine' }, h('span', {}, '보냈어요 · 확인 기다리는 중'), h('button', { class: 'link small', onclick: () => setPaid(myRow, null) }, '취소'))
         : h('button', { class: 'btn primary block', onclick: () => setPaid(myRow, 'sent').then(() => toast('보냈다고 알렸어요')) }, '송금했어요')),
     // 등록자 · 관리자: 사람별 입금 확인
-    canEdit &&
-      confirmed.length > 0 &&
+    // 정산 명단 (v1.46.9~ 모두에게 보임 — 버튼은 등록자 · 관리자만, 회원은 상태 표시만)
+    confirmed.length > 0 &&
+      h('h3', { class: 'fee-title' }, `정산 인원 ${sharing.length}명`),
+    confirmed.length > 0 &&
       h(
         'ul',
         { class: 'fee-list' },
@@ -106,13 +113,18 @@ export function feeBlock(s, canEdit) {
             'li',
             { class: ex ? 'dim' : '' },
             h('span', { class: 'grow' }, p.name, a.isGuest && h('small', { class: 'muted' }, ` 게스트 · ${person(p.invitedBy).name}`), self && !ex && h('span', { class: 'fee-chip payee' }, '받는 사람'), !ex && !self && a.paid === 'sent' && h('span', { class: 'fee-chip payee sent' }, PAID_LABEL.sent)),
-            ex || self ? null : h(
+            !canEdit
+              ? ex
+                ? h('span', { class: 'fee-chip' }, '정산 제외')
+                : !self && a.paid === 'ok' && h('span', { class: 'fee-chip ok' }, '입금확인 완료')
+              : null,
+            !canEdit || ex || self ? null : h(
               'button',
               { class: 'fee-check' + (a.paid === 'ok' ? ' on' : ''), onclick: () => setPaid(a, a.paid === 'ok' ? null : 'ok') },
               a.paid === 'ok' ? '입금확인 완료' : '입금 확인'
             ),
             // 정산 제외는 맨 오른쪽 (v1.46.6~)
-            h('button', { class: 'fee-ex' + (ex ? ' on' : ''), onclick: () => setExempt(a, !ex) }, ex ? '정산 제외 취소' : '정산 제외')
+            canEdit && h('button', { class: 'fee-ex' + (ex ? ' on' : ''), onclick: () => setExempt(a, !ex) }, ex ? '정산 제외 취소' : '정산 제외')
           );
         })
       ),

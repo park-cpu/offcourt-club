@@ -10,7 +10,7 @@ import { bookingRow, bookingCard } from './booking.js';
 import { shareButton, scheduleText } from '../share.js';
 import { trainingBlock } from './training.js';
 import { featureOn } from '../features.js';
-import { feeBlock, feeFields } from './fee.js';
+import { feeBlock, feeFields, feeOpen, feeOpenAt, hasFee } from './fee.js';
 
 // 네이버 지도: 지도 링크가 있으면 그것, 없으면 주소(없으면 경기장명)로 검색
 export const mapUrlOf = (s) => (s.mapUrl && /^https?:\/\//.test(s.mapUrl) ? s.mapUrl : `https://map.naver.com/p/search/${encodeURIComponent(s.address || s.venue || '')}`);
@@ -95,9 +95,19 @@ export function weekView(param) {
 }
 
 // ── 일정 상세 ─────────────────────────────────────────
+// 정산이 열리는 시각에 화면을 다시 그림 (보고 있는 일정 하나만)
+let feeTimer = null;
+const fmtClock = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function watchFeeOpen(s) {
+  clearTimeout(feeTimer);
+  const wait = feeOpenAt(s) - Date.now();
+  if (hasFee(s) && wait > 0 && wait < 12 * 3600000) feeTimer = setTimeout(() => window.dispatchEvent(new Event('rerender')), wait + 500);
+}
+
 export function scheduleView(id) {
   const s = scheduleById(id);
   if (!s) return h('div', { class: 'page' }, backLink('#/week'), empty('삭제되었거나 없는 일정이에요'));
+  watchFeeOpen(s);
   const u = me();
   const att = rosterOf(s);
   const cap = capacityOf(s);
@@ -143,9 +153,9 @@ export function scheduleView(id) {
     ),
     // 연습 일정은 훈련 커리큘럼 (v1.31.0~)
     kindOf(s) === 'practice' && featureOn('training') && trainingBlock(s, canEdit),
-    // 정산 (v1.46.0~)
-    feeBlock(s, canEdit),
-    h(
+    // 정산 (v1.46.0~): 경기 끝나기 5분 전부터 참가 명단 대신 정산 칸 (v1.46.9~)
+    feeOpen(s) && feeBlock(s, canEdit),
+    !feeOpen(s) && h(
       'section',
       { class: 'block' },
       h(
@@ -156,7 +166,8 @@ export function scheduleView(id) {
       ),
       att.length ? h('ul', { class: 'people' }, confirmed.map((a) => personRow(a, u))) : h('p', { class: 'muted' }, '아직 참가자가 없어요'),
       waiting.length > 0 && [h('h2', { class: 'sub' }, `대기 ${waiting.length}명`), h('ul', { class: 'people waiting' }, waiting.map((a) => personRow(a, u)))],
-      cap > 0 && h('p', { class: 'muted small' }, '정원이 차면 대기로 신청돼요. 누가 취소하면 먼저 신청한 대기자부터 자동으로 확정돼요.')
+      cap > 0 && h('p', { class: 'muted small' }, '정원이 차면 대기로 신청돼요. 누가 취소하면 먼저 신청한 대기자부터 자동으로 확정돼요.'),
+      hasFee(s) && h('p', { class: 'muted small fee-soon' }, `💰 정산은 경기 끝나기 5분 전(${fmtClock(feeOpenAt(s))})에 열려요`)
     ),
     !canEdit && u && s.createdBy && h('p', { class: 'muted small center' }, `일정 수정은 등록한 ${person(s.createdBy).name}님만 할 수 있어요`),
     canEdit &&
