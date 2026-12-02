@@ -109,10 +109,10 @@ export function feeBlock(s, canEdit) {
           return h(
             'li',
             { class: ex ? 'dim' : '' },
-            h('span', { class: 'grow' }, p.name, a.isGuest && h('small', { class: 'muted' }, ` 게스트 · ${person(p.invitedBy).name}`)),
+            h('span', { class: 'grow' }, p.name, a.isGuest && h('small', { class: 'muted' }, ` 게스트 · ${person(p.invitedBy).name}`), self && !ex && h('span', { class: 'fee-chip payee' }, '받는 사람')),
             h('button', { class: 'fee-ex' + (ex ? ' on' : ''), onclick: () => setExempt(a, !ex) }, ex ? '정산 제외 취소' : '정산 제외'),
             !ex && !self && a.paid === 'sent' && h('span', { class: 'fee-chip sent' }, PAID_LABEL.sent),
-            ex ? null : self ? h('span', { class: 'fee-chip' }, '받는 사람') : h(
+            ex || self ? null : h(
               'button',
               { class: 'fee-check' + (a.paid === 'ok' ? ' on' : ''), onclick: () => setPaid(a, a.paid === 'ok' ? null : 'ok') },
               a.paid === 'ok' ? '입금확인 완료' : '입금 확인'
