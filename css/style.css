@@ -1139,3 +1139,9 @@ body:has(.pricing-page) { background: #fff; }
 .lp .lp-menu { background: #fff; }
 .lp .lp-brand .cm-logo { width: 34px; }
 .lp .lp-start .btn.primary { background: var(--cm-neon); border-color: var(--cm-neon); color: var(--cm-ink); }
+
+/* v1.47.11 내 정보 ▲▼ (주식처럼 — 상승 초록 · 하락 빨강, 변동 없으면 표시 없음) */
+.trend { display: inline-flex; align-items: baseline; gap: 1px; margin-left: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.trend.up { color: #16a34a; }
+.trend.down { color: #e5484d; }
+.me-card .me-rank { color: inherit; text-decoration: none; }

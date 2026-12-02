@@ -1,5 +1,7 @@
 import { h, sheet, toast, confirmSheet, ntrpText, levelLabel } from '../ui.js';
-import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName, state } from '../store.js';
+import { me, isAdmin, session, derived, careerText, itemsMap, lookOf, clubName, state, currentSeason, addDays, playersMap } from '../store.js';
+import { isRated, ntrpToRating } from '../rules.js';
+import { rankList } from './rank.js';
 import { isHomeClub } from '../club.js';
 import { stageCanvas } from '../pixel.js';
 import { db } from '../db.js';
@@ -18,6 +20,47 @@ const sinceText = (ym) => {
   const [y, m] = String(ym || '').split('-').map(Number);
   return y && m ? `${y}년 ${m}월` : '-';
 };
+
+// ── 주식처럼 ▲▼ (v1.47.11~, 사용자 지정) ─────────────────────
+//   기준 = 내가 마지막으로 활동한 날 하루 동안의 변동 (주식의 '전일 대비'). 변동이 없으면 표시 없음
+//   상승 초록 ▲ · 하락 빨강 ▼, 순위는 숫자가 작아지면 상승
+function trend(diff, digits = 0) {
+  const v = Number((diff || 0).toFixed(digits));
+  if (!v) return null;
+  return h('span', { class: 'trend ' + (v > 0 ? 'up' : 'down'), 'aria-label': (v > 0 ? '상승 ' : '하락 ') + Math.abs(v).toFixed(digits) }, v > 0 ? '▲' : '▼', Math.abs(v).toFixed(digits));
+}
+// 코인: 마지막으로 코인이 오간 날(가입 지급 빼고)의 합
+function coinTrend(coins, id) {
+  const log = (coins.ledger.get(id) || []).filter((e) => e.date && e.reason !== '가입 지급');
+  if (!log.length) return 0;
+  const last = log.reduce((d, e) => (e.date > d ? e.date : d), '');
+  return log.filter((e) => e.date === last).reduce((s, e) => s + (e.amount || 0), 0);
+}
+// 등급(NTRP): 마지막 경기한 날의 레이팅 변동을 등급 단위로 (테니스 = 레이팅 200점이 NTRP 1.0)
+function levelTrend(deltas, id) {
+  const players = playersMap();
+  const mine = state.matches.filter((m) => isRated(m, players) && deltas.get(m.id)?.has(id));
+  if (!mine.length) return 0;
+  const last = mine.reduce((d, m) => (m.date > d ? m.date : d), '');
+  const sum = mine.filter((m) => m.date === last).reduce((s, m) => s + (deltas.get(m.id).get(id) || 0), 0);
+  return sum / (ntrpToRating(4) - ntrpToRating(3) || 1);
+}
+// 순위: 이번 시즌 공식전 복식(홈 · 순위 탭과 같은 기준). 다른 회원 경기로도 바뀌므로 클럽의 마지막 공식전 복식 날 전과 비교
+function rankInfo(id) {
+  const season = currentSeason();
+  if (!season) return null;
+  const now = rankList(season).ranked.find((r) => r.id === id);
+  const players = playersMap();
+  const days = state.matches.filter((m) => m.type === 'official' && m.teamA.length === 2 && m.date >= season.start && m.date <= season.end && isRated(m, players)).map((m) => m.date);
+  let diff = 0;
+  if (now && days.length) {
+    const last = days.reduce((d, x) => (x > d ? x : d), '');
+    const before = rankList({ ...season, end: addDays(last, -1) }).ranked.find((r) => r.id === id);
+    if (before) diff = before.place - now.place;
+  }
+  return { text: now ? `${now.place}위` : '순위 대기', diff };
+}
+const withTrend = (v, t) => (t ? [v, t] : v);
 
 export function meView() {
   const u = me();
@@ -57,7 +100,8 @@ export function meView() {
       foot
     );
 
-  const { coins } = derived();
+  const { coins, deltas } = derived();
+  const rank = rankInfo(u.id);
   return h(
     'div',
     { class: 'page' },
@@ -74,9 +118,10 @@ export function meView() {
         ...[
           ['내 클럽', clubName()],
           ['이름', u.name],
-          [levelLabel(), ntrpText(u.ntrp)],
+          [levelLabel(), withTrend(ntrpText(u.ntrp), trend(levelTrend(deltas, u.id), 2))],
           ['시작일', sinceText(u.since)],
-          ['코인', coins.bal.get(u.id) ?? 0],
+          ['코인', withTrend(coins.bal.get(u.id) ?? 0, trend(coinTrend(coins, u.id)))],
+          rank && ['순위', h('a', { href: '#/rank', class: 'me-rank' }, rank.text, trend(rank.diff))],
         ]
           .filter(Boolean)
           .flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])
