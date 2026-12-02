@@ -110,17 +110,17 @@ export function feeBlock(s, canEdit) {
             'li',
             { class: ex ? 'dim' : '' },
             h('span', { class: 'grow' }, p.name, a.isGuest && h('small', { class: 'muted' }, ` 게스트 · ${person(p.invitedBy).name}`)),
-            h('button', { class: 'fee-ex' + (ex ? ' on' : ''), onclick: () => setExempt(a, !ex) }, ex ? '정산 제외됨' : '제외'),
-            !ex && !self && a.paid && h('span', { class: 'fee-chip ' + a.paid }, PAID_LABEL[a.paid]),
+            h('button', { class: 'fee-ex' + (ex ? ' on' : ''), onclick: () => setExempt(a, !ex) }, ex ? '정산 제외 취소' : '정산 제외'),
+            !ex && !self && a.paid === 'sent' && h('span', { class: 'fee-chip sent' }, PAID_LABEL.sent),
             ex ? null : self ? h('span', { class: 'fee-chip' }, '받는 사람') : h(
               'button',
-              { class: 'fee-check' + (a.paid === 'ok' ? ' on' : ''), 'aria-label': `${p.name} 입금 확인`, onclick: () => setPaid(a, a.paid === 'ok' ? null : 'ok') },
-              '✓'
+              { class: 'fee-check' + (a.paid === 'ok' ? ' on' : ''), onclick: () => setPaid(a, a.paid === 'ok' ? null : 'ok') },
+              a.paid === 'ok' ? '입금확인 완료' : '입금 확인'
             )
           );
         })
       ),
-    canEdit && h('p', { class: 'muted small' }, '입금을 확인하면 ✓를 눌러 주세요. 회원이 \'송금했어요\'를 누르면 표시돼요. 돈을 안 내는 사람(코치 · 초대 손님 등)은 \'제외\'를 누르면 나누는 인원에서 빠져요.')
+    canEdit && h('p', { class: 'muted small' }, '입금을 확인하면 \'입금 확인\'을 눌러 주세요. 회원이 \'송금했어요\'를 누르면 \'보냈어요\'가 표시돼요. 돈을 안 내는 사람(코치 · 초대 손님 등)은 \'정산 제외\'를 누르면 나누는 인원에서 빠져요.')
   );
 }
 
