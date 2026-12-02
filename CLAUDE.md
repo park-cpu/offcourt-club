@@ -109,6 +109,7 @@
 - 같은 카카오 계정으로 다시 로그인하면 onAuthStateChanged가 안 불림 → `kakaoReturn`이 signInWithCustomToken 뒤 직접 `emit()` (v1.41.1). `providerName(u)` (auth.js) = 카카오 · 구글 · 체험
 - 계정 연결 창 `accountSheet`: 계정 로그인돼 있으면 그 계정으로 바로 `linkMe`/`linkSheet`. 'replaced' 상태는 `joinBanner`가 지금 연결된 계정 종류 + '이 계정으로 바꾸기' 하나만 (v1.41.2~ 사용자 결정: 다른 계정 고르기 · 로그아웃 선택지 안 줌)
 - 애플 로그인은 아직
+- 내 클럽 느린 서버 대비(v1.47.10~): service.js `tget`/`withTimeout`(`SLOW_MS` 8초, 늦으면 code 'timeout' — 늦은 걸 '없음'으로 보지 않음). `loadAccount`는 읽기 실패 시 새 문서로 덮어쓰지 않고 오류(예전엔 clubs가 []로 덮일 수 있었음). account.js `fetchAccount · accountFailed · retryAccount`. 내 클럽 목록은 localStorage `oc-myclubs:uid`(`cachedMyClubs`)에 기억 → 기다리는 동안 · 실패 때 먼저 보여 주고 '다시 시도'. 로그아웃 때 지움
 
 ## 첫 화면 · 프로필 사진 (v1.41.0~)
 - 첫 화면 `js/views/landing.js` `landingView`: `landingWanted()`(account.js) = 클럽 고른 적 없음(`clubChosen` in club.js — 주소 ?c= · localStorage oc-club 둘 다 없음) + 회원 session 없음 + 승인된 계정 아님 → app.js route가 홈('' · home) 대신 띄우고 아래 탭 숨김. v1.41.1~ 로그인한 사람(authUser)은 소개 대신 `hubView(null, null, {main:true})`(내 클럽, 뒤로 링크 없음). 로그인 블록은 `accountLoginBlock(onIn, {club:false})`(클럽 가입 창 안 띄움) → `#/hub`. 카카오로 돌아온 뒤에도 landingWanted면 `#/hub`

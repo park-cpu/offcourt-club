@@ -11,8 +11,8 @@ import { itemsAdmin } from './admin-items.js';
 import { customItems } from '../store.js';
 import { today, weekStart, addDays, fmtDate, session, state, me, clubName, attendanceOf } from '../store.js';
 import { authUser, authReady, isDemoAuth, signOutAccount, providerName } from '../auth.js';
-import { account, logoutAll } from '../account.js';
-import { SERVICE_NAME, SERVICE_NAME_EN, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget, slist, clubActivity, activityLevel, ACT_LABEL } from '../service.js';
+import { account, accountFailed, retryAccount, logoutAll } from '../account.js';
+import { SERVICE_NAME, SERVICE_NAME_EN, SPORT_NAMES, PLANS, planOf, myClubs, publicClubs, getClub, clubIdFrom, createClub, cancelJoin, serviceConfig, isOperatorOf, claimOperator, allClubs, setClubFields, enterClub, niceError, sget, slist, cachedMyClubs, isTimeout, clubActivity, activityLevel, ACT_LABEL } from '../service.js';
 import { CLUB_ID } from '../club.js';
 import { sport } from '../sport.js';
 import { accountLoginBlock, applySheet } from './join.js';
@@ -105,8 +105,16 @@ function homeHub(main = false) {
     );
 
   const acc = account();
-  const clubs = acc ? load('clubs:' + u.uid + ':' + (acc.clubs || []).join(','), () => myClubs(u, acc)) : { data: undefined };
-  const list = clubs.data;
+  const clubs = acc ? load('clubs:' + u.uid + ':' + (acc.clubs || []).join(','), () => myClubs(u, acc)) : { data: undefined, error: accountFailed() };
+  // v1.47.10~ 서버를 기다리는 동안 · 못 읽었을 때는 이 기기에 기억한 목록을 먼저 보여 줌 (끝없는 '불러오는 중…' 없게)
+  const saved = clubs.data === undefined ? cachedMyClubs(u.uid) : null;
+  const list = clubs.data ?? (saved?.length ? saved : clubs.error ? [] : undefined);
+  const failed = clubs.data === undefined && !!clubs.error;
+  const retry = () => {
+    forget();
+    if (!acc) retryAccount();
+    rerender();
+  };
   const joined = (list || []).filter((c) => c.member?.status === 'approved');
   const cfg = load('cfg', serviceConfig, 300000);
 
@@ -126,8 +134,11 @@ function homeHub(main = false) {
       'section',
       { class: 'block stack hub-clubs' },
       h('h2', {}, main && joined.length >= 2 ? '어느 클럽으로 들어갈까요?' : '내 클럽'),
+      failed && h('div', { class: 'row gap hub-retry' }, h('p', { class: 'muted small grow' }, isTimeout(clubs.error) || !acc ? '서버 응답이 늦어요. ' + (saved?.length ? '지난번 목록을 보여 드려요.' : '') : niceError(clubs.error)), h('button', { class: 'btn small ghost', onclick: retry }, '다시 시도')),
       list === undefined
         ? loading()
+        : failed && !list.length
+        ? null
         : !list.length
         ? h('p', { class: 'muted small' }, '아직 가입한 클럽이 없어요. 클럽을 찾거나 새로 만들어 보세요.')
         : h(
@@ -445,5 +456,5 @@ function mySchedView() {
         )
       )
     );
-  return h('section', { class: 'block stack' }, body, others.data === undefined && rows.length > 0 && h('p', { class: 'muted small' }, '다른 클럽 일정 불러오는 중…'), multi && h('p', { class: 'muted small' }, '가입한 모든 클럽에서 내가 참가 신청한 일정이에요. 다른 클럽 일정을 누르면 그 클럽으로 들어가요.'));
+  return h('section', { class: 'block stack' }, body, others.data === undefined && rows.length > 0 && h('p', { class: 'muted small' }, others.error ? '다른 클럽 일정을 못 불러왔어요. 잠시 뒤 다시 열어 주세요.' : '다른 클럽 일정 불러오는 중…'), multi && h('p', { class: 'muted small' }, '가입한 모든 클럽에서 내가 참가 신청한 일정이에요. 다른 클럽 일정을 누르면 그 클럽으로 들어가요.'));
 }

@@ -117,9 +117,22 @@ export const niceError = (e) =>
   /permission|insufficient/i.test(String(e?.code || e?.message || e)) ? '권한이 없어요. 서버 보안 규칙이 아직 바뀌지 않았거나 이 클럽 관리자가 아니에요' : String(e?.message || e);
 
 // ── 내 계정 ─────────────────────────────────────────────
+// 서버 응답이 오래 걸리면(휴대폰 · 약한 신호) 끝없이 기다리지 않고 멈춤 (v1.47.10~)
+//   → 화면은 '불러오는 중…' 대신 이 기기에 기억한 목록 · 다시 시도 버튼을 보여 줌
+const SLOW_MS = 8000;
+const timeoutError = () => Object.assign(new Error('서버 응답이 늦어요. 잠시 뒤 다시 시도해 주세요'), { code: 'timeout' });
+export const isTimeout = (e) => e?.code === 'timeout';
+const withTimeout = (p, ms = SLOW_MS) => {
+  let t;
+  return Promise.race([p, new Promise((_, no) => (t = setTimeout(() => no(timeoutError()), ms)))]).finally(() => clearTimeout(t));
+};
+// 읽기: 권한 없음 등은 null, 늦으면 timeout 오류 (늦은 걸 '없음'으로 잘못 보지 않게)
+const tget = (path) => withTimeout(sget(path)).catch((e) => (isTimeout(e) ? Promise.reject(e) : null));
+
 export async function loadAccount(user) {
   if (!user) return null;
-  const acc = await sget(`accounts/${user.uid}`).catch(() => null);
+  // v1.47.10~ 읽기에 실패하면 새 계정 문서로 덮어쓰지 않음 (예전엔 내 클럽 목록이 비워질 수 있었음)
+  const acc = await withTimeout(sget(`accounts/${user.uid}`));
   if (acc) return acc;
   const fresh = { uid: user.uid, name: user.name, photo: user.photo || '', clubs: [], createdAt: Date.now() };
   await sbatch([put(`accounts/${user.uid}`, fresh)]).catch((e) => console.warn('account', e));
@@ -133,14 +146,31 @@ const noteClub = (acc, clubId, on) => acc && (acc.clubs = on ? [...new Set([...(
 /** 내 클럽들: [{ id, club(공개 정보 | null), member(가입 상태 | null) }] */
 export async function myClubs(user, acc) {
   const ids = acc?.clubs || [];
-  return Promise.all(
+  const list = await Promise.all(
     ids.map(async (id) => {
-      const [club, member] = await Promise.all([sget(`clubs/${id}`).catch(() => null), sget(`clubs/${id}/members/${user.uid}`).catch(() => null)]);
+      const [club, member] = await Promise.all([tget(`clubs/${id}`), tget(`clubs/${id}/members/${user.uid}`)]);
       // 공개 정보가 아직 없는 예전 클럽은 클럽 설정에서 이름만
-      const name = club?.name || (await sget(`clubs/${id}/settings/main`).catch(() => null))?.clubName || id;
+      const name = club?.name || (await tget(`clubs/${id}/settings/main`))?.clubName || id;
       return { id, club, member, name };
     })
   );
+  saveMyClubs(user.uid, list);
+  return list;
+}
+// 내 클럽 목록을 이 기기에 기억 (v1.47.10~) — 다음에 열 때 바로 보여 주고 뒤에서 새로 읽음
+const myClubsKey = (uid) => 'oc-myclubs:' + uid;
+function saveMyClubs(uid, list) {
+  try {
+    const slim = list.map((c) => ({ id: c.id, name: c.name, club: c.club && { sport: c.club.sport, region: c.club.region }, member: c.member && { status: c.member.status } }));
+    localStorage.setItem(myClubsKey(uid), JSON.stringify(slim));
+  } catch {}
+}
+export function cachedMyClubs(uid) {
+  try {
+    return JSON.parse(localStorage.getItem(myClubsKey(uid))) || null;
+  } catch {
+    return null;
+  }
 }
 
 // ── 클럽 찾기 ─────────────────────────────────────────────

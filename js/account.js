@@ -9,8 +9,28 @@ import { loadAccount, rememberClub, getClub, LEGACY_CLUBS, PICKED_KEY } from './
 import { CLUB_ID, clubChosen } from './club.js';
 
 let acc = null;
+let accFailed = false; // v1.47.10~ 계정 정보를 못 읽음(늦음 · 오류) → 내 클럽 화면이 다시 시도 버튼
 let profile; // undefined = 읽는 중, null = 서비스 등록 전
 export const account = () => acc;
+export const accountFailed = () => accFailed;
+let loadSeq = 0;
+async function fetchAccount(u, rerender) {
+  const seq = ++loadSeq;
+  accFailed = false;
+  let a = null;
+  try {
+    a = u ? await loadAccount(u) : null;
+  } catch (e) {
+    console.warn('account', e);
+    if (seq === loadSeq) accFailed = true;
+  }
+  if (seq !== loadSeq) return; // 그 사이 로그인이 바뀜
+  acc = a;
+  rerender();
+}
+let rerenderFn = () => {};
+/** 내 클럽 화면 '다시 시도' */
+export const retryAccount = () => fetchAccount(authUser(), rerenderFn);
 export const clubProfile = () => profile;
 export const setClubProfile = (p) => (profile = p);
 /**
@@ -57,7 +77,7 @@ export async function logoutAll() {
   await signOutAccount().catch(() => {});
   try {
     Object.keys(localStorage)
-      .filter((k) => k === 'offcourt-session' || k.startsWith('offcourt-session@') || k === 'oc-club')
+      .filter((k) => k === 'offcourt-session' || k.startsWith('offcourt-session@') || k === 'oc-club' || k.startsWith('oc-myclubs:'))
       .forEach((k) => localStorage.removeItem(k));
     ['oc-club-picked', 'oc-back', 'oc-back-play'].forEach((k) => sessionStorage.removeItem(k));
   } catch {}
@@ -71,10 +91,10 @@ export const isOpenClub = () => LEGACY_CLUBS.includes(CLUB_ID) && (!profile || p
 export async function startAccount(rerender) {
   let first;
   const firstAcc = new Promise((r) => (first = r));
+  rerenderFn = rerender;
   onAuth(async (u) => {
-    acc = u ? await loadAccount(u).catch(() => null) : null;
+    await fetchAccount(u, rerender);
     first();
-    rerender();
   });
   getClub(CLUB_ID)
     .then((p) => (profile = p))
