@@ -135,7 +135,7 @@ export function feeFields(base) {
     h('div', { class: 'row gap' }, field('총 금액', i.total, '코트비 등'), field('1인 금액', i.per, '비우면 총액 ÷ 참가 인원')),
     h('div', { class: 'row gap' }, field('은행', i.bank), field('예금주', i.holder)),
     field('계좌번호', i.account, '참가자가 눌러서 복사할 수 있어요'),
-    field('카카오페이 송금 링크 (선택)', i.kakao, '카카오페이 앱 → 송금 → 송금코드(QR) → 링크 복사')
+    field('카카오페이 송금 링크 (선택)', i.kakao, '카카오페이 앱 → 송금 → 송금코드(QR) → 링크 복사. 금액은 넣지 말고 링크만 복사해 주세요 (보내는 사람이 금액을 넣어요)')
   );
   return {
     // v1.46.1~ 체크 없이 항상 펼침 — 금액을 넣으면 정산, 비우면 정산 없음
