@@ -19,6 +19,7 @@ const LOGOS = {
   P: ['11.', '11.', '1..'], // 프린스
   T: ['111', '.1.', '.1.'], // 테크니화이버
   D: ['11.', '1.1', '11.'], // 던롭
+  S: ['.11', '.1.', '11.'], // 솔린코 (v1.49.1)
 };
 
 /**
@@ -122,4 +123,22 @@ export const RACKETS = [
   racket('b_r_tf_tfight', '테크니화이버 티파이트 305', 150, { frame: '#f07a1a', frame2: '#3a3d44', split: 'throat', string: NAT, grip: '#1b1b1f', logo: 'T', logoColor: '#1b1b1f', head: 0.98 }),
   racket('b_r_dl_cx', '던롭 CX 200', 150, { frame: '#1b1b1f', frame2: '#c8292f', split: 'side', string: NAT, grip: '#1b1b1f', logo: 'D', logoColor: '#c8292f', head: 0.98 }),
   racket('b_r_dl_sx', '던롭 SX 300', 140, { frame: '#f0d02a', frame2: '#2a56c8', split: 'tip', string: NAT, grip: '#1b1b1f', logo: 'D', logoColor: '#1b1b1f' }),
+  // ── v1.49.1 추가 (실제 판매 모델) ──
+  racket('b_r_wl_clash98', '윌슨 클래시 98 v3', 170, { frame: '#c4202e', frame2: '#1b1b1f', split: 'tip', string: NAT, grip: '#1b1b1f', logo: 'W', logoColor: '#1b1b1f', head: 0.98 }),
+  racket('b_r_wl_burn', '윌슨 번 100 v5', 140, { frame: '#f07a1a', frame2: '#1b1b1f', split: 'side', string: NAT, grip: '#1b1b1f', logo: 'W', logoColor: '#1b1b1f' }),
+  racket('b_r_wl_blade100', '윌슨 블레이드 100L v9', 150, { frame: '#1d7a43', frame2: '#1b1b1f', split: 'throat', string: NAT, grip: '#1b1b1f', logo: 'W', logoColor: '#1b1b1f' }),
+  racket('b_r_wl_rf01', '윌슨 RF 01 프로', 220, { frame: '#1b1b1f', frame2: '#f4f2ea', split: 'throat', string: NAT, grip: '#1b1b1f', logo: 'W', logoColor: '#f4f2ea', head: 0.98 }),
+  racket('b_r_bb_rafa', '바볼랏 퓨어 에어로 라파 오리진', 220, { frame: '#e8e23a', frame2: '#6a2f9a', split: 'side', string: '#e8e23a', grip: '#1b1b1f', logo: 'b', logoColor: '#6a2f9a' }),
+  racket('b_r_bb_drive98', '바볼랏 퓨어 드라이브 98', 180, { frame: '#1d62d0', frame2: '#1b1b1f', split: 'side', string: NAT, grip: '#1b1b1f', logo: 'b', logoColor: '#f4f2ea', head: 0.98 }),
+  racket('b_r_bb_strike100', '바볼랏 퓨어 스트라이크 100', 160, { frame: '#f4f2ea', frame2: '#1b1b1f', split: 'side', string: NAT, grip: '#1b1b1f', logo: 'b', logoColor: '#d0262e' }),
+  racket('b_r_hd_speedpro', '헤드 스피드 프로 (2026)', 190, { frame: '#1b1b1f', frame2: '#f4f2ea', split: 'side', string: NAT, grip: '#1b1b1f', logo: 'H', logoColor: '#f4f2ea', head: 1.0 }),
+  racket('b_r_hd_radpro', '헤드 래디컬 프로', 180, { frame: '#f07a1a', frame2: '#1b1b1f', split: 'side', string: NAT, grip: '#1b1b1f', logo: 'H', logoColor: '#1b1b1f', head: 0.98 }),
+  racket('b_r_hd_boompro', '헤드 붐 프로', 170, { frame: '#23b5a6', frame2: '#1b1b1f', split: 'throat', string: NAT, grip: '#1b1b1f', logo: 'H', logoColor: '#f06fa8', head: 0.98 }),
+  racket('b_r_yx_ezone98', '요넥스 이존 98', 180, { frame: '#2a6ad6', frame2: '#1b1b1f', split: 'tip', string: NAT, grip: '#1b1b1f', logo: 'Y', logoColor: '#1b1b1f', head: 0.98 }),
+  racket('b_r_yx_vcore100', '요넥스 브이코어 100', 170, { frame: '#a8142a', frame2: '#1b1b1f', split: 'throat', string: NAT, grip: '#1b1b1f', logo: 'Y', logoColor: '#1b1b1f' }),
+  racket('b_r_dl_fx500', '던롭 FX 500', 150, { frame: '#1d62d0', frame2: '#1b1b1f', split: 'side', string: NAT, grip: '#1b1b1f', logo: 'D', logoColor: '#f4f2ea' }),
+  racket('b_r_tf_tf40315', '테크니화이버 TF40 315', 170, { frame: '#1b1b1f', frame2: '#d8392b', split: 'tip', string: NAT, grip: '#1b1b1f', logo: 'T', logoColor: '#f4f2ea', head: 0.98 }),
+  racket('b_r_sl_whiteout', '솔린코 화이트아웃 305', 170, { frame: '#f4f2ea', frame2: '#1b1b1f', split: 'throat', string: NAT, grip: '#f4f2ea', logo: 'S', logoColor: '#1b1b1f', head: 0.98 }),
+  racket('b_r_sl_blackout', '솔린코 블랙아웃 300', 160, { frame: '#1b1b1f', frame2: '#3a3d44', split: 'tip', string: NAT, grip: '#1b1b1f', logo: 'S', logoColor: '#f4f2ea' }),
+  racket('b_r_pr_phantom', '프린스 팬텀 100X', 150, { frame: '#1b1b1f', frame2: '#8a8f97', split: 'throat', string: NAT, grip: '#1b1b1f', logo: 'P', logoColor: '#f4f2ea' }),
 ];

@@ -345,6 +345,14 @@ const bucketT = (c, logo) => (g, A) => {
   logo?.(g, 15, y + 2);
 };
 // 모자 로고 (cx, cy = 가운데)
+// 커프 비니 (방울 없음) — v1.49.1
+const beanieT = (c, logo) => (g, A) => {
+  const y = A.head;
+  g.round(1, y - 1, 29, y + 11, 10, 0, c);
+  g.rect(1, y + 7, 29, y + 11, shade(c, -0.15));
+  for (let x = 2; x <= 28; x += 2) g.rect(x, y - 1, x, y + 6, shade(c, -0.08), (xx, yy) => g.get(xx, yy) === c);
+  logo?.(g, 15, y + 9);
+};
 const L_SWOOSH = (col) => (g, cx, cy) => [[-2, 0], [-1, 1], [0, 1], [1, 0], [2, -1]].forEach(([dx, dy]) => g.set(cx + dx, cy + dy, col));
 const L_CROC = (g, cx, cy) => g.rect(cx - 1, cy, cx + 1, cy, '#3f9a4f').set(cx + 2, cy - 1, '#3f9a4f');
 const L_STRIPES = (col) => (g, cx, cy) => [-2, 0, 2].forEach((dx) => g.set(cx + dx, cy, col).set(cx + dx + 1, cy - 1, col));
@@ -417,19 +425,27 @@ export const TENNIS_ITEMS = [
   hat('b_t_h_nk_band', '나이키 스우시 헤어밴드', 50, bandT('#f4f2ea', L_SWOOSH('#1a1a1f'))),
   hat('b_t_h_hd_band', '헤드 와이드 헤드밴드', 60, bandT('#c8292f', L_DOT('#f4f2ea'), true)),
   hat('b_t_h_wl_bucket', '윌슨 버킷햇', 100, bucketT('#e8dcb0', L_DOT('#c8292f'))),
-  // ── v1.49.0 추가 (사용자 요청: 옷 · 모자 · 신발 더) ──
-  wear('b_t2_hoodie_pink', '파스텔 핑크 후디', 'top', 130, '#f2b5c4', { a: W }, top(hoodie)),
-  wear('b_t2_track_navy', '레트로 트랙 재킷', 'top', 140, '#1f2a55', { a: '#e94c2b', b: W }, top(standCollar('t'), zip(true), sleeveStripes('a'))),
-  wear('b_t2_polo_mint', '민트 폴로', 'top', 100, '#8fd6c0', { a: W }, top(shortSleeve, polo('c'))),
-  wear('b_t2_border', '보더 스트라이프 티', 'top', 90, '#f4f2ea', { a: '#1f2a55' }, top(shortSleeve, band(0, 'a'), band(2, 'a'), band(4, 'a'), band(6, 'a'))),
-  wear('b_t2_long_black', '블랙 롱슬리브', 'top', 110, '#1b1b20', { a: W, b: '#5d636c' }, top(layered)),
-  wear('b_t2_skirt_white', '화이트 플리츠 스커트', 'bottom', 100, '#f0eee6', {}, bottom(skirt('Q', 'g'))),
-  wear('b_t2_jogger_beige', '베이지 조거 팬츠', 'bottom', 90, '#cdb58f', {}, bottom(cuffs)),
-  wear('b_t2_shorts_pink', '핑크 반바지', 'bottom', 70, '#f2a0b4', { v: W }, bottom(sideStripe(), shorts())),
-  wear('b_t2_wide_cream', '크림 와이드 팬츠', 'bottom', 110, '#ece3c8', { v: '#b8835a' }, bottom(widePants)),
-  wear('b_t2_shoes_pink', '파스텔 러너', 'shoes', 100, '#f5b8c8', { w: W, e: W }, shoes(shoeShape('knit'))),
-  wear('b_t2_shoes_black_high', '블랙 하이탑', 'shoes', 110, '#1b1b20', { w: W, e: '#e94c2b' }, shoes(shoeShape('high'))),
-  // 한정 · 고급 (볼 모으는 목표)
-  { ...wear('b_t2_gold_jersey', '★ 챔피언 골드 저지', 'top', 300, '#d9b44a', { a: '#1a1a1f' }, top(shortSleeve, sleeveColor('a'), chest(DIAMOND, 'a'))), limited: true },
-  { ...wear('b_t2_gold_shoes', '★ 골드 에디션 코트화', 'shoes', 250, '#d9b44a', { w: '#1a1a1f', e: W }, shoes(shoeShape('speed'))), limited: true },
+  // ── v1.49.0 추가 → v1.49.1 실제 판매 제품으로 바꿈 (사용자 지정, id는 그대로) ──
+  wear('b_t2_hoodie_pink', '나이키 솔로 스우시 플리스 후디', 'top', 130, '#e9b3c2', { a: W }, top(hoodie, chest(SWOOSH, 'a'))),
+  wear('b_t2_track_navy', '아디다스 아디컬러 클래식 SST 트랙 재킷', 'top', 140, '#1f2a55', { a: W, b: W }, top(standCollar('t'), zip(true), sleeveStripes('a'))),
+  wear('b_t2_polo_mint', '라코스테 L.12.12 클래식 폴로', 'top', 110, '#9fd8c6', { a: W }, top(shortSleeve, polo('c'), chest(CROC))),
+  wear('b_t2_border', '나이키코트 드라이핏 빅토리 탑', 'top', 90, '#f4f2ea', { a: '#1a1a1f' }, top(shortSleeve, chest(SWOOSH, 'a'))),
+  wear('b_t2_long_black', '언더아머 히트기어 롱슬리브', 'top', 110, '#1b1b20', { a: W, b: '#2a2a30' }, top(layered, chest(BAR, 'a'))),
+  wear('b_t2_skirt_white', '아디다스 클럽 테니스 플리츠 스커트', 'bottom', 100, '#f0eee6', {}, bottom(skirt('Q', 'g'))),
+  wear('b_t2_jogger_beige', '유니클로 울트라 스트레치 액티브 조거', 'bottom', 90, '#cdb58f', {}, bottom(cuffs)),
+  wear('b_t2_shorts_pink', '나이키코트 드라이핏 어드밴티지 반바지', 'bottom', 70, '#e98aa4', { v: W }, bottom(shorts(), legLogo(SWOOSH))),
+  wear('b_t2_wide_cream', '아디다스 아디브레이크 팬츠', 'bottom', 110, '#ece3c8', { v: '#6b4a2e' }, bottom(widePants, sideStripe())),
+  wear('b_t2_shoes_pink', '나이키 줌 GP 챌린지 1', 'shoes', 120, '#f3b6c6', { w: W, e: W }, shoes(shoeShape('speed'))),
+  wear('b_t2_shoes_black_high', '아식스 코트 FF 3', 'shoes', 120, '#1b1b20', { w: '#d8392b', e: W }, shoes(shoeShape('chunky'))),
+  // ★ 한정 · 고급 (선수 시그니처 · 컬래버)
+  { ...wear('b_t2_gold_jersey', '★ 유니클로 RF 폴로 (페더러 시그니처)', 'top', 300, '#f4f2ea', { a: '#c9a874' }, top(shortSleeve, polo('c'), chest(DIAMOND, 'a'))), limited: true },
+  { ...wear('b_t2_gold_shoes', '★ 나이키 에어 줌 베이퍼 프로 2 프리미엄', 'shoes', 250, '#d9b44a', { w: '#1a1a1f', e: W }, shoes(shoeShape('speed'))), limited: true },
+  wear('b_t2_sergio', '세르지오 타키니 영 라인 트랙 재킷', 'top', 150, '#f4f2ea', { a: '#1f3c8c', b: '#c8292f' }, top(standCollar('a'), zip(true), sleeveColor('a'), band(3, 'b'))),
+  wear('b_t2_fila_skirt', '휠라 화이트 라인 스커트', 'bottom', 100, '#f4f2ea', {}, bottom(skirt('q'))),
+  wear('b_t2_shoes_ad_cj', '아디다스 코트잼 컨트롤 3', 'shoes', 100, '#f2f0e8', { w: '#1a1a1f', e: '#3fa86a' }, shoes(shoeShape('classic'))),
+  wear('b_t2_shoes_nb_fresh', '뉴발란스 프레시폼 X 라브 v5', 'shoes', 120, '#2a6fd6', { w: W, e: '#e0d43a' }, shoes(shoeShape('knit'))),
+  hat('b_t2_h_nk_peak', '나이키 피크 비니', 80, beanieT('#1f2a55', L_SWOOSH('#f4f2ea'))),
+  hat('b_t2_h_nk_peak_red', '나이키 피크 비니 (레드)', 80, beanieT('#c8292f', L_SWOOSH('#f4f2ea'))),
+  hat('b_t2_h_yx_cap', '요넥스 투어 캡', 90, capT('#f4f2ea', L_DOT('#2a6fd6'), '#2a6fd6')),
+  hat('b_t2_h_wl_band', '윌슨 헤드밴드', 50, bandT('#c8292f', L_DOT('#f4f2ea'))),
 ];

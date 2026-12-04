@@ -177,17 +177,19 @@ function pennant() {
 // 얼굴 (A.eye = 눈 맨 위 줄)
 const sportGoggle = (g, A) => {
   const y = A.eye;
-  g.round(5, y - 1, 26, y + 3, 2, 2, '#22262e');
-  g.rect(7, y, 24, y + 2, '#3f7fd8').rect(7, y, 24, y, '#8fc0f2').rect(15, y, 16, y + 2, '#22262e');
+  g.round(5, y - 2, 26, y + 3, 2, 3, '#1c1f26');
+  g.round(6, y - 1, 25, y + 3, 1, 3, '#3a6fd8');
+  g.rect(7, y - 1, 24, y - 1, '#8fc0f2').rect(15, y + 2, 16, y + 3, null);
+  g.rect(14, y + 2, 17, y + 2, '#1c1f26');
 };
 const heartGlasses = (g, A) => {
   const y = A.eye;
-  for (const cx of [10, 21]) {
-    g.ellipse(cx - 1.5, y, 2, 1.8, '#e2324a').ellipse(cx + 1.5, y, 2, 1.8, '#e2324a');
-    for (let k = 0; k < 4; k++) g.rect(cx - 3 + k, y + 1 + k, cx + 3 - k, y + 1 + k, '#e2324a');
-    g.set(cx - 2, y - 1, '#ff9aa8');
+  for (const x0 of [6, 18]) {
+    g.round(x0, y - 2, x0 + 7, y + 3, 0, 2, '#6b3f22');
+    g.rect(x0 + 1, y - 1, x0 + 6, y + 2, '#2a2e2a').set(x0 + 1, y - 1, '#5a6658');
+    g.set(x0 + 3, y - 2, '#a8703c').set(x0 + 6, y - 2, '#a8703c');
   }
-  g.rect(13, y, 18, y, '#9a1f30');
+  g.rect(13, y - 1, 18, y - 1, '#6b3f22');
 };
 const bandage = (g, A) => {
   const y = A.eye + 5;
@@ -200,18 +202,19 @@ const eyeBlack = (g, A) => {
 // 손 (A.hand = 손 맨 위 줄 · 왼손 3~6칸 · 오른손 24~27칸)
 const bottle = (g, A) => {
   const y = A.hand;
-  g.round(2, y - 3, 6, y + 8, 1, 1, '#7fc3e8').rect(2, y - 3, 6, y - 3, '#e8f4fb');
-  g.rect(3, y - 5, 5, y - 4, '#2a6fd6').rect(3, y + 1, 5, y + 4, '#2a6fd6');
-  g.rect(3, y - 2, 3, y + 6, '#c4e6f7');
+  g.round(2, y - 3, 6, y + 8, 1, 1, '#8fb8e8').rect(2, y - 3, 6, y - 3, '#d8e6f7');
+  g.rect(2, y - 6, 6, y - 4, '#1b1b1f').rect(3, y - 7, 5, y - 7, '#1b1b1f');
+  [[3, y + 3], [4, y + 4], [5, y + 3], [6, y + 2]].forEach(([x, yy]) => g.set(x, yy, '#f4f2ea'));
+  g.rect(3, y - 2, 3, y + 6, '#c4dcf5');
 };
-const wristbands = (c) => (g, A) => {
+const wristbands = (c, logo) => (g, A) => {
   const y = A.hand - 1;
   g.rect(3, y, 6, y + 1, c).rect(24, y, 27, y + 1, c);
-  g.set(5, y, shade(c, 0.4)).set(26, y, shade(c, 0.4));
+  g.set(5, y, logo).set(26, y, logo);
 };
 const towel = (g, A) => {
   const y = A.hand;
-  g.rect(1, y + 1, 6, y + 13, '#f4f2ea').rect(1, y + 11, 6, y + 11, '#5aa0d8').rect(1, y + 13, 6, y + 13, '#5aa0d8');
+  g.rect(1, y + 1, 6, y + 13, '#f4f2ea').rect(1, y + 10, 6, y + 10, '#5b2a86').rect(1, y + 11, 6, y + 11, '#2f7a3a').rect(1, y + 12, 6, y + 12, '#5b2a86');
   g.rect(5, y + 2, 6, y + 12, '#dcd8cc');
 };
 const holdTrophy = (g, A) => {
@@ -242,11 +245,12 @@ const catEars = (c) => (g, A) => {
 // 배경 바탕 (80×80)
 function indoor() {
   const g = new Grid(STAGE_W, STAGE_H);
-  g.rect(0, 0, 79, 55, '#5d6f86');
-  for (let x = 0; x < 80; x += 10) g.rect(x, 0, x, 55, '#53647a');
+  g.rect(0, 0, 79, 55, '#1a1d26');
+  for (let x = 0; x < 80; x += 10) g.rect(x, 0, x, 55, '#22262f');
   for (const x of [10, 38, 66]) g.rect(x, 2, x + 6, 3, '#fff8d8').rect(x + 1, 4, x + 5, 4, '#e8e0b8');
-  g.rect(0, 40, 79, 55, '#2c4d7a').rect(0, 40, 79, 40, '#203a5e');
-  g.rect(0, 56, 79, 79, '#2f8a63').rect(0, 56, 79, 56, '#24704f');
+  g.rect(0, 40, 79, 55, '#2a2f3d').rect(0, 40, 79, 40, '#3b4256');
+  g.rect(8, 46, 30, 48, '#3a64b8').rect(49, 46, 71, 48, '#3a64b8');
+  g.rect(0, 56, 79, 79, '#1c2b4f').rect(0, 56, 79, 56, '#15203c').rect(7, 63, 72, 79, '#24386a');
   g.rect(0, 62, 79, 62, WHITE).rect(39, 62, 40, 79, WHITE).rect(6, 62, 6, 79, WHITE).rect(73, 62, 73, 79, WHITE);
   return g;
 }
@@ -257,7 +261,7 @@ function sunset() {
   g.ellipse(58, 44, 9, 9, '#ffe2a0', (x, y) => y < 50);
   g.rect(0, 46, 79, 50, '#3d3552');
   for (let x = 2; x < 80; x += 7) g.rect(x, 38 + (x % 3), x + 3, 46, '#4a3f62');
-  g.rect(0, 51, 79, 79, '#6f5aa8').rect(0, 51, 79, 51, '#5a478e');
+  g.rect(0, 51, 79, 79, '#4f8a55').rect(0, 51, 79, 51, '#3e7044').rect(6, 58, 73, 79, '#3a68b0');
   g.rect(6, 58, 73, 58, WHITE).rect(6, 58, 6, 79, WHITE).rect(73, 58, 73, 79, WHITE).rect(39, 58, 40, 79, WHITE);
   return g;
 }
@@ -265,10 +269,11 @@ function cherry() {
   const g = new Grid(STAGE_W, STAGE_H);
   g.rect(0, 0, 79, 50, '#dff0fb');
   for (const [cx, cy] of [[8, 14], [30, 8], [55, 12], [74, 18]]) {
-    g.ellipse(cx, cy, 11, 7, '#f6bfd0').ellipse(cx - 3, cy - 2, 6, 4, '#fbd8e3');
+    g.ellipse(cx, cy, 11, 7, '#3f8a4a').ellipse(cx - 3, cy - 2, 6, 4, '#5aa65e');
     g.rect(cx, cy + 5, cx + 1, 50, '#7a4b3a');
   }
-  [[18, 30], [44, 26], [62, 36], [12, 40], [36, 44], [70, 30]].forEach(([x, y]) => g.set(x, y, '#f39bb6').set(x + 1, y + 1, '#f6bfd0'));
+  g.rect(0, 40, 79, 50, '#2f6b3f').rect(0, 40, 79, 40, '#24552f');
+  for (let x = 4; x < 80; x += 12) g.rect(x, 44, x + 6, 46, '#f4f2ea');
   g.rect(0, 51, 79, 79, '#c8794a').rect(0, 51, 79, 51, '#a8613a');
   g.rect(0, 58, 79, 58, WHITE).rect(6, 58, 6, 79, WHITE).rect(73, 58, 73, 79, WHITE).rect(39, 58, 40, 79, WHITE);
   return g;
@@ -307,13 +312,13 @@ function net() {
 }
 function bottleDeco() {
   const g = new Grid(6, 13);
-  g.round(0, 2, 5, 12, 1, 1, '#7fc3e8').rect(1, 0, 4, 1, '#2a6fd6').rect(0, 5, 5, 8, '#2a6fd6').rect(1, 3, 1, 11, '#c4e6f7');
+  g.round(0, 2, 5, 12, 1, 1, '#3fae4a').rect(2, 0, 3, 1, '#f08a24').rect(0, 6, 5, 8, '#1b1b1f').set(2, 7, '#f08a24').set(3, 7, '#f08a24').rect(1, 3, 1, 11, '#7fd08a');
   return g.outline();
 }
 function bag() {
   const g = new Grid(24, 10);
-  g.round(0, 1, 23, 9, 3, 3, '#1f2a55').rect(2, 3, 21, 3, '#e94c2b').rect(4, 0, 19, 0, '#1f2a55');
-  g.ellipse(20, 6, 2, 2, '#d8e23a');
+  g.round(0, 1, 23, 9, 3, 3, '#c8292f').rect(0, 6, 23, 9, '#1b1b1f', (x, y) => g.get(x, y) === '#c8292f').rect(4, 0, 19, 0, '#1b1b1f');
+  [[9, 3], [10, 4], [11, 3], [12, 4], [13, 3]].forEach(([x, y]) => g.set(x, y, '#f4f2ea'));
   return g.outline();
 }
 function scoreboard() {
@@ -329,11 +334,11 @@ function scoreboard() {
 }
 function bigCup() {
   const g = new Grid(20, 26);
-  g.rect(3, 1, 16, 10, '#e0b43c').ellipse(9.5, 10, 6.5, 6, '#e0b43c');
-  g.rect(0, 3, 2, 8, '#e0b43c').rect(17, 3, 19, 8, '#e0b43c').rect(1, 4, 1, 7, null).rect(18, 4, 18, 7, null);
-  g.rect(12, 2, 16, 13, '#c79b2c', (x, y) => g.get(x, y) === '#e0b43c');
-  g.rect(8, 16, 11, 19, '#c79b2c').rect(4, 20, 15, 24, '#7a4b2a').rect(4, 20, 15, 20, '#94603a').rect(7, 22, 12, 22, '#e0b43c');
-  g.rect(5, 2, 7, 9, '#f5dc84');
+  const S = '#c9ced6', S2 = '#a2a9b3', S3 = '#eef1f4';
+  g.ellipse(9.5, 6, 9, 5.5, S, (x, y) => y >= 3).rect(1, 2, 18, 3, S2);
+  g.rect(12, 4, 18, 11, S2, (x, y) => g.get(x, y) === S);
+  g.rect(3, 4, 5, 8, S3);
+  g.rect(8, 12, 11, 15, S2).rect(5, 16, 14, 18, S).rect(3, 19, 16, 24, '#1f2a55').rect(3, 19, 16, 19, '#2c3b70').rect(6, 21, 13, 22, S);
   return g.outline();
 }
 const lookItem = (id, name, slot, price, extra) => ({ id, name, cat: 'look', slot, price, builtin: true, ...extra });
@@ -355,31 +360,31 @@ const NEW_ITEMS = [
   lookItem('b_hc_lavender', '라벤더 염색', 'hairColor', 120, { hairColor: 10 }),
   lookItem('b_hc_orange', '오렌지 염색', 'hairColor', 100, { hairColor: 11 }),
   // 얼굴 · 손
-  paintItem('b_face_goggle', '스포츠 고글', 'face', 90, sportGoggle),
-  paintItem('b_face_heart', '하트 선글라스', 'face', 100, heartGlasses),
-  paintItem('b_face_bandage', '볼 반창고', 'face', 40, bandage),
-  paintItem('b_face_eyeblack', '아이블랙', 'face', 40, eyeBlack),
-  paintItem('b_hand_bottle', '물병', 'hand', 50, bottle),
-  paintItem('b_hand_wrist_white', '화이트 손목밴드', 'hand', 40, wristbands('#f4f2ea')),
-  paintItem('b_hand_wrist_red', '레드 손목밴드', 'hand', 40, wristbands('#e94c2b')),
-  paintItem('b_hand_towel', '스포츠 타월', 'hand', 50, towel),
-  { ...paintItem('b_hand_trophy', '★ 우승 트로피', 'hand', 300, holdTrophy), limited: true },
+  paintItem('b_face_goggle', '오클리 레이더 EV 패스', 'face', 120, sportGoggle),
+  paintItem('b_face_heart', '레이밴 웨이페어러', 'face', 110, heartGlasses),
+  paintItem('b_face_bandage', '3M 넥스케어 밴드', 'face', 30, bandage),
+  paintItem('b_face_eyeblack', '언더아머 아이블랙 스틱', 'face', 40, eyeBlack),
+  paintItem('b_hand_bottle', '나이키 빅마우스 보틀 2.0', 'hand', 50, bottle),
+  paintItem('b_hand_wrist_white', '나이키 스우시 손목밴드', 'hand', 40, wristbands('#f4f2ea', '#1a1a1f')),
+  paintItem('b_hand_wrist_red', '윌슨 손목밴드 (레드)', 'hand', 40, wristbands('#c8292f', '#f4f2ea')),
+  paintItem('b_hand_towel', '윔블던 챔피언십 타월', 'hand', 70, towel),
+  { ...paintItem('b_hand_trophy', '★ 윔블던 트로피 레플리카', 'hand', 300, holdTrophy), limited: true },
   // 모자
-  paintItem('b_hat_beanie_navy', '네이비 비니', 'hat', 80, beanie('#1f2a55')),
-  paintItem('b_hat_beanie_red', '레드 비니', 'hat', 80, beanie('#c8292f')),
-  paintItem('b_hat_catears', '고양이 귀 머리띠', 'hat', 120, catEars('#2a2a30')),
-  { ...paintItem('b_hat_crown', '★ 골드 왕관', 'hat', 400, crown), limited: true },
+  { ...paintItem('b_hat_beanie_navy', '네이비 비니', 'hat', 80, beanie('#1f2a55')), active: false },
+  { ...paintItem('b_hat_beanie_red', '레드 비니', 'hat', 80, beanie('#c8292f')), active: false },
+  { ...paintItem('b_hat_catears', '고양이 귀 머리띠', 'hat', 120, catEars('#2a2a30')), active: false },
+  { ...paintItem('b_hat_crown', '★ 골드 왕관', 'hat', 400, crown), limited: true, active: false },
   // 배경
-  bg('b_bg_indoor', '실내 코트', 'base', 160, indoor),
-  bg('b_bg_sunset', '노을 코트', 'base', 180, sunset),
-  bg('b_bg_cherry', '벚꽃 코트', 'base', 200, cherry),
-  { ...bg('b_bg_stadium', '★ 센터 코트', 'base', 350, stadium), limited: true },
+  bg('b_bg_indoor', 'ATP 파이널스 실내 코트', 'base', 160, indoor),
+  bg('b_bg_sunset', 'US오픈 야간 코트', 'base', 180, sunset),
+  bg('b_bg_cherry', '롤랑가로스 클레이 코트', 'base', 200, cherry),
+  { ...bg('b_bg_stadium', '★ 윔블던 센터 코트', 'base', 350, stadium), limited: true },
   bg('b_deco_bench', '벤치', 'deco', 60, bench, 4, 64),
   bg('b_deco_net', '네트', 'deco', 80, net, 44, 62),
-  bg('b_deco_bottle', '물병', 'deco', 30, bottleDeco, 66, 64),
-  bg('b_deco_bag', '라켓 가방', 'deco', 70, bag, 52, 68),
+  bg('b_deco_bottle', '게토레이 스퀴즈 보틀', 'deco', 30, bottleDeco, 66, 64),
+  bg('b_deco_bag', '윌슨 슈퍼 투어 라켓백', 'deco', 80, bag, 52, 68),
   bg('b_deco_score', '스코어보드', 'deco', 90, scoreboard, 56, 10),
-  { ...bg('b_deco_cup', '★ 챔피언 컵', 'deco', 280, bigCup, 58, 44), limited: true },
+  { ...bg('b_deco_cup', '★ 데이비스컵 트로피', 'deco', 280, bigCup, 58, 44), limited: true },
 ];
 
 export const BUILTIN_ITEMS = [
