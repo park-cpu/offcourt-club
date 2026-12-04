@@ -25,7 +25,7 @@ const PRESET = {
 };
 // 소품 처음 위치: 왼쪽 위 벽 (아바타와 안 겹치게)
 const decoPos = (cv) => ({ x: 3, y: Math.max(2, Math.min(8, 56 - cv.height)) });
-const kindText = (it) => (it.cat === 'wear' ? `착용 · ${SLOT_LABEL[it.slot]}` : BG_LABEL[it.slot]);
+const kindText = (it) => (it.cat === 'wear' ? `착용 · ${SLOT_LABEL[it.slot]}` : it.cat === 'look' ? (it.slot === 'hair' ? '헤어스타일' : '머리색') : BG_LABEL[it.slot]);
 
 // 카테고리 필터 (상점과 같은 순서) · 판매 중지 보기 — 화면이 다시 그려져도 유지
 const FILTERS = [['all', '전체'], ...SLOTS, ['base', '배경'], ['deco', '소품']];

@@ -147,6 +147,10 @@ function closetTab(items, owned, change) {
   const L = ed.look;
   const mine = [...owned].map((id) => items.get(id)).filter(Boolean);
   const swatch = (color, on, onclick) => h('button', { class: 'swatch' + (on ? ' on' : ''), style: { background: color }, onclick, 'aria-label': '색' });
+  // v1.49.0~ 상점에서 파는 헤어 · 머리색은 산 것만 (지금 쓰고 있는 건 그대로 보임)
+  const looks = [...items.values()].filter((it) => it.cat === 'look');
+  const hairOk = (k) => L.hair === k || !looks.some((it) => it.hair === k) || looks.some((it) => it.hair === k && owned.has(it.id));
+  const colorOk = (i) => L.hairColor === i || !looks.some((it) => it.hairColor === i) || looks.some((it) => it.hairColor === i && owned.has(it.id));
 
   const wearRows = SLOTS.map(([slot, label]) => {
     const list = mine.filter((it) => it.cat === 'wear' && it.slot === slot);
@@ -176,9 +180,10 @@ function closetTab(items, owned, change) {
       h('p', { class: 'eyebrow' }, '피부색'),
       h('div', { class: 'row gap wrap' }, SKINS.map((c, i) => swatch(c, L.skin === i, () => change((l) => (l.skin = i))))),
       h('p', { class: 'eyebrow' }, '헤어'),
-      h('div', { class: 'chips-wrap' }, (HAIRS_BY_SEX[L.sex] || HAIRS_BY_SEX.M).map(([k, label]) => h('button', { class: 'chip' + (L.hair === k ? ' on' : ''), onclick: () => change((l) => (l.hair = k)) }, label))),
+      h('div', { class: 'chips-wrap' }, (HAIRS_BY_SEX[L.sex] || HAIRS_BY_SEX.M).filter(([k]) => hairOk(k)).map(([k, label]) => h('button', { class: 'chip' + (L.hair === k ? ' on' : ''), onclick: () => change((l) => (l.hair = k)) }, label))),
       h('p', { class: 'eyebrow' }, '머리색'),
-      h('div', { class: 'row gap wrap' }, HAIR_COLORS.map((c, i) => swatch(c, L.hairColor === i, () => change((l) => (l.hairColor = i)))))
+      h('div', { class: 'row gap wrap' }, HAIR_COLORS.map((c, i) => colorOk(i) && swatch(c, L.hairColor === i, () => change((l) => (l.hairColor = i))))),
+      looks.length > 0 && h('p', { class: 'muted small' }, '새 헤어 · 머리색은 상점 \'헤어\'에서 볼로 살 수 있어요')
     ),
     h(
       'section',
@@ -229,11 +234,13 @@ function closetTab(items, owned, change) {
 }
 
 // ── 상점 ───────────────────────────────────────────────
-const FILTERS = [['all', '전체'], ...SLOTS, ['base', '배경'], ['deco', '소품']];
+const FILTERS = [['all', '전체'], ['look', '헤어'], ...SLOTS, ['base', '배경'], ['deco', '소품']];
+const LOOK_LABEL = { hair: '헤어스타일', hairColor: '머리색' };
 
 function shopTab(u, items, owned, bal, change) {
   const list = shopItems()
-    .filter((it) => ed.filter === 'all' || it.slot === ed.filter)
+    .filter((it) => ed.filter === 'all' || (ed.filter === 'look' ? it.cat === 'look' : it.slot === ed.filter))
+    .filter((it) => !it.sex || it.sex === ed.look.sex) // 헤어스타일은 내 성별 것만
     .sort((a, b) => (owned.has(a.id) - owned.has(b.id)) || (b.builtin ? 0 : 1) - (a.builtin ? 0 : 1) || a.price - b.price);
   return h(
     'div',
@@ -261,13 +268,15 @@ function buySheet(u, it, owned, bal, change) {
   const items = itemsMap();
   // 미리보기: 지금 모습에 이 아이템을 입혀 봄
   const look = structuredClone(ed.look);
-  if (it.cat === 'wear') look.wear[it.slot] = it.id;
+  if (it.cat === 'look') look[it.slot] = it[it.slot];
+  else if (it.cat === 'wear') look.wear[it.slot] = it.id;
   else if (it.slot === 'base') look.base = it.id;
   else if (!look.deco.some((d) => d.id === it.id)) look.deco.push({ id: it.id, x: it.x ?? 30, y: it.y ?? 30 });
   const has = owned.has(it.id);
   const apply = () =>
     change((l) => {
-      if (it.cat === 'wear') l.wear[it.slot] = it.id;
+      if (it.cat === 'look') l[it.slot] = it[it.slot];
+      else if (it.cat === 'wear') l.wear[it.slot] = it.id;
       else if (it.slot === 'base') l.base = it.id;
       else if (!l.deco.some((d) => d.id === it.id) && l.deco.length < MAX_DECO) l.deco.push({ id: it.id, x: it.x ?? 30, y: it.y ?? 30 });
     });
@@ -276,7 +285,7 @@ function buySheet(u, it, owned, bal, change) {
       'div',
       { class: 'stack' },
       h('div', { class: 'stage-wrap small' }, stageCanvas(look, items)),
-      h('p', { class: 'muted center' }, `${it.cat === 'wear' ? SLOT_LABEL[it.slot] : BG_LABEL[it.slot]} · ${ballText(it.price)}`),
+      h('p', { class: 'muted center' }, `${it.cat === 'look' ? LOOK_LABEL[it.slot] : it.cat === 'wear' ? SLOT_LABEL[it.slot] : BG_LABEL[it.slot]} · ${ballText(it.price)}`),
       has
         ? h('button', { class: 'btn primary block', onclick: () => { apply(); close(); toast('적용했어요 · 저장을 눌러 주세요'); } }, '착용하기')
         : h(

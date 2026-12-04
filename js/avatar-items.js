@@ -172,6 +172,216 @@ function pennant() {
   return g.outline();
 }
 
+
+// ── v1.49.0 추가: 얼굴 · 손 · 모자 · 헤어 · 배경 ─────────────────
+// 얼굴 (A.eye = 눈 맨 위 줄)
+const sportGoggle = (g, A) => {
+  const y = A.eye;
+  g.round(5, y - 1, 26, y + 3, 2, 2, '#22262e');
+  g.rect(7, y, 24, y + 2, '#3f7fd8').rect(7, y, 24, y, '#8fc0f2').rect(15, y, 16, y + 2, '#22262e');
+};
+const heartGlasses = (g, A) => {
+  const y = A.eye;
+  for (const cx of [10, 21]) {
+    g.ellipse(cx - 1.5, y, 2, 1.8, '#e2324a').ellipse(cx + 1.5, y, 2, 1.8, '#e2324a');
+    for (let k = 0; k < 4; k++) g.rect(cx - 3 + k, y + 1 + k, cx + 3 - k, y + 1 + k, '#e2324a');
+    g.set(cx - 2, y - 1, '#ff9aa8');
+  }
+  g.rect(13, y, 18, y, '#9a1f30');
+};
+const bandage = (g, A) => {
+  const y = A.eye + 5;
+  g.rect(20, y, 25, y + 1, '#f0c9a0').rect(22, y, 23, y + 1, '#e3b183');
+};
+const eyeBlack = (g, A) => {
+  const y = A.eye + 5;
+  g.rect(7, y, 11, y, '#1a1a1f').rect(19, y, 23, y, '#1a1a1f');
+};
+// 손 (A.hand = 손 맨 위 줄 · 왼손 3~6칸 · 오른손 24~27칸)
+const bottle = (g, A) => {
+  const y = A.hand;
+  g.round(2, y - 3, 6, y + 8, 1, 1, '#7fc3e8').rect(2, y - 3, 6, y - 3, '#e8f4fb');
+  g.rect(3, y - 5, 5, y - 4, '#2a6fd6').rect(3, y + 1, 5, y + 4, '#2a6fd6');
+  g.rect(3, y - 2, 3, y + 6, '#c4e6f7');
+};
+const wristbands = (c) => (g, A) => {
+  const y = A.hand - 1;
+  g.rect(3, y, 6, y + 1, c).rect(24, y, 27, y + 1, c);
+  g.set(5, y, shade(c, 0.4)).set(26, y, shade(c, 0.4));
+};
+const towel = (g, A) => {
+  const y = A.hand;
+  g.rect(1, y + 1, 6, y + 13, '#f4f2ea').rect(1, y + 11, 6, y + 11, '#5aa0d8').rect(1, y + 13, 6, y + 13, '#5aa0d8');
+  g.rect(5, y + 2, 6, y + 12, '#dcd8cc');
+};
+const holdTrophy = (g, A) => {
+  const y = A.hand - 12;
+  g.rect(1, y, 8, y + 6, '#e0b43c').ellipse(4.5, y + 6, 4, 3.5, '#e0b43c');
+  g.rect(-1, y + 1, 0, y + 4, '#e0b43c').rect(9, y + 1, 10, y + 4, '#e0b43c');
+  g.rect(6, y + 1, 8, y + 8, '#c79b2c', (x, yy) => g.get(x, yy) === '#e0b43c');
+  g.rect(4, y + 9, 5, y + 11, '#c79b2c').rect(2, y + 12, 7, y + 13, '#7a4b2a');
+  g.rect(2, y + 1, 3, y + 5, '#f5dc84');
+};
+// 모자 (A.head = 머리 맨 위 줄)
+const crown = (g, A) => {
+  const y = A.head - 3;
+  g.rect(6, y + 4, 24, y + 8, '#e0b43c');
+  for (const x of [6, 11, 15, 19, 24]) g.rect(x - 1, y + 1, x + 1, y + 4, '#e0b43c').set(x, y, '#f5dc84');
+  g.rect(6, y + 7, 24, y + 8, '#c79b2c');
+  [[9, '#e2324a'], [15, '#3f7fd8'], [21, '#2f9a5a']].forEach(([x, c]) => g.rect(x, y + 5, x + 1, y + 6, c));
+};
+const catEars = (c) => (g, A) => {
+  const y = A.head;
+  g.rect(3, y + 3, 27, y + 4, c);
+  // 귀 = 위가 뾰족한 삼각형 (머리띠 위로 6줄), 안쪽은 분홍
+  for (const cx of [7, 23]) for (let k = 0; k < 6; k++) {
+    g.rect(cx - k, y - 3 + k, cx + k, y - 3 + k, c);
+    if (k >= 2 && k <= 4) g.rect(cx - k + 2, y - 3 + k, cx + k - 2, y - 3 + k, '#f2a0b4');
+  }
+};
+// 배경 바탕 (80×80)
+function indoor() {
+  const g = new Grid(STAGE_W, STAGE_H);
+  g.rect(0, 0, 79, 55, '#5d6f86');
+  for (let x = 0; x < 80; x += 10) g.rect(x, 0, x, 55, '#53647a');
+  for (const x of [10, 38, 66]) g.rect(x, 2, x + 6, 3, '#fff8d8').rect(x + 1, 4, x + 5, 4, '#e8e0b8');
+  g.rect(0, 40, 79, 55, '#2c4d7a').rect(0, 40, 79, 40, '#203a5e');
+  g.rect(0, 56, 79, 79, '#2f8a63').rect(0, 56, 79, 56, '#24704f');
+  g.rect(0, 62, 79, 62, WHITE).rect(39, 62, 40, 79, WHITE).rect(6, 62, 6, 79, WHITE).rect(73, 62, 73, 79, WHITE);
+  return g;
+}
+function sunset() {
+  const g = new Grid(STAGE_W, STAGE_H);
+  const sky = ['#f7c28a', '#f4a77e', '#ef8f80', '#d97a8e', '#b56d97'];
+  for (let y = 0; y < 50; y++) g.rect(0, y, 79, y, sky[Math.min(4, Math.floor((49 - y) / 10))]);
+  g.ellipse(58, 44, 9, 9, '#ffe2a0', (x, y) => y < 50);
+  g.rect(0, 46, 79, 50, '#3d3552');
+  for (let x = 2; x < 80; x += 7) g.rect(x, 38 + (x % 3), x + 3, 46, '#4a3f62');
+  g.rect(0, 51, 79, 79, '#6f5aa8').rect(0, 51, 79, 51, '#5a478e');
+  g.rect(6, 58, 73, 58, WHITE).rect(6, 58, 6, 79, WHITE).rect(73, 58, 73, 79, WHITE).rect(39, 58, 40, 79, WHITE);
+  return g;
+}
+function cherry() {
+  const g = new Grid(STAGE_W, STAGE_H);
+  g.rect(0, 0, 79, 50, '#dff0fb');
+  for (const [cx, cy] of [[8, 14], [30, 8], [55, 12], [74, 18]]) {
+    g.ellipse(cx, cy, 11, 7, '#f6bfd0').ellipse(cx - 3, cy - 2, 6, 4, '#fbd8e3');
+    g.rect(cx, cy + 5, cx + 1, 50, '#7a4b3a');
+  }
+  [[18, 30], [44, 26], [62, 36], [12, 40], [36, 44], [70, 30]].forEach(([x, y]) => g.set(x, y, '#f39bb6').set(x + 1, y + 1, '#f6bfd0'));
+  g.rect(0, 51, 79, 79, '#c8794a').rect(0, 51, 79, 51, '#a8613a');
+  g.rect(0, 58, 79, 58, WHITE).rect(6, 58, 6, 79, WHITE).rect(73, 58, 73, 79, WHITE).rect(39, 58, 40, 79, WHITE);
+  return g;
+}
+function stadium() {
+  const g = new Grid(STAGE_W, STAGE_H);
+  g.rect(0, 0, 79, 9, '#1c2a44');
+  for (let row = 0; row < 5; row++) {
+    const y = 10 + row * 8;
+    g.rect(0, y, 79, y + 7, row % 2 ? '#2b5f46' : '#25543e');
+    for (let x = (row % 2) * 2; x < 80; x += 4) {
+      const c = ['#f4d9b8', '#e8a07a', '#f7f1d6', '#e94c2b', '#1d5294'][(x * 7 + row * 3) % 5];
+      g.rect(x, y + 2, x + 1, y + 3, c).rect(x, y + 4, x + 1, y + 6, ['#1d5294', '#f4f2ea', '#2f7a55', '#e0b43c'][(x + row) % 4]);
+    }
+  }
+  g.rect(0, 50, 79, 50, '#f4f2ea').rect(30, 46, 49, 49, '#2f5a3a').rect(33, 47, 46, 48, '#e0b43c');
+  g.rect(0, 51, 79, 79, '#4f9a4a');
+  for (let y = 51; y < 80; y += 6) g.rect(0, y, 79, y + 2, '#57a652');
+  g.rect(0, 58, 79, 58, WHITE).rect(6, 58, 6, 79, WHITE).rect(73, 58, 73, 79, WHITE).rect(39, 58, 40, 79, WHITE);
+  return g;
+}
+// 배경 소품
+function bench() {
+  const g = new Grid(28, 14);
+  g.rect(0, 2, 27, 4, '#2f7a55').rect(0, 7, 27, 8, '#2f7a55').rect(0, 2, 27, 2, '#3f9a6a');
+  g.rect(2, 5, 3, 13, '#4b5270').rect(24, 5, 25, 13, '#4b5270').rect(2, 9, 3, 13, '#3b4058').rect(24, 9, 25, 13, '#3b4058');
+  return g.outline();
+}
+function net() {
+  const g = new Grid(36, 14);
+  g.rect(0, 0, 1, 13, '#4b5270').rect(34, 0, 35, 13, '#4b5270');
+  for (let y = 2; y <= 12; y += 2) g.rect(2, y, 33, y, '#3a3f4c');
+  for (let x = 3; x <= 33; x += 3) g.rect(x, 2, x, 12, '#3a3f4c');
+  g.rect(2, 0, 33, 1, WHITE);
+  return g.outline();
+}
+function bottleDeco() {
+  const g = new Grid(6, 13);
+  g.round(0, 2, 5, 12, 1, 1, '#7fc3e8').rect(1, 0, 4, 1, '#2a6fd6').rect(0, 5, 5, 8, '#2a6fd6').rect(1, 3, 1, 11, '#c4e6f7');
+  return g.outline();
+}
+function bag() {
+  const g = new Grid(24, 10);
+  g.round(0, 1, 23, 9, 3, 3, '#1f2a55').rect(2, 3, 21, 3, '#e94c2b').rect(4, 0, 19, 0, '#1f2a55');
+  g.ellipse(20, 6, 2, 2, '#d8e23a');
+  return g.outline();
+}
+function scoreboard() {
+  const g = new Grid(24, 16);
+  g.rect(0, 0, 23, 11, '#1c2140').rect(1, 1, 22, 10, '#26305a');
+  const D = { 6: ['111', '100', '111', '101', '111'], 4: ['101', '101', '111', '001', '001'] };
+  const dig = (n, x, c) => D[n].forEach((r, y) => [...r].forEach((b, i) => b === '1' && g.set(x + i, 3 + y, c)));
+  dig(6, 4, '#f4e7a8');
+  dig(4, 16, '#f4e7a8');
+  g.rect(11, 5, 12, 5, '#8fa2b8');
+  g.rect(10, 12, 13, 15, '#4b5270');
+  return g.outline();
+}
+function bigCup() {
+  const g = new Grid(20, 26);
+  g.rect(3, 1, 16, 10, '#e0b43c').ellipse(9.5, 10, 6.5, 6, '#e0b43c');
+  g.rect(0, 3, 2, 8, '#e0b43c').rect(17, 3, 19, 8, '#e0b43c').rect(1, 4, 1, 7, null).rect(18, 4, 18, 7, null);
+  g.rect(12, 2, 16, 13, '#c79b2c', (x, y) => g.get(x, y) === '#e0b43c');
+  g.rect(8, 16, 11, 19, '#c79b2c').rect(4, 20, 15, 24, '#7a4b2a').rect(4, 20, 15, 20, '#94603a').rect(7, 22, 12, 22, '#e0b43c');
+  g.rect(5, 2, 7, 9, '#f5dc84');
+  return g.outline();
+}
+const lookItem = (id, name, slot, price, extra) => ({ id, name, cat: 'look', slot, price, builtin: true, ...extra });
+const NEW_ITEMS = [
+  // 헤어스타일 (성별마다, 옷장 '기본 모습'에서 고름) — hair 키는 avatar-hair.js · pixel.js HAIRS_BY_SEX
+  lookItem('b_hair_twoblock', '투블럭', 'hair', 120, { sex: 'M', hair: 'twoblock' }),
+  lookItem('b_hair_curly', '곱슬 펌', 'hair', 150, { sex: 'M', hair: 'curly' }),
+  lookItem('b_hair_bangs', '덮은 머리', 'hair', 120, { sex: 'M', hair: 'bangs' }),
+  lookItem('b_hair_mlong', '장발', 'hair', 150, { sex: 'M', hair: 'mlong' }),
+  lookItem('b_hair_bob', '일자 단발', 'hair', 120, { sex: 'F', hair: 'bob' }),
+  lookItem('b_hair_bun', '똥머리', 'hair', 130, { sex: 'F', hair: 'bun' }),
+  lookItem('b_hair_twin', '양갈래', 'hair', 140, { sex: 'F', hair: 'twin' }),
+  lookItem('b_hair_perm', '뽀글 펌', 'hair', 150, { sex: 'F', hair: 'perm' }),
+  // 머리색 (번호 = pixel.js HAIR_COLORS 순서)
+  lookItem('b_hc_platinum', '플래티넘 블론드', 'hairColor', 100, { hairColor: 6 }),
+  lookItem('b_hc_pink', '핑크 염색', 'hairColor', 120, { hairColor: 7 }),
+  lookItem('b_hc_blue', '스카이 블루 염색', 'hairColor', 120, { hairColor: 8 }),
+  lookItem('b_hc_mint', '민트 염색', 'hairColor', 120, { hairColor: 9 }),
+  lookItem('b_hc_lavender', '라벤더 염색', 'hairColor', 120, { hairColor: 10 }),
+  lookItem('b_hc_orange', '오렌지 염색', 'hairColor', 100, { hairColor: 11 }),
+  // 얼굴 · 손
+  paintItem('b_face_goggle', '스포츠 고글', 'face', 90, sportGoggle),
+  paintItem('b_face_heart', '하트 선글라스', 'face', 100, heartGlasses),
+  paintItem('b_face_bandage', '볼 반창고', 'face', 40, bandage),
+  paintItem('b_face_eyeblack', '아이블랙', 'face', 40, eyeBlack),
+  paintItem('b_hand_bottle', '물병', 'hand', 50, bottle),
+  paintItem('b_hand_wrist_white', '화이트 손목밴드', 'hand', 40, wristbands('#f4f2ea')),
+  paintItem('b_hand_wrist_red', '레드 손목밴드', 'hand', 40, wristbands('#e94c2b')),
+  paintItem('b_hand_towel', '스포츠 타월', 'hand', 50, towel),
+  { ...paintItem('b_hand_trophy', '★ 우승 트로피', 'hand', 300, holdTrophy), limited: true },
+  // 모자
+  paintItem('b_hat_beanie_navy', '네이비 비니', 'hat', 80, beanie('#1f2a55')),
+  paintItem('b_hat_beanie_red', '레드 비니', 'hat', 80, beanie('#c8292f')),
+  paintItem('b_hat_catears', '고양이 귀 머리띠', 'hat', 120, catEars('#2a2a30')),
+  { ...paintItem('b_hat_crown', '★ 골드 왕관', 'hat', 400, crown), limited: true },
+  // 배경
+  bg('b_bg_indoor', '실내 코트', 'base', 160, indoor),
+  bg('b_bg_sunset', '노을 코트', 'base', 180, sunset),
+  bg('b_bg_cherry', '벚꽃 코트', 'base', 200, cherry),
+  { ...bg('b_bg_stadium', '★ 센터 코트', 'base', 350, stadium), limited: true },
+  bg('b_deco_bench', '벤치', 'deco', 60, bench, 4, 64),
+  bg('b_deco_net', '네트', 'deco', 80, net, 44, 62),
+  bg('b_deco_bottle', '물병', 'deco', 30, bottleDeco, 66, 64),
+  bg('b_deco_bag', '라켓 가방', 'deco', 70, bag, 52, 68),
+  bg('b_deco_score', '스코어보드', 'deco', 90, scoreboard, 56, 10),
+  { ...bg('b_deco_cup', '★ 챔피언 컵', 'deco', 280, bigCup, 58, 44), limited: true },
+];
+
 export const BUILTIN_ITEMS = [
   { ...paintItem('b_cap_blue', '블루 캡', 'hat', 60, cap('#1d5294')), active: false },
   { ...paintItem('b_cap_red', '레드 캡', 'hat', 60, cap('#e94c2b')), active: false },
@@ -214,4 +424,5 @@ export const BUILTIN_ITEMS = [
   bg('b_deco_plant', '화분', 'deco', 50, plant, 4, 44),
   bg('b_deco_basket', '공 바구니', 'deco', 70, basket, 58, 62),
   bg('b_deco_pennant', '오프코트 깃발', 'deco', 60, pennant, 4, 8),
+  ...NEW_ITEMS, // v1.49.0~
 ];

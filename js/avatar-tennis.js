@@ -417,4 +417,19 @@ export const TENNIS_ITEMS = [
   hat('b_t_h_nk_band', '나이키 스우시 헤어밴드', 50, bandT('#f4f2ea', L_SWOOSH('#1a1a1f'))),
   hat('b_t_h_hd_band', '헤드 와이드 헤드밴드', 60, bandT('#c8292f', L_DOT('#f4f2ea'), true)),
   hat('b_t_h_wl_bucket', '윌슨 버킷햇', 100, bucketT('#e8dcb0', L_DOT('#c8292f'))),
+  // ── v1.49.0 추가 (사용자 요청: 옷 · 모자 · 신발 더) ──
+  wear('b_t2_hoodie_pink', '파스텔 핑크 후디', 'top', 130, '#f2b5c4', { a: W }, top(hoodie)),
+  wear('b_t2_track_navy', '레트로 트랙 재킷', 'top', 140, '#1f2a55', { a: '#e94c2b', b: W }, top(standCollar('t'), zip(true), sleeveStripes('a'))),
+  wear('b_t2_polo_mint', '민트 폴로', 'top', 100, '#8fd6c0', { a: W }, top(shortSleeve, polo('c'))),
+  wear('b_t2_border', '보더 스트라이프 티', 'top', 90, '#f4f2ea', { a: '#1f2a55' }, top(shortSleeve, band(0, 'a'), band(2, 'a'), band(4, 'a'), band(6, 'a'))),
+  wear('b_t2_long_black', '블랙 롱슬리브', 'top', 110, '#1b1b20', { a: W, b: '#5d636c' }, top(layered)),
+  wear('b_t2_skirt_white', '화이트 플리츠 스커트', 'bottom', 100, '#f0eee6', {}, bottom(skirt('Q', 'g'))),
+  wear('b_t2_jogger_beige', '베이지 조거 팬츠', 'bottom', 90, '#cdb58f', {}, bottom(cuffs)),
+  wear('b_t2_shorts_pink', '핑크 반바지', 'bottom', 70, '#f2a0b4', { v: W }, bottom(sideStripe(), shorts())),
+  wear('b_t2_wide_cream', '크림 와이드 팬츠', 'bottom', 110, '#ece3c8', { v: '#b8835a' }, bottom(widePants)),
+  wear('b_t2_shoes_pink', '파스텔 러너', 'shoes', 100, '#f5b8c8', { w: W, e: W }, shoes(shoeShape('knit'))),
+  wear('b_t2_shoes_black_high', '블랙 하이탑', 'shoes', 110, '#1b1b20', { w: W, e: '#e94c2b' }, shoes(shoeShape('high'))),
+  // 한정 · 고급 (볼 모으는 목표)
+  { ...wear('b_t2_gold_jersey', '★ 챔피언 골드 저지', 'top', 300, '#d9b44a', { a: '#1a1a1f' }, top(shortSleeve, sleeveColor('a'), chest(DIAMOND, 'a'))), limited: true },
+  { ...wear('b_t2_gold_shoes', '★ 골드 에디션 코트화', 'shoes', 250, '#d9b44a', { w: '#1a1a1f', e: W }, shoes(shoeShape('speed'))), limited: true },
 ];

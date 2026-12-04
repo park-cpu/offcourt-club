@@ -174,10 +174,12 @@ export const SKIN_SETS = [
   { S: '#a06c4b', s: '#87573c', m: '#6a412c', L: '#4f2f1f' },
 ];
 export const SKINS = SKIN_SETS.map((x) => x.S);
-export const HAIR_COLORS = ['#362319', '#604331', '#8a5a34', '#c9a063', '#8c8a88', '#9c3a2c'];
+// 0~5 무료 · 6~ 상점 머리색 (v1.49.0~, avatar-items.js b_hc_…) — 순서(번호)가 아바타 문서에 저장되므로 뒤에만 추가
+export const HAIR_COLORS = ['#362319', '#604331', '#8a5a34', '#c9a063', '#8c8a88', '#9c3a2c', '#ead9a6', '#e98aa9', '#6fa6e6', '#69c7b0', '#a98ad9', '#e8823c'];
 export const HAIRS_BY_SEX = {
-  M: [['m', '기본 (가르마)'], ['buzz', '스포츠 (반삭)'], ['spiky', '삐죽 머리'], ['part55', '5:5 가르마']],
-  F: [['f', '기본 (웨이브 단발)'], ['long', '긴 생머리'], ['wave', '긴 웨이브'], ['pony', '포니테일']],
+  // 뒤 4개씩은 상점 헤어 (v1.49.0~, avatar-items.js b_hair_… — 산 사람만 옷장에 보임)
+  M: [['m', '기본 (가르마)'], ['buzz', '스포츠 (반삭)'], ['spiky', '삐죽 머리'], ['part55', '5:5 가르마'], ['twoblock', '투블럭'], ['curly', '곱슬 펌'], ['bangs', '덮은 머리'], ['mlong', '장발']],
+  F: [['f', '기본 (웨이브 단발)'], ['long', '긴 생머리'], ['wave', '긴 웨이브'], ['pony', '포니테일'], ['bob', '일자 단발'], ['bun', '똥머리'], ['twin', '양갈래'], ['perm', '뽀글 펌']],
 };
 export const HAIRS = [...HAIRS_BY_SEX.M, ...HAIRS_BY_SEX.F];
 // 성별 기본 옷 색 (레퍼런스 그대로)
@@ -423,6 +425,14 @@ function thumbCanvas(item) {
     rg.recolor((x, y, r) => !keep.includes(r) || (item.slot === 'top' && (y < 26 || y > 53)) || (item.slot === 'shoes' && y < 50) || (item.slot === 'bottom' && y > 57), null);
     for (let i = 0; i < rg.px.length; i++) if (rg.px[i] === null) rg.px[i] = null;
     g = colorize(rg, look, items);
+  } else if (item.cat === 'look') {
+    // 상점 헤어 · 머리색 (v1.49.0~): 머리 부분만
+    const sex = item.sex || 'M';
+    const look = { ...DEFAULT_LOOK, sex, hair: item.hair || (sex === 'F' ? 'f' : 'm'), hairColor: item.hairColor ?? DEFAULT_WEAR[sex].hair };
+    const full = colorize(roleGrid(look, new Map()), look, new Map());
+    g = new Grid(AVATAR_W, AVATAR_H);
+    const rows = item.hair === 'mlong' || item.hair === 'twin' || item.hair === 'perm' || item.hair === 'bob' ? 30 : 27;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < 31; x++) g.set(x, y, full.get(x, y));
   } else if (item.partner) {
     const src = partnerCanvas(item);
     cv.width = src.width;
