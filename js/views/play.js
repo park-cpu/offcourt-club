@@ -204,12 +204,14 @@ function drawTab(s) {
   const freeCourts = courts.filter((c) => !playing.some((m) => m.court === c));
   const p = prefs.get();
   const per = p.format === 'singles' ? 2 : 4;
-  const genders = genderMap();
+  const genders = genderMap(here, p.format);
+  const raw = rawGenders();
+  const lone = loneOf(here, p.format, raw);
   // 대진표는 도착한 사람 전체 · 코트 전체 기준으로 짬 (지금 경기 중인 사람은 다음 경기부터)
   const cap = capacity({ pool: here, courts, format: p.format, genders });
-  const poolM = pool.filter((id) => genders.get(id) === 'M').length;
-  const poolF = pool.filter((id) => genders.get(id) === 'F').length;
-  const noGender = pool.filter((id) => !genders.get(id)).length;
+  const poolM = pool.filter((id) => raw.get(id) === 'M').length;
+  const poolF = pool.filter((id) => raw.get(id) === 'F').length;
+  const noGender = pool.filter((id) => !raw.get(id)).length;
   const gamesToday = new Map();
   ms.filter((m) => m.status !== 'queued').forEach((m) => [...m.teamA, ...m.teamB].forEach((id) => gamesToday.set(id, (gamesToday.get(id) || 0) + 1)));
   // 대진표에 잡힌(예정) 경기 수 (v1.27.9~)
@@ -270,7 +272,9 @@ function drawTab(s) {
       h('div', { class: 'seg small' }, segBtn('format', 'doubles', '복식'), segBtn('format', 'mixed', '혼복'), segBtn('format', 'singles', '단식')),
       p.format !== 'singles' && h('p', { class: 'muted small' }, `${p.format === 'mixed' ? '혼복: 남3·여1 / 남2·여2 / 남1·여3' : '복식: 남 2:2 · 여 2:2 (성별 안 섞음)'} · 대기 남 ${poolM} · 여 ${poolF}${noGender ? ` · 성별 미입력 ${noGender}명 제외` : ''}`),
       // 복식인데 한 성별이 1~3명뿐이면 그 사람들은 자동 대진에 못 들어감 → 미리 알림
+      p.format === 'doubles' && lone && h('p', { class: 'muted small' }, `${raw.get(lone) === 'F' ? '여' : '남'} 1명이라 ${person(lone).name}님은 성별 상관없이 섞어서 대진해요`),
       p.format === 'doubles' &&
+        !lone &&
         (() => {
           const cnt = (g) => here.filter((id) => genders.get(id) === g).length;
           const few = [['남', cnt('M')], ['여', cnt('F')]].filter(([, c]) => c > 0 && c < 4);
@@ -316,7 +320,21 @@ function guideSheet() {
   );
 }
 
-const genderMap = () => new Map([...state.players, ...state.guests].map((x) => [x.id, x.gender]));
+const rawGenders = () => new Map([...state.players, ...state.guests].map((x) => [x.id, x.gender]));
+// 복식인데 도착한 사람 중 한 성별이 1명뿐이면(예: 여자 1명) 그 사람은 성별 상관없이 섞어서 대진 (v1.48.0~ 사용자 지정)
+//   → 다른 성별로 보고 자동 대진 · 직접 대진 검사를 함 (혼복 · 단식은 그대로)
+const loneOf = (here, format, g = rawGenders()) => {
+  if (format !== 'doubles') return null;
+  const m = here.filter((id) => g.get(id) === 'M');
+  const f = here.filter((id) => g.get(id) === 'F');
+  return f.length === 1 && m.length >= 3 ? f[0] : m.length === 1 && f.length >= 3 ? m[0] : null;
+};
+const genderMap = (here = [], format) => {
+  const g = rawGenders();
+  const lone = loneOf(here, format, g);
+  if (lone) g.set(lone, g.get(lone) === 'F' ? 'M' : 'F');
+  return g;
+};
 const sum = (l, v) => h('div', {}, h('strong', {}, v), h('span', {}, l));
 const avgR = (ids) => Math.round(ids.reduce((a, id) => a + ratingOf(id), 0) / ids.length);
 
@@ -365,7 +383,7 @@ async function autoDraw(s, p, replace = false) {
   const ms = matchesOf(s.id).filter((m) => !(replace && m.status === 'queued'));
   const playing = ms.filter((m) => m.status === 'playing');
   const here = attendanceOf(s.id).filter((a) => a.arrived && !a.left).map((a) => a.playerId);
-  const genders = genderMap();
+  const genders = genderMap(here, p.format);
   const ratings = ratingMap(here);
   const queued = queueOf(ms);
   const total = replace ? Math.max(old.length, 1) : PLAN_GAMES;
@@ -454,7 +472,7 @@ const teamText = (t) => t.map((id) => person(id).name).join('·');
 // 빈 코트 하나를 지금 쉬는 사람으로 바로 채움 (대진표와 따로)
 async function fillNow(s, court, pool, p) {
   if (!requireLogin()) return;
-  const plan = generate({ pool, courts: [court], format: p.format, ratings: ratingMap(pool), todayMatches: matchesOf(s.id), genders: genderMap() });
+  const plan = generate({ pool, courts: [court], format: p.format, ratings: ratingMap(pool), todayMatches: matchesOf(s.id), genders: genderMap(attendanceOf(s.id).filter((a) => a.arrived && !a.left).map((a) => a.playerId), p.format) });
   if (!plan.length) return toast('대진을 만들 수 없어요');
   const notes = [];
   const x = plan[0];
@@ -595,6 +613,9 @@ function manualSheet(s, pool, courts, p, edit) {
       // 성별 규칙 (v1.28.0~): 복식 = 남 2:2 · 여 2:2, 혼복 = 남3·여1(남남 vs 남녀) / 남2·여2(남녀 vs 남녀) / 남1·여3(남녀 vs 여여)
       //   성별 모르는 사람(미입력 게스트)이 있으면 검사하지 않음
       const gm = new Map(ids.map((id) => [id, person(id).gender]));
+      // 복식에서 혼자인 성별(여자 1명 등)이 끼면 성별 검사 안 함 (v1.48.0~)
+      const loneHere = loneOf(attendanceOf(s.id).filter((a) => a.arrived && !a.left).map((a) => a.playerId), format.value);
+      if (loneHere && ids.includes(loneHere)) gm.set(loneHere, gm.get(loneHere) === 'F' ? 'M' : 'F');
       if (!single && ids.every((id) => gm.get(id) === 'M' || gm.get(id) === 'F')) {
         if (format.value === 'doubles' && !groupOk(ids, 'doubles', gm)) return toast('복식은 같은 성별끼리만 (남 2:2 · 여 2:2). 섞이면 혼복으로 골라 주세요');
         if (format.value === 'mixed') {

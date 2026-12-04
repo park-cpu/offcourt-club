@@ -24,7 +24,7 @@
 - 노쇼 벌칙 없음
 - 회원 등록은 관리자만 (자가 가입 없음). 회원 삭제(v1.27.8~, `deletePlayer` in admin.js): 경기 기록 없으면 관련 문서까지 완전 삭제, 있으면 `deleted:true, active:false`로 숨김 (문서를 지우면 상대 경기가 게스트 경기가 되어 레이팅이 바뀌므로). 관리자 1명, 로그인은 이름 + PIN 4자리
 - 권한: 회원은 일정 등록·참가·출석·자기 경기 점수 입력·수정 — 단 일정 종료 후 30분(`RULES.recordGraceMin`)까지만 (`canRecord`/`recordOpen`, v1.13.0~), 관리자는 전부. 일정 종료 시간이 지나면(`scheduleEnded`) 회원은 새 대진·대진 취소 불가, 경기 화면은 결과 탭부터. 끝난 일정은 홈 카드 · 일정 상세에서 '결과 보기', 경기 탭 목록에서는 '지난 일정 결과'로 (v1.13.3~, 최근 7일만 v1.13.4~). 시작 NTRP 수정은 관리자만 (바꾸면 지난 경기까지 레이팅 재계산, 보이는 NTRP는 자동)
-- 성별(M/F) 있음. 대진 성별 규칙(v1.28.0~, 사용자 지정): 복식 = 남 2:2 · 여 2:2(안 섞음), 혼복 = 남3·여1(남남 vs 남녀) / 남2·여2(남녀 vs 남녀) / 남1·여3(남녀 vs 여여) — `groupOk · splitsOf · capacity` in matchmaker.js, 직접 대진 검사도 같음. 성별 미입력은 자동 대진 제외. 자동 대진은 최선과 `NEAR_BEST`(30) 안의 조합 중 무작위(다시 돌리면 바뀜), 공평(경기 수)이 실력 균형보다 먼저(`LOAD_WEIGHT`)
+- 성별(M/F) 있음. 대진 성별 규칙(v1.28.0~, 사용자 지정): 복식 = 남 2:2 · 여 2:2(안 섞음), 혼복 = 남3·여1(남남 vs 남녀) / 남2·여2(남녀 vs 남녀) / 남1·여3(남녀 vs 여여) — `groupOk · splitsOf · capacity` in matchmaker.js, 직접 대진 검사도 같음. 성별 미입력은 자동 대진 제외. 복식에서 도착한 사람 중 한 성별이 1명뿐이면(남 3명 이상 + 여 1명 등) 그 사람은 다른 성별로 보고 섞어서 대진(v1.48.0~, 사용자 지정, play.js `loneOf · genderMap(here, format)`, 직접 대진 검사도 같음). 자동 대진은 최선과 `NEAR_BEST`(30) 안의 조합 중 무작위(다시 돌리면 바뀜), 공평(경기 수)이 실력 균형보다 먼저(`LOAD_WEIGHT`)
 - 코인·레이팅·순위는 저장하지 않고 경기 기록에서 매번 재계산 (`js/rules.js`)
 
 ## 아바타 · 볼 (v1.7.0~)
@@ -43,6 +43,7 @@
 - `sw.js`는 `js/install.js`가 `sw.js?v=APP_VERSION`으로 등록 → 버전을 올리면 새 서비스 워커·캐시로 교체됨. 같은 사이트 파일은 항상 서버 먼저(no-cache), 오프라인일 때만 캐시. Firebase·날씨 등 외부 요청은 건드리지 않음
 - 아이콘: `assets/icon-192/512/180.png`, `icon-maskable-512.png` (badge.png + 크림 배경)
 - 새 버전 적용(v1.13.5~): `controllerchange` 때 컨트롤러 sw의 v가 `APP_VERSION`과 같으면 무시, 다르면 자동 `hardReload`(입력 창 · 랠리 중이면 update-bar 버튼). 당겨서 새로고침도 같은 hardReload(app.js에 복사본 — 파일 섞임 대비로 export 안 함)
+- 기기 저장소 멈춤 대비(v1.48.0~): Firestore persistentMultipleTabManager(IndexedDB)가 아이폰에서 멈추면 첫 데이터가 안 와 로딩에서 멈춤 → app.js boot가 7초 안에 startStore가 안 끝나면 localStorage `oc-fs-mem`(시각)을 적고 다시 불러옴 → db.js `memMode()`가 3일 동안 메모리 캐시(getFirestore). index.html 8초 안전장치 버튼도 같은 키를 적음. 키는 app.js · db.js에 따로(새 export 없이 — 파일 섞임 대비)
 - 미리보기 브라우저 창은 서비스 워커를 막아 로컬 테스트 불가 → 배포 후 실제 사이트에서 확인
 
 ## 공개 범위 · 일정 (v1.8.0~)

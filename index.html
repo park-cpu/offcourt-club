@@ -35,6 +35,8 @@
           '<div class="page"><div class="empty"><p>새 버전을 불러오는 중이에요.</p>' +
           '<button class="btn primary" id="hard-reload">새로고침</button></div></div>';
         document.getElementById('hard-reload').onclick = function () {
+          // v1.48.0~ 기기 저장소(IndexedDB)가 멈춘 경우도 있어 며칠은 저장소 없이 (js/db.js · app.js 'oc-fs-mem')
+          try { localStorage.setItem('oc-fs-mem', String(Date.now())); } catch (e) {}
           var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; })
             .filter(function (u) { return /\/(js|css)\//.test(u); });
           Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); }))

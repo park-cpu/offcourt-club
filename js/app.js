@@ -18,6 +18,7 @@ import { landingView } from './views/landing.js';
 import { pricingView } from './views/pricing.js';
 import { authUser } from './auth.js';
 import { startAccount, syncSession, landingWanted, pickWanted } from './account.js';
+import { db } from './db.js';
 
 const TABS = [
   ['#/', '홈', 'home', ['', 'home', 'rally']],
@@ -153,13 +154,35 @@ const newRequests = () => {
   return !!m && m.id === settings().adminId && (state.members || []).some((x) => x.status === 'pending');
 };
 
+// 기기 저장소 멈춤 대비 (v1.48.0~): db.js memMode와 같은 키 — 배포 직후 파일 섞임 대비로 새 export를 쓰지 않고 여기 따로 둠
+const MEM_KEY = 'oc-fs-mem';
+const memMode = () => {
+  try {
+    return Date.now() - Number(localStorage.getItem(MEM_KEY) || 0) < 3 * 864e5;
+  } catch {
+    return true;
+  }
+};
+const setMemMode = () => {
+  try {
+    localStorage.setItem(MEM_KEY, String(Date.now()));
+  } catch {}
+};
+
 // 로딩 화면 최소 시간 (v1.47.5~ 공 애니메이션 1.4초 → v1.47.13~ 글자 로고라 기다리지 않음)
 const BOOT_MIN_MS = 0;
 
 async function boot() {
   const minShow = new Promise((r) => setTimeout(r, Math.max(0, BOOT_MIN_MS - performance.now())));
+  // 7초 안에 첫 데이터가 안 오면: 기기 저장소가 멈췄을 수 있음 → 저장소 없이 한 번 다시 불러옴 (v1.48.0~)
+  //   (예전엔 8초 뒤 '새 버전을 불러오는 중' → 새로고침해도 또 멈춰 계속 반복)
+  const stuck = db.mode !== 'local' && !memMode() && setTimeout(() => {
+    setMemMode();
+    location.reload();
+  }, 7000);
   try {
     await startStore();
+    clearTimeout(stuck);
     await minShow;
   } catch (e) {
     document.getElementById('main').replaceChildren(

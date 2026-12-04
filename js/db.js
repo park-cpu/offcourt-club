@@ -13,6 +13,17 @@ export const COLLECTIONS = ['players', 'guests', 'schedules', 'attendance', 'mat
 export const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
 // Firebase 앱 · Firestore를 한 번만 만들어 같이 씀 (클럽 데이터 · 로그인 · 서비스 데이터) (v1.34.0~)
+// 아이폰에서 Firestore 기기 저장소가 멈추면(다른 창 · 예전 앱이 잡고 있음 등) 첫 화면이 영영 안 뜸 → 3일 동안 메모리 저장소로
+const MEM_KEY = 'oc-fs-mem'; // app.js에도 같은 키
+const MEM_DAYS = 3;
+function memMode() {
+  try {
+    const t = Number(localStorage.getItem(MEM_KEY));
+    return t > 0 && Date.now() - t < MEM_DAYS * 864e5;
+  } catch {
+    return false;
+  }
+}
 let fbPromise = null;
 export function firebase() {
   fbPromise ||= (async () => {
@@ -20,6 +31,8 @@ export function firebase() {
     const app = initializeApp(FIREBASE_CONFIG);
     let store;
     try {
+      // 이 기기의 저장소(IndexedDB)가 멈춰 앱이 안 뜬 적이 있으면 며칠은 저장소 없이 (v1.48.0~, app.js boot 참고)
+      if (memMode()) throw new Error('memory mode');
       store = fs.initializeFirestore(app, {
         localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
       });
