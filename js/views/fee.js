@@ -57,6 +57,8 @@ export function feeBlock(s, canEdit) {
   const exemptN = confirmed.length - sharing.length;
   const okN = payers.filter((a) => a.paid === 'ok').length;
   const acct = [f.bank, f.account].filter(Boolean).join(' ');
+  // v1.49.2~ 낼 사람 모두 입금 확인 = 정산 완료 → 계좌 · 송금 버튼 대신 완료 카드, 명단은 접어 둠 (사용자 지정)
+  const done = payers.length > 0 && okN === payers.length;
 
   const cur = (a) => state.attendance.find((x) => x.id === a.id) || a;
   const setPaid = async (a, v) => {
@@ -68,10 +70,61 @@ export function feeBlock(s, canEdit) {
     await put('attendance', on ? { ...rest, feeExempt: true } : { ...rest, ...(paid ? { paid, paidAt } : {}) });
   };
 
+  const list = () =>
+    // 등록자 · 관리자: 사람별 입금 확인
+    // 정산 명단 (v1.46.9~ 모두에게 보임 — 버튼은 등록자 · 관리자만, 회원은 상태 표시만)
+    confirmed.length > 0 && [
+      !done && h('h3', { class: 'fee-title' }, `정산 인원 ${sharing.length}명`),
+      h(
+        'ul',
+        { class: 'fee-list' },
+        confirmed.map((a) => {
+          const p = person(a.playerId);
+          const self = a.playerId === s.createdBy;
+          const ex = !!a.feeExempt;
+          return h(
+            'li',
+            { class: ex ? 'dim' : '' },
+            h('span', { class: 'grow' }, p.name, a.isGuest && h('small', { class: 'muted' }, ` 게스트 · ${person(p.invitedBy).name}`), self && !ex && h('span', { class: 'fee-chip payee' }, '받는 사람'), !ex && !self && a.paid === 'sent' && h('span', { class: 'fee-chip payee sent' }, PAID_LABEL.sent)),
+            !canEdit
+              ? ex
+                ? h('span', { class: 'fee-chip' }, '정산 제외')
+                : !self && a.paid === 'ok' && h('span', { class: 'fee-chip ok' }, '입금확인 완료')
+              : null,
+            !canEdit || ex || self ? null : h(
+              'button',
+              { class: 'fee-check' + (a.paid === 'ok' ? ' on' : ''), onclick: () => setPaid(a, a.paid === 'ok' ? null : 'ok') },
+              a.paid === 'ok' ? '입금확인 완료' : '입금 확인'
+            ),
+            // 정산 제외는 맨 오른쪽 (v1.46.6~)
+            canEdit && h('button', { class: 'fee-ex' + (ex ? ' on' : ''), onclick: () => setExempt(a, !ex) }, ex ? '정산 제외 취소' : '정산 제외')
+          );
+        })
+      )
+    ];
+
+  if (done)
+    return h(
+      'section',
+      { class: 'block stack fee-block fee-done' },
+      h('div', { class: 'row between' }, h('h2', {}, '💰 정산'), h('span', { class: 'fee-chip ok' }, '정산 완료')),
+      h(
+        'div',
+        { class: 'fee-done-card' },
+        h('span', { class: 'fee-done-ic', 'aria-hidden': 'true' }, '✓'),
+        h('strong', {}, '정산이 모두 끝났어요'),
+        h('small', {}, `${payers.length}명 입금 확인 · 1인 ${won(per)} · 총 ${won(f.total)}`),
+        isPayee && h('small', {}, '모두 보내 줬어요. 수고 많으셨어요!')
+      ),
+      h('details', { class: 'fee-more' }, h('summary', {}, `정산 명단 보기 (${sharing.length}명)`), list(), canEdit && h('p', { class: 'muted small' }, '잘못 확인했으면 \'입금확인 완료\'를 다시 눌러 취소할 수 있어요.'))
+    );
+
   return h(
     'section',
     { class: 'block stack fee-block' },
-    h('div', { class: 'row between' }, h('h2', {}, '💰 정산'), canEdit && h('span', { class: 'muted small' }, `입금 확인 ${okN}/${payers.length}명`)),
+    h('div', { class: 'row between' }, h('h2', {}, '💰 정산'), payers.length > 0 && h('span', { class: 'muted small' }, `입금 확인 ${okN}/${payers.length}명`)),
+    // 진행 막대 (v1.49.2~ 모두에게)
+    payers.length > 0 && h('div', { class: 'fee-bar', 'aria-hidden': 'true' }, h('i', { style: { width: `${Math.round((okN / payers.length) * 100)}%` } })),
     h(
       'div',
       { class: 'fee-amount' },
@@ -98,37 +151,7 @@ export function feeBlock(s, canEdit) {
         : myRow.paid === 'sent'
         ? h('div', { class: 'row between fee-mine' }, h('span', {}, '보냈어요 · 확인 기다리는 중'), h('button', { class: 'link small', onclick: () => setPaid(myRow, null) }, '취소'))
         : h('button', { class: 'btn primary block', onclick: () => setPaid(myRow, 'sent').then(() => toast('보냈다고 알렸어요')) }, '송금했어요')),
-    // 등록자 · 관리자: 사람별 입금 확인
-    // 정산 명단 (v1.46.9~ 모두에게 보임 — 버튼은 등록자 · 관리자만, 회원은 상태 표시만)
-    confirmed.length > 0 &&
-      h('h3', { class: 'fee-title' }, `정산 인원 ${sharing.length}명`),
-    confirmed.length > 0 &&
-      h(
-        'ul',
-        { class: 'fee-list' },
-        confirmed.map((a) => {
-          const p = person(a.playerId);
-          const self = a.playerId === s.createdBy;
-          const ex = !!a.feeExempt;
-          return h(
-            'li',
-            { class: ex ? 'dim' : '' },
-            h('span', { class: 'grow' }, p.name, a.isGuest && h('small', { class: 'muted' }, ` 게스트 · ${person(p.invitedBy).name}`), self && !ex && h('span', { class: 'fee-chip payee' }, '받는 사람'), !ex && !self && a.paid === 'sent' && h('span', { class: 'fee-chip payee sent' }, PAID_LABEL.sent)),
-            !canEdit
-              ? ex
-                ? h('span', { class: 'fee-chip' }, '정산 제외')
-                : !self && a.paid === 'ok' && h('span', { class: 'fee-chip ok' }, '입금확인 완료')
-              : null,
-            !canEdit || ex || self ? null : h(
-              'button',
-              { class: 'fee-check' + (a.paid === 'ok' ? ' on' : ''), onclick: () => setPaid(a, a.paid === 'ok' ? null : 'ok') },
-              a.paid === 'ok' ? '입금확인 완료' : '입금 확인'
-            ),
-            // 정산 제외는 맨 오른쪽 (v1.46.6~)
-            canEdit && h('button', { class: 'fee-ex' + (ex ? ' on' : ''), onclick: () => setExempt(a, !ex) }, ex ? '정산 제외 취소' : '정산 제외')
-          );
-        })
-      ),
+    list(),
     canEdit && h('p', { class: 'muted small' }, '입금을 확인하면 \'입금 확인\'을 눌러 주세요. 회원이 \'송금했어요\'를 누르면 이름 옆에 \'확인해주세요\'가 표시돼요. 돈을 안 내는 사람(코치 · 초대 손님 등)은 \'정산 제외\'를 누르면 나누는 인원에서 빠져요.')
   );
 }
