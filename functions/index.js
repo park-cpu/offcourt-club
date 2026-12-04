@@ -5,6 +5,7 @@
 //   1) 새 일정        clubs/{c}/schedules 생성 → 그 클럽에서 '새 일정' 켠 기기 (등록한 사람 빼고)
 //   2) 가입 신청      clubs/{c}/members  pending → 그 클럽 관리자 기기
 //      가입 승인      pending → approved   → 신청한 계정(uid)의 기기
+//   2-1) 정산 송금   clubs/{c}/attendance  paid → 'sent'(회원이 '송금했어요') → 그 일정 등록자(받는 사람) 기기 (v1.48.1~, prefs.fee)
 //   3) 코트 예약 오픈  고양 매월 25일 21:50 · 22:00 (매월 오픈 사이트만, 파주처럼 매일 열리는 곳은 알림 없음)
 //   4) 카카오 로그인  kakaoAuth: GET = 카카오 로그인 화면으로 보냄, POST {code, redirect} = 카카오 확인 → Firebase 로그인 표(커스텀 토큰)
 //   ⚠️ 예약 사이트 규칙은 앱의 js/booking.js와 같게 (여기는 복사본)
@@ -110,6 +111,29 @@ export const onMemberChange = onDocumentWritten('clubs/{club}/members/{uid}', as
     const snap = await db.collection('pushTokens').where('uid', '==', uid).get();
     await send(snap.docs, { title: `${name} 가입 승인`, body: '가입이 승인됐어요. 이제 일정에 참가할 수 있어요', link: link(club, '#/'), tag: `ok-${club}` });
   }
+});
+
+// ── 2-1) 정산 송금 → 받는 사람(일정 등록자) ──────────────────────
+export const onFeeSent = onDocumentWritten('clubs/{club}/attendance/{id}', async (e) => {
+  const before = e.data?.before?.data();
+  const after = e.data?.after?.data();
+  if (after?.paid !== 'sent' || before?.paid === 'sent' || !after.scheduleId) return;
+  const { club } = e.params;
+  const s = (await db.doc(`clubs/${club}/schedules/${after.scheduleId}`).get()).data();
+  const payee = s?.createdBy;
+  if (!payee || payee === after.playerId) return;
+  const snap = await db.collection('pushTokens').where('clubId', '==', club).where('playerId', '==', payee).get();
+  const docs = snap.docs.filter((d) => d.data().prefs?.fee !== false);
+  if (!docs.length) return;
+  // 보낸 사람 이름 (게스트면 게스트 문서)
+  const who = (await db.doc(`clubs/${club}/${after.isGuest ? 'guests' : 'players'}/${after.playerId}`).get()).data();
+  const name = await clubName(club);
+  await send(docs, {
+    title: `${name} 정산 · 확인해주세요`,
+    body: `${who?.name || '회원'}님이 ${s.date ? dayText(s.date) + ' ' : ''}${s.venue || '일정'} 정산을 송금했어요. 입금을 확인해 주세요`,
+    link: link(club, `#/s/${after.scheduleId}`),
+    tag: `fee-${e.params.id}`,
+  });
 });
 
 // ── 3) 코트 예약 오픈 ─────────────────────────────────────

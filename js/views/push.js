@@ -40,6 +40,8 @@ export function pushSheet() {
     const box = (checked) => h('input', { type: 'checkbox', checked });
     const sched = box(prefs.schedule !== false);
     const join = isAdmin() ? box(prefs.join !== false) : null;
+    // 정산 송금 알림 (v1.48.1~): 내가 등록한 일정에서 누가 '송금했어요'를 누르면 (예전에 켠 기기도 기본 켜짐)
+    const fee = featureOn('fee') ? box(prefs.fee !== false) : null;
     const sites = featureOn('bookingAlert') ? usedSites().map((id) => [id, box((prefs.booking || []).includes(id))]) : [];
     const block = pushBlocker();
     const save = async (btn) => {
@@ -47,7 +49,7 @@ export function pushSheet() {
       try {
         await enablePush(
           { playerId: me()?.id, uid: authUser()?.uid, admin: isAdmin() },
-          { schedule: sched.checked, join: !!join?.checked, booking: sites.filter(([, c]) => c.checked).map(([id]) => id) }
+          { schedule: sched.checked, join: !!join?.checked, fee: fee ? fee.checked : prefs.fee !== false, booking: sites.filter(([, c]) => c.checked).map(([id]) => id) }
         );
         toast(st ? '알림 설정을 바꿨어요' : '알림을 켰어요');
         close();
@@ -63,6 +65,7 @@ export function pushSheet() {
       h('p', { class: 'muted small' }, '이 휴대폰으로 이 클럽 소식을 알려 드려요. 휴대폰마다 따로 켜요.'),
       h('label', { class: 'check' }, sched, ' 새 일정이 올라오면'),
       join && h('label', { class: 'check' }, join, ' 가입 신청이 들어오면 (관리자)'),
+      fee && h('label', { class: 'check' }, fee, " 내 일정 정산에 '송금했어요'가 오면 (받는 사람)"),
       ...sites.map(([id, c]) => {
         const s = BOOKING_SITES[id];
         return h('label', { class: 'check' }, c, ` ${s.short} 코트 예약 오픈 10분 전 · 정각 (매월 ${s.open.day}일 ${s.open.time})`);
