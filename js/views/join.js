@@ -359,7 +359,7 @@ export function publicBlock() {
   const box = h('section', { class: 'block stack' }, h('h2', {}, `${SERVICE_NAME}에 클럽 공개`));
   if (p === undefined) return box.append(h('p', { class: 'muted small' }, '불러오는 중…')), [box];
   if (!u) {
-    box.append(h('p', { class: 'muted small' }, `클럽 찾기 · 가입 신청 · 승인을 쓰려면 관리자도 ${isDemoAuth ? '체험' : '구글'} 계정으로 로그인해야 해요. '내 정보 → 계정 연결'에서 연결해 주세요.`));
+    box.append(h('p', { class: 'muted small' }, `클럽 찾기 · 가입 신청 · 승인을 쓰려면 관리자도 ${isDemoAuth ? '체험' : '카카오 · 구글'} 계정으로 로그인해야 해요. '내 정보 → 코트메이트 계정 연결'에서 연결해 주세요.`));
     return [box];
   }
   const region = h('input', { class: 'input', value: p?.region || '', maxLength: 20, placeholder: '예) 고양시 일산' });

@@ -44,6 +44,7 @@
 - 아이콘: `assets/icon-192/512/180.png`, `icon-maskable-512.png` (badge.png + 크림 배경)
 - 새 버전 적용(v1.13.5~): `controllerchange` 때 컨트롤러 sw의 v가 `APP_VERSION`과 같으면 무시, 다르면 자동 `hardReload`(입력 창 · 랠리 중이면 update-bar 버튼). 당겨서 새로고침도 같은 hardReload(app.js에 복사본 — 파일 섞임 대비로 export 안 함)
 - 기기 저장소 멈춤 대비(v1.48.0~): Firestore persistentMultipleTabManager(IndexedDB)가 아이폰에서 멈추면 첫 데이터가 안 와 로딩에서 멈춤 → app.js boot가 7초 안에 startStore가 안 끝나면 localStorage `oc-fs-mem`(시각)을 적고 다시 불러옴 → db.js `memMode()`가 3일 동안 메모리 캐시(getFirestore). index.html 8초 안전장치 버튼도 같은 키를 적음. 키는 app.js · db.js에 따로(새 export 없이 — 파일 섞임 대비)
+- 첫 화면 빠르게(v1.49.3~): index.html `<style>`에 흰 바탕 · `.boot` 모양을 직접 넣고, 글꼴 CSS(Newsreader · Pretendard)는 `media="print" onload` 로 화면 그리기를 안 막음 — 예전엔 글꼴 CSS를 받을 때까지 검은 화면. manifest background_color 흰색
 - 미리보기 브라우저 창은 서비스 워커를 막아 로컬 테스트 불가 → 배포 후 실제 사이트에서 확인
 
 ## 공개 범위 · 일정 (v1.8.0~)

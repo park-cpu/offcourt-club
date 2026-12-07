@@ -12,10 +12,20 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="color-scheme" content="light" />
+    <!-- v1.49.3~ 첫 화면이 바로 흰 바탕 + 로고로 뜨게: 꼭 필요한 모양은 여기 직접 (예전엔 글꼴 CSS까지 받을 때까지 검은 화면) -->
+    <style>
+      html, body { margin: 0; background: #fff; }
+      .boot { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: #fff; }
+      .boot-logo { width: min(52vw, 200px); height: auto; }
+    </style>
+    <link rel="preload" as="image" href="assets/courtmate-wordmark.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <!-- 글꼴 CSS는 화면 그리기를 막지 않게 따로 받음 -->
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
