@@ -281,6 +281,43 @@ def find_events(pos, players, C, fps, f0):
     return events
 
 
+def gap_bounce(pos, C, f0, ia, ib, far_side, fps=30, players=None):
+    """0.3: 두 타구 사이(ia → ib)에 바운드를 못 찾았을 때, 그 구간에서 공 진행이 가장 크게 꺾인 곳을 바운드로
+
+    · 받는 쪽 코트(far_side면 먼 쪽) 위에 떨어진 점만
+    · 꺾임 점수 = 앞뒤 3프레임 속도 벡터 차이 ÷ 평균 속도 (0.35 넘어야)
+    """
+    K = 3
+    best = None
+    # 타구 순간도 크게 꺾이므로 친 뒤 0.3초 · 다음 타구 전 0.2초는 빼고 찾음
+    for k in range(ia + max(4, int(fps * 0.3)), ib - max(3, int(fps * 0.2))):
+        pts = [pos[j] for j in range(k - K, k + K + 1)]
+        if any(p is None for p in pts):
+            continue
+        v1 = ((pts[K][0] - pts[0][0]) / K, (pts[K][1] - pts[0][1]) / K)
+        v2 = ((pts[-1][0] - pts[K][0]) / K, (pts[-1][1] - pts[K][1]) / K)
+        s = (math.hypot(*v1) + math.hypot(*v2)) / 2
+        if s < 1:
+            continue
+        score = math.hypot(v2[0] - v1[0], v2[1] - v1[1]) / s
+        # 바운드는 화면에서 아래로 가던 공이 덜 내려가거나 올라가는 꺾임 (위로 가던 공이 갑자기 꺾이면 아님)
+        if v2[1] >= v1[1] - 0.3:
+            continue
+        x, y = pos[k]
+        # 선수 몸 · 라켓 근처의 꺾임은 타구 (공이 공중이라 땅으로 옮기면 엉뚱한 곳이 됨)
+        if players is not None and near_player(players[k], x, y, pad=0.5):
+            continue
+        bx, by = C.to_court(f0 + k, x, y + 4 * PX['s'])
+        if (by > 0) != far_side or abs(bx) > HW + 4 or abs(by) > HL + 5:
+            continue
+        if score > 0.35 and (best is None or score > best[0]):
+            best = (score, k, bx, by)
+    if best is None:
+        return None
+    _, k, bx, by = best
+    return {'i': k, 'f': f0 + k, 'bx': bx, 'by': by, 'gap': 1}
+
+
 def classify(events, pos, players, C, fps):
     """꺾임을 타구 / 바운드로 나눔
 
@@ -547,6 +584,14 @@ def build2(name, calib=None, video_id=None, n_players=4):
             bs = [b for b in bounces if h['i'] < b['i'] < nxt]
             opp = [b for b in bs if (b['by'] > 0) == near]
             b = opp[0] if opp else None
+            # 0.3: 상대가 받아쳤는데 바운드를 못 봤으면 그 사이 꺾임에서 찾음 (발리면 바운드 없음 → 못 찾고 넘어감)
+            if b is None and s_i + 1 < len(rally) and (rally[s_i + 1]['court'][1] < 0) != near:
+                nh = rally[s_i + 1]
+                if abs(nh['court'][1]) > SV - 1.0:  # 받은 사람이 네트 앞이면 발리일 가능성 → 찾지 않음
+                    b = gap_bounce(pos, C, f0, h['i'], nh['i'], near, fps, players)
+            elif b is None and s_i + 1 == len(rally):
+                nx = next((x['i'] for x in hits if x['i'] > h['i'] + 3), len(pos))  # 다음 누구의 타구든 그 전까지만
+                b = gap_bounce(pos, C, f0, h['i'], min(len(pos), nx, h['i'] + int(fps * 2.5)), near, fps, players)
             prev = rally[s_i - 1] if s_i else None
             prev_bounce = prev is not None and any(prev['i'] < x['i'] < h['i'] and (x['by'] < 0) == near for x in bounces)
             kind = kind_of(h, s_i == 0, prev_bounce)
@@ -571,6 +616,9 @@ def build2(name, calib=None, video_id=None, n_players=4):
             shot = {'t': round(h['f'] / fps, 2), 'r': r_i, 'p': h['slot'], 'k': kind, 'hx': round(px, 2), 'hy': round(py, 2), 'res': res}
             if b is not None:
                 shot['bx'], shot['by'] = round(b['bx'], 2), round(b['by'], 2)
+                shot['bt'] = round(b['f'] / fps, 2)  # 0.3~ 바운드 시각 (속도 추정용)
+                if b.get('gap'):
+                    shot['bg'] = 1  # 꺾임으로 찾은 바운드 (덜 확실)
             if d.get('height'):
                 shot['h'] = d['height']
             if d.get('reach'):
@@ -599,7 +647,7 @@ def build2(name, calib=None, video_id=None, n_players=4):
         'video': {'kind': 'youtube', 'id': video_id} if video_id else None,
         'duration': round(len(frames) / fps),
         'status': 'done',
-        'engine': 'oc-analyzer 0.2',
+        'engine': 'oc-analyzer 0.3',
         'players': {'P1': None, 'P2': None, 'P3': None, 'P4': None},
         'hands': hand,
         'rallies': out_rallies,

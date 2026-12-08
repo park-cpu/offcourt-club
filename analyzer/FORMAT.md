@@ -39,7 +39,10 @@
       "h": "mid",         // 타점 높이 low(무릎 아래쪽) · mid · high(어깨 위)
       "reach": "normal",  // 공과 몸 거리 close(붙음) · normal · far(뻗음)
       "run": 1.2,         // 치기 직전 0.5초 이동 속도 m/s (2.5 이상 = 뛰면서 침)
-      "fault": 1          // 서브 폴트
+      "fault": 1,         // 서브 폴트
+      // ↓ 분석기 0.3~
+      "bt": 13.6,         // 바운드 시각(초) — 속도 추정용
+      "bg": 1             // 두 타구 사이 꺾임으로 찾은 바운드 (덜 확실)
     }
   ]
 }
@@ -51,3 +54,4 @@
 - `looks`(선택, 0.2~): 슬롯별 윗옷 색 {"P1": {"c": "#36363a", "n": "진회색"}} — 앱의 선수 지정 · 칩에 표시. `events.py --video 영상` 으로 만듦
 - `hands`(선택): 슬롯별 손잡이 추정 {"P1": "R"} — 서브 때 움직인 손목
 - 문서 하나에 25분 경기 약 150랠리 · 700샷 ≈ 70KB (Firestore 1MB 제한 안쪽)
+- `stats`(선택, 0.3~, `stats.py`가 추가): { bounces, zones{in_short, in_deep, out}, inPct, serveSpeed{avg,max,n}, rallySpeed{avg,max,n} (km/h, 친 곳 → 바운드 평균 속도라 실제 첫 속도보다 낮음), serveDir{T,body,wide}, serves, firstIn, rallies, avgShots, maxShots, avgRallySec } — 앱은 그대로 보여 주기만
