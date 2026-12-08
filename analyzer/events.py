@@ -20,8 +20,21 @@ PX = {'s': 1.0, 'w': 1920, 'h': 1080}
 # ── 불러오기 ─────────────────────────────────────────
 def load(name, calib_fallback=None):
     frames = [json.loads(l) for l in open(f'out/{name}.dets.jsonl')]
+    # 0.3~ 테니스 공 전용 모델 결과(tracknet.py)가 있으면 공 후보는 그것만 씀 (일반 모델 · 움직임 후보는 배경을 공으로 자주 잡음)
+    try:
+        tn = {}
+        for l in open(f'out/{name}.tn.jsonl'):
+            d = json.loads(l)
+            tn[d['f']] = d['b']
+        for fr in frames:
+            fr['b'] = [[x, y, 8, 8, c] for x, y, c in tn.get(fr['f'], [])]
+        frames[0]['_tn'] = True
+    except FileNotFoundError:
+        pass
     # 움직임 + 노란색 후보(motion.py)가 있으면 공 후보에 더함 (멀리 있는 작은 공 보강)
     try:
+        if frames[0].get('_tn'):
+            raise FileNotFoundError
         mo = {}
         for l in open(f'out/{name}.motion.jsonl'):
             d = json.loads(l)
@@ -323,7 +336,7 @@ def gap_bounce(pos, C, f0, ia, ib, far_side, fps=30, players=None):
         if players is not None and near_player(players[k], x, y, pad=0.5):
             continue
         bx, by = C.to_court(f0 + k, x, y + 4 * PX['s'])
-        if (by > 0) != far_side or abs(bx) > HW + 4 or abs(by) > HL + 5:
+        if (by > 0) != far_side or abs(bx) > HW + 4 or abs(by) > HL + 5 or abs(by) < 1.5:
             continue
         if score > 0.35 and (best is None or score > best[0]):
             best = (score, k, bx, by)
@@ -355,7 +368,8 @@ def classify(events, pos, players, C, fps):
                 continue
         if e['turn'] == 'bottom':
             bx, by = C.to_court(e['f'], e['x'], e['y'] + 4 * PX['s'])
-            if abs(bx) < HW + 4 and abs(by) < HL + 5:
+            # 0.3~ 네트 1.5m 안은 대부분 공이 네트를 넘는 순간의 꺾임 (진짜 바운드는 드묾) → 뺌
+            if abs(bx) < HW + 4 and 1.5 < abs(by) < HL + 5:
                 bounces.append({**e, 'bx': bx, 'by': by})
     return shots, bounces
 
