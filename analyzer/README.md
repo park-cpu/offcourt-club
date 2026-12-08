@@ -73,3 +73,4 @@ YOLO 모델(`models/yolo11s.pt`)은 처음 실행할 때 Ultralytics 공식 저�
 - **렌즈 휨 보정**: 넓은 각도 카메라면 `court.py lens 영상 초 out/calib.json '<네 점>'`으로 확인(빨간 선이 휜 선을 따라가면 OK) → detect.py 뒤에 `court.py refit 영상 이름 '<네 점>'`으로 15초마다 다시 맞춤(보정값 k 포함)
 - **60fps 영상**: 규칙이 30fps 기준이라 `half.py 이름` → `events.py --name 이름h`
 - **테니스 공 전용 모델(시험용)**: `models/tracknet/tracknet.pt`(공개 저장소 yastrebksv/TrackNet가 안내하는 학습값, 라이선스 표시 없음 — Mac 시험용만) → `tracknet.py 영상 --name 이름` (30fps 기준, 1분 영상에 약 1분) → `out/이름.tn.jsonl`이 있으면 events.py가 공 후보로 이것만 씀
+- **0.4 공 궤적만으로 랠리**: 공 전용 모델 결과가 있으면 `rally3.py --name 이름 [--players 2]` → `stats.py --name 이름` (소리 · 자세 단계 없이도 됨 — 샷 종류는 안 나눔)
