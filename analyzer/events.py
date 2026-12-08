@@ -10,6 +10,8 @@ from collections import Counter
 import cv2
 import numpy as np
 
+import court as court_mod
+
 HW, SW, HL, SV = 5.485, 4.115, 11.885, 6.40
 # 화면 크기 배율 (픽셀 기준값은 1920 폭에 맞춘 것 → 720p 영상이면 0.667)
 PX = {'s': 1.0, 'w': 1920, 'h': 1080}
@@ -46,17 +48,26 @@ class Court:
         self.fs = [c['f'] for c in courts]
         self.H = [np.array(c['H'], np.float64) for c in courts]
         self.Hi = [np.linalg.inv(h) for h in self.H]
+        # 0.3~ 렌즈 휨 보정 (court.py refit이 넣음, 없으면 0)
+        self.k = [c.get('k', 0.0) or 0.0 for c in courts]
+        self.wh = [(c.get('w', 1920), c.get('h', 1080)) for c in courts]
 
     def idx(self, f):
         i = np.searchsorted(self.fs, f, side='right') - 1
         return max(0, i)
 
     def to_court(self, f, x, y):
-        q = cv2.perspectiveTransform(np.array([[[x, y]]], np.float64), self.Hi[self.idx(f)])[0][0]
+        i = self.idx(f)
+        if self.k[i]:
+            x, y = court_mod.undistort(np.array([[x, y]], np.float64), self.k[i], *self.wh[i])[0]
+        q = cv2.perspectiveTransform(np.array([[[x, y]]], np.float64), self.Hi[i])[0][0]
         return float(q[0]), float(q[1])
 
     def to_img(self, f, x, y):
-        q = cv2.perspectiveTransform(np.array([[[x, y]]], np.float64), self.H[self.idx(f)])[0][0]
+        i = self.idx(f)
+        q = cv2.perspectiveTransform(np.array([[[x, y]]], np.float64), self.H[i])[0][0]
+        if self.k[i]:
+            q = court_mod.distort(np.array([q], np.float64), self.k[i], *self.wh[i])[0]
         return float(q[0]), float(q[1])
 
 
@@ -187,7 +198,11 @@ def ball_track(frames, fps, C=None):
             while j < n and pos[j] is not None:
                 j += 1
             sp = [math.hypot(pos[k + 1][0] - pos[k][0], pos[k + 1][1] - pos[k][1]) for k in range(i, j - 1)]
-            if j - i < fps * 0.3 or (sp and float(np.median(sp)) < 3.5 * sc):
+            xs = [pos[k][0] for k in range(i, j)]
+            ys = [pos[k][1] for k in range(i, j)]
+            # 0.3~ 1초 넘게 좁은 곳(100px)에서 떨리기만 하는 것 = 공처럼 보이는 배경(잔디 · 간판) → 지움
+            jitter = j - i > fps and max(xs) - min(xs) < 100 * sc and max(ys) - min(ys) < 100 * sc
+            if j - i < fps * 0.3 or jitter or (sp and float(np.median(sp)) < 3.5 * sc):
                 for k in range(i, j):
                     pos[k] = None
             i = j
@@ -485,7 +500,12 @@ def build2(name, calib=None, video_id=None, n_players=4):
     ball_hits, bounces = classify(events, pos, players, C, fps)
     pose = swing.load_pose(name)
     aud = json.load(open(f'out/{name}.audio.json'))
-    hits, info = swing.fuse(frames, pose, aud, ball_hits, C, fps, n_players=n_players)
+    # 0.3~ 소리 기준을 영상마다: 주변 코트 · 관중 소리가 많은 영상은 후보가 너무 많음 → 큰 소리 1초에 1개꼴만
+    dur = len(frames) / fps
+    loud = sorted((v for _, v in aud), reverse=True)
+    aud_min = max(8.0, loud[int(dur)] if len(loud) > dur else 0)
+    hits, info = swing.fuse(frames, pose, aud, ball_hits, C, fps, aud_min=aud_min, n_players=n_players)
+    info['aud_min'] = round(aud_min, 1)
     hits = [h for h in hits if h['slot']]
     for h in hits:
         h['i'] = h['f'] - f0
