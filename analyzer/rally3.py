@@ -110,7 +110,9 @@ def build3(name, video_id=None, n_players=2):
                 rallies.append(cur)
                 cur = []
             elif h['far'] == cur[-1]['far']:
-                continue  # 같은 쪽 1.5초 안 = 같은 타구의 흔들림
+                # 같은 쪽 1.5초 안: 앞의 것은 서브 토스 · 공 튀기기, 뒤의 것이 진짜 타구 (토스는 위로 올라가 '멀어지는 공'처럼 보임)
+                cur[-1] = h
+                continue
         cur.append(h)
     if cur:
         rallies.append(cur)
