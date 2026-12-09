@@ -122,6 +122,23 @@ def serve_like(pos, players, h, fps=30):
     return r is not None and r < (-0.3 if h['far'] else -0.5) and abs(h['pl']['court'][1]) > HL - 1.5
 
 
+
+
+MID, MID_SD, MID_W = 0.48, 0.12, 1.0
+
+
+def pick_far(cs, lo=None, hi=None):
+    """먼 쪽 후보 중 하나. 정답 44개: 먼 쪽 타구는 가까운 쪽 두 타구 사이 평균 48% 지점(±12%)
+    → 꺾임 크기(로그) + 그 자리에 가까운 정도로 고름. 앞뒤 가까운 타구를 모르면 꺾임만"""
+    def val(c):
+        v = math.log(1 + c['score'])
+        if lo is not None and hi is not None and hi > lo and MID_W:
+            r = (c['i'] - lo) / (hi - lo)
+            v -= MID_W * ((r - MID) / MID_SD) ** 2 / 2
+        return v
+    return max(cs, key=val)
+
+
 def find_hits(pos, players, fps, C=None, f0=0):
     sc = E.PX['s']
     cands = []
@@ -166,11 +183,11 @@ def find_hits(pos, players, fps, C=None, f0=0):
             for lo2, hi2 in ((lo, lo + int(fps * 4)), (hi - int(fps * 4), hi)):
                 cs = [c for c in fc if lo2 + fps * 0.5 < c['i'] < hi2 - fps * 0.3]
                 if cs:
-                    far.append(max(cs, key=lambda c: c['score']))
+                    far.append(pick_far(cs))
             continue
         cs = [c for c in fc if lo + fps * 0.5 < c['i'] < hi - fps * 0.3]
         if cs:
-            best = max(cs, key=lambda c: c['score'])
+            best = pick_far(cs, lo, hi)
             far.append(best)
             # 포인트가 바뀌는 곳(앞 포인트 마지막 타구 + 먼 쪽 서브)은 둘 다
             sv = [c for c in cs if abs(c['i'] - best['i']) > fps * 1.2 and serve_like(pos, players, c)]
@@ -254,7 +271,7 @@ def build3(name, video_id=None, n_players=2):
     seen = sum(p is not None for p in pos) / max(1, len(pos))
     result = {
         'v': 1, 'title': name, 'video': {'kind': 'youtube', 'id': video_id} if video_id else None,
-        'duration': round(len(frames) / fps), 'status': 'done', 'engine': 'oc-analyzer 0.4.2 (공 궤적)',
+        'duration': round(len(frames) / fps), 'status': 'done', 'engine': 'oc-analyzer 0.4.3 (공 궤적)',
         'players': {'P1': None, 'P2': None, 'P3': None, 'P4': None}, 'rallies': out_r, 'shots': out_s,
     }
     return result, {'hits': hits, 'bounces': bounces, 'ball_seen': seen, 'pos': pos}
