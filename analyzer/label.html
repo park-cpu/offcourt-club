@@ -301,7 +301,14 @@ $('load').onchange = async (e) => {
   S.points = T.points || []; S.open = null; S.window = T.window || null;
   store(); draw(); if (S.marks[0]) seek(S.marks[0].t - 1);
 };
-$('clear').onclick = () => { if (confirm('이 정답 이름의 표시를 모두 지울까요?')) { S = { marks: [], points: [], open: null, window: null, video: S.video }; sel = null; store(); draw(); } };
+// 확인 창(confirm)이 안 뜨는 브라우저가 있어 두 번 누르기로
+let clearAt = 0;
+$('clear').onclick = () => {
+  const b = $('clear');
+  if (Date.now() - clearAt > 3000) { clearAt = Date.now(); b.textContent = '한 번 더 누르면 지워요'; b.style.color = '#c92a2a'; setTimeout(() => { b.textContent = '모두 지우기'; b.style.color = ''; }, 3000); return; }
+  clearAt = 0; b.textContent = '모두 지우기'; b.style.color = '';
+  S = { marks: [], points: [], open: null, window: null, video: S.video }; sel = null; store(); draw(); flash('모두 지웠어요', '#555');
+};
 draw();
 </script>
 </body>
