@@ -57,6 +57,71 @@ def crosses(pos, C, f0, i, far, fps):
     return False
 
 
+def turn_score(pos, i, n=4):
+    """공의 화면 속 진행 방향이 얼마나 꺾였나 (도). 다가오는 쪽(화면 아래)으로 바뀌면 더 큼"""
+    def v(back):
+        ks = range(i - 1, i - 1 - n * 2, -1) if back else range(i + 1, i + 1 + n * 2)
+        pts = [k for k in ks if 0 <= k < len(pos) and pos[k] is not None][:n]
+        if len(pts) < max(2, n - 2):
+            return None
+        k = pts[-1]
+        d = abs(i - k)
+        return ((pos[i][0] - pos[k][0]) / d, (pos[i][1] - pos[k][1]) / d) if back else ((pos[k][0] - pos[i][0]) / d, (pos[k][1] - pos[i][1]) / d)
+    if pos[i] is None:
+        return 0
+    vb, va = v(True), v(False)
+    if not vb or not va:
+        return 0
+    nb, na = math.hypot(*vb), math.hypot(*va)
+    if nb < 0.5 or na < 0.5:
+        return 0
+    c = (vb[0] * va[0] + vb[1] * va[1]) / nb / na
+    return math.degrees(math.acos(max(-1.0, min(1.0, c)))) * (1 + max(0.0, va[1] - vb[1]) / 3)
+
+
+def far_cands(pos, players, fps, C, f0, thr=25):
+    """먼 쪽 타구 후보 (0.4.2~): 먼 선수 근처에서 방향이 꺾이고, 뒤에 공이 네트를 넘어옴.
+    먼 쪽은 친 뒤 공이 떠오르며 화면 위로 계속 가서 '위아래 방향 바뀜'이 안 보임 → 2D 꺾임으로"""
+    out = []
+    for i, p in enumerate(pos):
+        if p is None:
+            continue
+        pl = next((q for q in players[i] if q['court'][1] > 0 and near_box(q, p[0], p[1], True)), None)
+        if pl is None:
+            continue
+        s = turn_score(pos, i)
+        if s >= thr:
+            out.append({'i': i, 'far': True, 'pl': pl, 'score': s})
+    return [c for c in out if crosses(pos, C, f0, c['i'], True, fps)]
+
+
+def high_ball(pos, players, i, far):
+    """친 순간(±5장면) 공이 그 선수 몸 위쪽 어디쯤인가: 박스 위 끝 = 0, 아래 끝 = 1, 머리 위면 음수.
+    서브는 공을 머리 위에서 침 → 가까운 쪽 −0.5 · 먼 쪽 −0.3보다 작음 (정답 141개로 확인, 0.4.2)"""
+    best = None
+    for k in range(max(0, i - 5), min(len(pos), i + 6)):
+        if pos[k] is None:
+            continue
+        for pl in players[k]:
+            if (pl['court'][1] > 0) != far:
+                continue
+            x1, y1, x2, y2 = pl['box']
+            h = max(1, y2 - y1)
+            if abs(pos[k][0] - (x1 + x2) / 2) > h * 1.5:
+                continue
+            rel = (pos[k][1] - y1) / h
+            if best is None or rel < best:
+                best = rel
+    return best
+
+
+def serve_like(pos, players, h, fps=30):
+    """서브: 머리 위에서 치고 · 베이스라인 근처 (정답 141개 기준 가까운 쪽 서브 15/18 · 스트로크 오인 5/43).
+    토스로 거르기는 시험했으나 공 오검출이 섞여 더 나빠짐 → 안 씀"""
+    r = high_ball(pos, players, h['i'], h['far'])
+    return r is not None and r < (-0.3 if h['far'] else -0.5) and abs(h['pl']['court'][1]) > HL - 1.5
+
+
 def find_hits(pos, players, fps, C=None, f0=0):
     sc = E.PX['s']
     cands = []
@@ -87,7 +152,33 @@ def find_hits(pos, players, fps, C=None, f0=0):
                 hits[-1] = c
             continue
         hits.append(c)
-    return hits
+    if C is None:
+        return hits
+    # 먼 쪽: 가까운 쪽 타구 두 개 사이에 하나 (가장 크게 꺾인 것). 마지막 가까운 타구 뒤(포인트 끝)도 하나까지
+    near = [h for h in hits if not h['far']]
+    fc = far_cands(pos, players, fps, C, f0)
+    far = []
+    bounds = [(near[k]['i'], near[k + 1]['i']) for k in range(len(near) - 1)] + [(near[-1]['i'], near[-1]['i'] + int(fps * 4))] if near else []
+    if near:
+        bounds.insert(0, (near[0]['i'] - int(fps * 4), near[0]['i']))
+    for lo, hi in bounds:
+        if (hi - lo) / fps > 4.5:  # 다른 포인트 — 양 끝 4초씩만 봄
+            for lo2, hi2 in ((lo, lo + int(fps * 4)), (hi - int(fps * 4), hi)):
+                cs = [c for c in fc if lo2 + fps * 0.5 < c['i'] < hi2 - fps * 0.3]
+                if cs:
+                    far.append(max(cs, key=lambda c: c['score']))
+            continue
+        cs = [c for c in fc if lo + fps * 0.5 < c['i'] < hi - fps * 0.3]
+        if cs:
+            best = max(cs, key=lambda c: c['score'])
+            far.append(best)
+            # 포인트가 바뀌는 곳(앞 포인트 마지막 타구 + 먼 쪽 서브)은 둘 다
+            sv = [c for c in cs if abs(c['i'] - best['i']) > fps * 1.2 and serve_like(pos, players, c)]
+            if sv:
+                far.append(max(sv, key=lambda c: c['score']))
+    seen = set()
+    far = [c for c in far if not (c['i'] in seen or seen.add(c['i']))]
+    return sorted(near + far, key=lambda h: h['i'])
 
 
 def build3(name, video_id=None, n_players=2):
@@ -102,11 +193,17 @@ def build3(name, video_id=None, n_players=2):
     hits = find_hits(pos, players, fps, C, f0)
 
     # 랠리: 번갈아 친 타구. 같은 쪽이 또 치면(1.5초 넘게 뒤) 새 포인트(서브 다시 등), 4초 넘게 비면 끝
+    for h in hits:
+        h['srv'] = serve_like(pos, players, h)
     rallies, cur = [], []
     for h in hits:
         if cur:
             gap = (h['i'] - cur[-1]['i']) / fps
-            if gap > 4 or (h['far'] == cur[-1]['far'] and gap > 1.5):
+            # 서브처럼 친 공(머리 위 · 베이스라인)이 1초 넘게 뒤에 오면 새 포인트 (편집 영상은 포인트 사이가 1~2초뿐)
+            if h['srv'] and h['far'] == cur[-1]['far'] and len(cur) == 1 and gap < 3:
+                cur[-1] = h  # 서브 전 공 튀기기 · 토스를 먼저 잡은 것 → 진짜 서브로 바꿈
+                continue
+            if gap > 4 or (h['far'] == cur[-1]['far'] and gap > 1.5) or (h['srv'] and gap > 1.0):
                 rallies.append(cur)
                 cur = []
             elif h['far'] == cur[-1]['far']:
@@ -116,7 +213,7 @@ def build3(name, video_id=None, n_players=2):
         cur.append(h)
     if cur:
         rallies.append(cur)
-    is_srv = lambda h: abs(h['pl']['court'][1]) > HL - 1.8
+    is_srv = lambda h: h['srv']
     # 포인트: 2번 이상 주고받았거나, 서브 자리에서 친 한 번(에이스 · 폴트)
     rallies = [r for r in rallies if len(r) >= 2 or is_srv(r[0])]
 
@@ -157,7 +254,7 @@ def build3(name, video_id=None, n_players=2):
     seen = sum(p is not None for p in pos) / max(1, len(pos))
     result = {
         'v': 1, 'title': name, 'video': {'kind': 'youtube', 'id': video_id} if video_id else None,
-        'duration': round(len(frames) / fps), 'status': 'done', 'engine': 'oc-analyzer 0.4 (공 궤적)',
+        'duration': round(len(frames) / fps), 'status': 'done', 'engine': 'oc-analyzer 0.4.2 (공 궤적)',
         'players': {'P1': None, 'P2': None, 'P3': None, 'P4': None}, 'rallies': out_r, 'shots': out_s,
     }
     return result, {'hits': hits, 'bounces': bounces, 'ball_seen': seen, 'pos': pos}

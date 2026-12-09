@@ -3,7 +3,7 @@
 정답은 label.html(사람이 영상 보며 키로 표시)로 만듦. 있는 항목만 비교:
   · 가까운 쪽 타구(near_hits) · 먼 쪽 타구(far_hits): 재현율(정답 중 찾은 비율) · 정밀도(찾은 것 중 진짜 비율)
   · 바운드(bounces): 분석의 바운드 시각(bt)과 비교
-  · 포인트(points): 정답 포인트마다 겹치는 분석 랠리가 몇 개인지 (0 = 놓침), 정답 포인트 두 개 이상에 걸친 분석 랠리(= 합침)
+  · 포인트(points): 딱 맞음(포인트 하나 = 랠리 하나) · 놓침 · 합침(랠리 하나에 포인트 둘 이상) · 쪼갬
 
   .venv/bin/python evaltruth.py match3h [허용 오차 초, 기본 0.35]
 """
@@ -45,11 +45,19 @@ if T.get('far_hits'):
 if T.get('bounces'):
     line('바운드      ', [x['t'] for x in T['bounces']], [s['bt'] for s in shots if 'bt' in s and inwin(s['bt'])], min(tol, 0.25))
 
-rl = [r for r in R['rallies'] if r['t1'] >= a and r['t0'] <= b]
 pts = T.get('points') or []
 if pts:
-    # 겹침 0.5초 넘게: 랠리 앞뒤 여유(1~2초) 때문에 옆 포인트와 살짝 겹치는 건 안 셈
-    ov = lambda p, r: min(p[1], r['t1']) - max(p[0], r['t0']) > 0.5
-    over = [sum(ov(p, r) for r in rl) for p in pts]
-    merged = sum(1 for r in rl if sum(ov(p, r) for p in pts) > 1)
-    print(f"포인트: 정답 {len(pts)} · 분석 랠리 {len(rl)} · 놓친 포인트 {over.count(0)} · 두 포인트를 하나로 합친 랠리 {merged}")
+    # 분석 타구를 정답 포인트(시각)로 나눔. 한 랠리에 정답 포인트 둘 이상 = 합침, 한 포인트가 랠리 둘 이상 = 쪼갬
+    # (fragments = 화면 전환에 잘린 조각, 셈에서 뺌)
+    pid = lambda t: next((k for k, p in enumerate(pts) if p[0] - 0.3 <= t <= p[1] + 0.3), None)
+    by_r, by_p = {}, {}
+    for s_ in shots:
+        k = pid(s_['t'])
+        if k is None:
+            continue
+        by_r.setdefault(s_['r'], set()).add(k)
+        by_p.setdefault(k, set()).add(s_['r'])
+    merged = sum(1 for v in by_r.values() if len(v) > 1)
+    split = sum(1 for v in by_p.values() if len(v) > 1)
+    exact = sum(1 for k, v in by_p.items() if len(v) == 1 and by_r[next(iter(v))] == {k})
+    print(f"포인트: 정답 {len(pts)} · 딱 맞음 {exact} · 놓침 {len(pts) - len(by_p)} · 합침(랠리) {merged} · 쪼갬(포인트) {split}")
