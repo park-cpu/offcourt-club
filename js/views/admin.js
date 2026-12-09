@@ -1,6 +1,6 @@
 import { h, sheet, toast, field, select, go, confirmSheet, empty, ntrpText, levelLabel, levelInput } from '../ui.js';
 import { isOpenClub } from '../account.js';
-import { state, me, isAdmin, settings, derived, levelOf, today, fmtShort, careerText, hashPin, session, customItems, seasonList, currentSeason } from '../store.js';
+import { state, me, isAdmin, settings, derived, ratingOf, today, fmtShort, careerText, hashPin, session, customItems, seasonList, currentSeason } from '../store.js';
 import { ratingToNtrp, RULES } from '../rules.js';
 import { put, remove, batch, uid, db, COLLECTIONS } from '../db.js';
 import { pageHead, backLink, linkRow, playerForm, genderPicker, GENDER_LABEL } from './common.js';
@@ -99,7 +99,7 @@ function playersAdmin() {
         h(
           'button',
           { class: 'rank-row' + (p.active === false ? ' dim' : ''), onclick: () => open(p) },
-          h('span', { class: 'rank-main' }, h('strong', {}, p.name, p.id === settings().adminId ? ' · 관리자' : ''), h('small', {}, `${GENDER_LABEL[p.gender] || '성별 미입력'} · ${levelLabel()} ${ntrpText(levelOf(p.id))} (시작 ${ntrpText(p.ntrp)}) · 구력 ${careerText(p.since)}${p.active === false ? ' · 비활성' : ''}`)),
+          h('span', { class: 'rank-main' }, h('strong', {}, p.name, p.id === settings().adminId ? ' · 관리자' : ''), h('small', {}, `${GENDER_LABEL[p.gender] || '성별 미입력'} · 레이팅 ${Math.round(ratingOf(p.id))} (시작 ${levelLabel()} ${ntrpText(p.ntrp)}) · 구력 ${careerText(p.since)}${p.active === false ? ' · 비활성' : ''}`)),
           h('span', { class: 'sp' }, coins.bal.get(p.id) ?? 0, h('small', {}, '코인'))
         )
       )

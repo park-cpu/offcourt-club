@@ -1,6 +1,6 @@
-import { h, sheet, toast, confirmSheet, ntrpText, levelLabel } from '../ui.js';
-import { me, isAdmin, session, derived, levelOf, careerText, itemsMap, lookOf, clubName, state, currentSeason, addDays, playersMap } from '../store.js';
-import { isRated, ntrpToRating } from '../rules.js';
+import { h, sheet, toast, confirmSheet } from '../ui.js';
+import { me, isAdmin, session, derived, ratingOf, careerText, itemsMap, lookOf, clubName, state, currentSeason, addDays, playersMap } from '../store.js';
+import { isRated } from '../rules.js';
 import { rankList } from './rank.js';
 import { isHomeClub } from '../club.js';
 import { stageCanvas } from '../pixel.js';
@@ -36,14 +36,14 @@ function coinTrend(coins, id) {
   const last = log.reduce((d, e) => (e.date > d ? e.date : d), '');
   return log.filter((e) => e.date === last).reduce((s, e) => s + (e.amount || 0), 0);
 }
-// 등급(NTRP): 마지막 경기한 날의 레이팅 변동을 등급 단위로 (테니스 = 레이팅 200점이 NTRP 1.0)
-function levelTrend(deltas, id) {
+// 레이팅: 마지막 경기한 날의 레이팅 변동 합 (v1.50.0~ 화면에 NTRP 대신 레이팅)
+function ratingTrend(deltas, id) {
   const players = playersMap();
   const mine = state.matches.filter((m) => isRated(m, players) && deltas.get(m.id)?.has(id));
   if (!mine.length) return 0;
   const last = mine.reduce((d, m) => (m.date > d ? m.date : d), '');
   const sum = mine.filter((m) => m.date === last).reduce((s, m) => s + (deltas.get(m.id).get(id) || 0), 0);
-  return sum / (ntrpToRating(4) - ntrpToRating(3) || 1);
+  return Math.round(sum);
 }
 // 순위: 이번 시즌 공식전 복식(홈 · 순위 탭과 같은 기준). 다른 회원 경기로도 바뀌므로 클럽의 마지막 공식전 복식 날 전과 비교
 function rankInfo(id) {
@@ -118,7 +118,7 @@ export function meView() {
         ...[
           ['내 클럽', clubName()],
           ['이름', u.name],
-          [levelLabel(), withTrend(ntrpText(levelOf(u.id)), trend(levelTrend(deltas, u.id), 2))],
+          ['레이팅', withTrend(Math.round(ratingOf(u.id)), trend(ratingTrend(deltas, u.id)))],
           ['시작일', sinceText(u.since)],
           ['코인', withTrend(coins.bal.get(u.id) ?? 0, trend(coinTrend(coins, u.id)))],
           rank && ['순위', h('a', { href: '#/rank', class: 'me-rank' }, rank.text, trend(rank.diff))],

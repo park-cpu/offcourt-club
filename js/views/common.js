@@ -106,7 +106,7 @@ export function playerForm(existing, { admin = false, onSaved } = {}) {
       field('이름', name),
       field('성별', gender.node, '혼복 대진에 사용'),
       field('테니스 시작 (구력)', since, '처음 레슨/입문한 연·월'),
-      field(`시작 ${levelLabel()}`, ntrp, canNtrp ? `${sport().level.hint} · 처음 실력(레이팅 시작점). 지금 ${levelLabel()}는 경기 결과로 자동 반영돼요 · 바꾸면 지난 경기까지 다시 계산` : `처음 실력(레이팅 시작점)이에요. 지금 ${levelLabel()}는 경기 결과로 자동으로 바뀌어요`),
+      field(`시작 ${levelLabel()}`, ntrp, canNtrp ? `${sport().level.hint} · 처음 실력(레이팅 시작점). 그 뒤엔 경기 결과로 레이팅이 바뀌어요 · 바꾸면 지난 경기까지 다시 계산` : `처음 실력(레이팅 시작점)이에요. 그 뒤엔 경기 결과로 레이팅이 바뀌어요`),
       usePin && field(existing ? 'PIN 변경' : 'PIN (로그인용)', pin),
       admin && existing && h('label', { class: 'check' }, active, ' 활동 중 (해제하면 목록·대진에서 숨김)'),
       h('button', { class: 'btn primary block', onclick: save }, existing ? '저장' : '등록')

@@ -4,7 +4,7 @@ import {
   state, me, isAdmin, today, weekStart, addDays, parseYmd, DOW, fmtDate, attendanceOf, scheduleById, courtsOf, person, matchesOf, rosterOf, capacityOf, countText, kindOf, SESSION_KINDS,
 } from '../store.js';
 import { put, remove, batch, uid } from '../db.js';
-import { settings, scheduleEnded, levelOf } from '../store.js';
+import { settings, scheduleEnded, ratingOf } from '../store.js';
 import { weatherChip } from '../weather.js';
 import { bookingCard } from './booking.js';
 import { shareButton, scheduleText } from '../share.js';
@@ -182,8 +182,8 @@ export function scheduleView(id) {
 const personRow = (a, u) => {
   const p = person(a.playerId);
   const info = a.isGuest
-    ? `게스트 · ${GENDER_LABEL[p.gender] || ''} · ${ntrpText(p.ntrp)} · 초대 ${person(p.invitedBy).name}`
-    : `${GENDER_LABEL[p.gender] || ''} · ${levelLabel()} ${ntrpText(levelOf(p.id))}`;
+    ? `게스트 · ${GENDER_LABEL[p.gender] || ''} · ${levelLabel()} ${ntrpText(p.ntrp)} · 초대 ${person(p.invitedBy).name}`
+    : `${GENDER_LABEL[p.gender] || ''} · 레이팅 ${Math.round(ratingOf(p.id))}`;
   return h(
     'li',
     {},

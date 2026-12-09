@@ -4,11 +4,10 @@
 //   드릴을 누르면 하는 방법 · 포인트가 펼쳐짐, 드릴마다 '↻'로 다른 드릴로 바꿀 수 있음
 // ─────────────────────────────────────────────────────────────
 import { h, sheet, toast, confirmSheet } from '../ui.js';
-import { me, person, rosterOf, scheduleTime, courtsOf, levelOf } from '../store.js';
+import { me, person, rosterOf, scheduleTime, courtsOf, levelOf, ratingOf } from '../store.js';
 import { put } from '../db.js';
 import { drillAnim, hasAnim } from '../drill-anim.js';
 import { LEVELS, levelHint, focusList, PHASES, drillById, phaseOf, buildPlan, swapDrill, levelFromNtrp, groupsOf } from '../training.js';
-import { levelLabel } from '../ui.js';
 
 const durationOf = (s) => Math.round((scheduleTime(s, 'end') - scheduleTime(s, 'start')) / 60000) || 120;
 const hm = (base, add) => {
@@ -129,6 +128,9 @@ function planSheet(s) {
   // v1.47.14~ 회원은 경기 결과로 자동 계산한 지금 NTRP(levelOf)
   const people = rosterOf(s).map((a) => Number(levelOf(a.playerId))).filter((n) => n > 0);
   const avg = people.length ? people.reduce((x, n) => x + n, 0) / people.length : 0;
+  // 화면엔 레이팅으로 (v1.50.0~ NTRP는 시작값에만)
+  const rs = rosterOf(s).map((a) => ratingOf(a.playerId)).filter((n) => n > 0);
+  const avgR = rs.length ? Math.round(rs.reduce((x, n) => x + n, 0) / rs.length) : 0;
   const v = { level: t?.level || levelFromNtrp(avg), focus: t?.focus || 'mix', minutes: t?.minutes || durationOf(s) };
 
   sheet('훈련 커리큘럼', (close) => {
@@ -138,7 +140,7 @@ function planSheet(s) {
     const draw = () => {
       levelBox.replaceChildren(
         h('div', { class: 'seg small' }, Object.entries(LEVELS).map(([k, l]) => h('button', { type: 'button', class: v.level === +k ? 'on' : '', onclick: () => { v.level = +k; draw(); } }, l))),
-        h('p', { class: 'muted small' }, levelHint(v.level) + (avg ? ` (참가자 평균 ${levelLabel()} ${avg.toFixed(1)})` : ''))
+        h('p', { class: 'muted small' }, levelHint(v.level) + (avgR ? ` (참가자 평균 레이팅 ${avgR})` : ''))
       );
       focusBox.replaceChildren(
         h('div', { class: 'chips-wrap' }, Object.entries(focusList()).map(([k, f]) => h('button', { type: 'button', class: 'chip' + (v.focus === k ? ' on' : ''), onclick: () => { v.focus = k; draw(); } }, f.label))),
