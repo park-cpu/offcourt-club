@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>정답 표시 도구</title>
+<!--
+  분석기 정답 만들기 (Mac에서만, 앱과 상관없음)
+  띄우기: analyzer 폴더에서 python3 serve.py  →  http://localhost:8767/label.html?v=match3.mp4&name=match3h
+  (python3 -m http.server는 영상 건너뛰기가 안 됨 — 그럴 땐 화면 위 '영상'에서 파일을 직접 고르면 됨)
+  영상을 보며 키로 표시 → '정답 파일 받기' → analyzer/truth/<이름>.json 에 두고 evaltruth.py로 비교
+  시각은 영상 초(60fps 영상도 그대로 — half.py가 만든 30fps 결과와 같은 시각)
+-->
+<style>
+  :root { --bg: #f4f5f7; --card: #fff; --ink: #14202e; --sub: #6b7480; --line: #dde1e6;
+          --near: #2469ae; --far: #d9480f; --bounce: #2f9e44; --point: #7048e8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, "Pretendard", sans-serif; }
+  .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; padding: 14px; max-width: 1500px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .top label { color: var(--sub); }
+  input[type=text], input[type=number] { border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font: inherit; }
+  button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
+  button.main { background: var(--near); color: #fff; border-color: var(--near); }
+  .stage { position: relative; background: #000; border-radius: 8px; overflow: hidden; }
+  video { display: block; width: 100%; cursor: crosshair; }
+  .flash { position: absolute; top: 10px; left: 10px; padding: 6px 12px; border-radius: 6px; color: #fff; font-weight: 700; font-size: 18px; opacity: 0; transition: opacity .4s; pointer-events: none; }
+  .clock { position: absolute; right: 10px; top: 10px; background: #000a; color: #fff; padding: 3px 8px; border-radius: 6px; font: 600 15px ui-monospace, monospace; }
+  .inpoint { position: absolute; left: 10px; bottom: 10px; background: var(--point); color: #fff; padding: 3px 8px; border-radius: 6px; font-weight: 700; display: none; }
+  .tl { position: relative; height: 46px; margin-top: 10px; background: #eef0f3; border-radius: 6px; cursor: pointer; }
+  .tl .mk { position: absolute; width: 2px; }
+  .tl .mk.near { background: var(--near); top: 0; height: 15px; }
+  .tl .mk.far { background: var(--far); top: 15px; height: 15px; }
+  .tl .mk.bounce { background: var(--bounce); top: 30px; height: 16px; }
+  .tl .pt { position: absolute; top: 0; bottom: 0; background: #7048e822; border-left: 2px solid var(--point); border-right: 2px solid var(--point); }
+  .tl .now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #000; }
+  .tlrange { display: flex; justify-content: space-between; color: var(--sub); font-size: 12px; margin-top: 3px; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; }
+  .keys dt { font: 600 12px ui-monospace, monospace; background: #eef0f3; border-radius: 4px; padding: 1px 6px; text-align: center; }
+  .keys dd { margin: 0; }
+  h2 { font-size: 14px; margin: 0 0 8px; }
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .count { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+  .count b { display: block; font-size: 20px; }
+  .count span { font-size: 12px; color: var(--sub); }
+  .list { max-height: 300px; overflow: auto; font: 13px ui-monospace, monospace; }
+  .list div { padding: 2px 6px; border-radius: 4px; cursor: pointer; display: flex; gap: 8px; }
+  .list div:hover { background: #eef0f3; }
+  .list div.sel { background: #fff3bf; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; flex: none; }
+  .hint { color: var(--sub); font-size: 12px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="card">
+      <div class="top">
+        <label>영상</label>
+        <input type="file" id="file" accept="video/*" />
+        <label>정답 이름</label>
+        <input type="text" id="name" size="12" placeholder="match3h" />
+        <label>속도</label>
+        <span id="rate">1×</span>
+        <label title="빠르게 재생할 때 누르는 손이 늦는 만큼 앞으로 당김(초, 1배속 기준)">반응 보정</label>
+        <input type="number" id="react" value="0.20" step="0.05" min="0" max="0.6" style="width:64px" />
+      </div>
+      <div class="stage">
+        <video id="v" preload="auto" playsinline></video>
+        <div class="flash" id="flash"></div>
+        <div class="clock" id="clock">0.00</div>
+        <div class="inpoint" id="inpoint">포인트 진행 중</div>
+      </div>
+      <div class="tl" id="tl"></div>
+      <div class="tlrange"><span id="tlA"></span><span class="hint">타임라인: 위 = 가까운 쪽 · 가운데 = 먼 쪽 · 아래 = 바운드 · 보라 = 포인트 (누르면 그 자리로)</span><span id="tlB"></span></div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="card">
+      <h2>키</h2>
+      <dl class="keys">
+        <dt>Space</dt><dd>재생 · 멈춤</dd>
+        <dt>J</dt><dd style="color:var(--near)">가까운 쪽 선수 타구 (Shift+J = 서브)</dd>
+        <dt>K</dt><dd style="color:var(--far)">먼 쪽 선수 타구 (Shift+K = 서브)</dd>
+        <dt>B</dt><dd style="color:var(--bounce)">바운드 (멈춘 화면에서 공을 누르면 자리까지)</dd>
+        <dt>P</dt><dd style="color:var(--point)">포인트 시작 / 끝 (번갈아)</dd>
+        <dt>Z</dt><dd>마지막 표시 지우기</dd>
+        <dt>← →</dt><dd>1초 뒤 · 앞 (Shift = 5초)</dd>
+        <dt>, .</dt><dd>한 장면 뒤 · 앞</dd>
+        <dt>1 2 3 4</dt><dd>속도 ¼ · ½ · ¾ · 1배</dd>
+        <dt>[ ]</dt><dd>고른 표시를 한 장면 당기기 · 미루기</dd>
+        <dt>Del</dt><dd>고른 표시 지우기</dd>
+        <dt>Q E</dt><dd>정답 구간 시작 · 끝 (안 정하면 표시한 범위)</dd>
+      </dl>
+      <p class="hint">타구 시각은 라켓에 맞는 순간. 처음엔 ½배속으로 보고, 놓친 곳은 멈춘 뒤 , . 로 맞춰 누르세요. 소리가 들리면 더 쉬워요.</p>
+    </div>
+    <div class="card">
+      <div class="count">
+        <div><b id="cN">0</b><span>가까운 쪽</span></div>
+        <div><b id="cF">0</b><span>먼 쪽</span></div>
+        <div><b id="cB">0</b><span>바운드</span></div>
+        <div><b id="cP">0</b><span>포인트</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>표시 목록 <span class="hint" id="win"></span></h2>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <button class="main" id="save">정답 파일 받기</button>
+        <button id="loadBtn">정답 파일 불러오기</button>
+        <input type="file" id="load" accept=".json" hidden />
+        <button id="clear">모두 지우기</button>
+      </div>
+      <p class="hint">이 브라우저에 자동 저장돼요(정답 이름별). 받은 파일은 analyzer/truth/에 두세요.</p>
+    </div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const v = $('v');
+const FPS = 30;  // 표시 · 한 장면 이동 기준 (분석기는 30fps로 맞춰 봄)
+const COLORS = { near: 'var(--near)', far: 'var(--far)', bounce: 'var(--bounce)', point: 'var(--point)' };
+const NAMES = { near: '가까운 쪽', far: '먼 쪽', bounce: '바운드', point: '포인트' };
+const qs = new URLSearchParams(location.search);
+let S = { marks: [], points: [], open: null, window: null, video: '' };  // marks: {t, kind, k?, x?, y?}
+let sel = null;   // 고른 표시 (marks 안 객체)
+
+const r2 = (t) => Math.round(t * 100) / 100;
+const key = () => 'oc-label:' + ($('name').value.trim() || 'noname');
+function store() { try { localStorage.setItem(key(), JSON.stringify(S)); } catch {} }
+function restore() {
+  try { const s = JSON.parse(localStorage.getItem(key()) || 'null'); if (s) S = { ...S, ...s }; } catch {}
+}
+
+function setVideo(src, label) { v.src = src; S.video = label; v.playbackRate = 1; $('rate').textContent = '1×'; }
+$('file').onchange = (e) => { const f = e.target.files[0]; if (f) setVideo(URL.createObjectURL(f), f.name); };
+$('name').value = qs.get('name') || '';
+$('name').onchange = () => { S = { marks: [], points: [], open: null, window: null, video: S.video }; restore(); draw(); };
+restore();
+if (qs.get('v')) setVideo(qs.get('v'), qs.get('v'));
+// 서버가 건너뛰기(Range)를 못 하면 앞에서부터만 재생됨 → 알려 줌
+v.addEventListener('loadedmetadata', () => {
+  if (v.duration > 5 && (!v.seekable.length || v.seekable.end(0) < 1)) flash('이 주소로는 건너뛰기가 안 돼요 — python3 serve.py로 띄우거나 위 "영상"에서 파일을 고르세요', '#c92a2a');
+});
+
+function flash(text, color) {
+  const f = $('flash'); f.textContent = text; f.style.background = color; f.style.transition = 'none'; f.style.opacity = 1;
+  requestAnimationFrame(() => { f.style.transition = 'opacity .6s .3s'; f.style.opacity = 0; });
+}
+// 재생 중이면 손이 늦은 만큼(보정 × 속도) 앞으로
+function nowT() { return Math.max(0, v.currentTime - (v.paused ? 0 : (+$('react').value || 0) * v.playbackRate)); }
+
+function addMark(kind, extra = {}) {
+  const m = { t: r2(nowT()), kind, ...extra };
+  S.marks.push(m); S.marks.sort((a, b) => a.t - b.t); sel = m;
+  flash(NAMES[kind] + (m.k === 'serve' ? ' 서브' : '') + '  ' + m.t.toFixed(2), COLORS[kind]);
+  store(); draw();
+}
+function togglePoint() {
+  const t = r2(nowT());
+  if (S.open == null) { S.open = t; flash('포인트 시작 ' + t.toFixed(2), COLORS.point); }
+  else { S.points.push([Math.min(S.open, t), Math.max(S.open, t)]); S.points.sort((a, b) => a[0] - b[0]); S.open = null; flash('포인트 끝 ' + t.toFixed(2), COLORS.point); }
+  store(); draw();
+}
+function undo() {
+  // 가장 최근에 넣은 것 = 시각과 상관없이 마지막 동작: 열린 포인트 → 마지막 표시
+  if (S.open != null) { S.open = null; flash('포인트 시작 취소', '#555'); }
+  else if (S.lastAdded === 'point' && S.points.length) { S.points.pop(); flash('포인트 지움', '#555'); }
+  else if (sel) { S.marks = S.marks.filter((m) => m !== sel); sel = null; flash('지움', '#555'); }
+  store(); draw();
+}
+function seek(t) { v.currentTime = Math.max(0, Math.min(v.duration || 1e9, t)); }
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'file') return;
+  const k = e.key;
+  if (k === ' ') { v.paused ? v.play() : v.pause(); }
+  else if (k === 'j' || k === 'J') { S.lastAdded = 'mark'; addMark('near', { k: e.shiftKey ? 'serve' : 'shot' }); }
+  else if (k === 'k' || k === 'K') { S.lastAdded = 'mark'; addMark('far', { k: e.shiftKey ? 'serve' : 'shot' }); }
+  else if (k === 'b' || k === 'B') { S.lastAdded = 'mark'; addMark('bounce'); }
+  else if (k === 'p' || k === 'P') { if (S.open != null) S.lastAdded = 'point'; togglePoint(); }
+  else if (k === 'z' || k === 'Z') undo();
+  else if (k === 'ArrowLeft') seek(v.currentTime - (e.shiftKey ? 5 : 1));
+  else if (k === 'ArrowRight') seek(v.currentTime + (e.shiftKey ? 5 : 1));
+  else if (k === ',') { v.pause(); seek(v.currentTime - 1 / FPS); }
+  else if (k === '.') { v.pause(); seek(v.currentTime + 1 / FPS); }
+  else if ('1234'.includes(k) && k.length === 1) { v.playbackRate = [0.25, 0.5, 0.75, 1][+k - 1]; $('rate').textContent = ['¼', '½', '¾', '1'][+k - 1] + '×'; }
+  else if ((k === '[' || k === ']') && sel) { sel.t = r2(sel.t + (k === '[' ? -1 : 1) / FPS); seek(sel.t); store(); draw(); }
+  else if ((k === 'Delete' || k === 'Backspace') && sel) { S.marks = S.marks.filter((m) => m !== sel); sel = null; store(); draw(); }
+  else if (k === 'q' || k === 'Q') { S.window = [r2(v.currentTime), S.window ? S.window[1] : null]; flash('구간 시작', '#333'); store(); draw(); }
+  else if (k === 'e' || k === 'E') { S.window = [S.window ? S.window[0] : null, r2(v.currentTime)]; flash('구간 끝', '#333'); store(); draw(); }
+  else return;
+  e.preventDefault();
+});
+
+// 멈춘 화면에서 공을 누르면 바운드 + 자리 (원본 영상 픽셀)
+v.addEventListener('click', (e) => {
+  if (!v.paused) { v.pause(); return; }
+  const r = v.getBoundingClientRect();
+  const x = Math.round((e.clientX - r.left) / r.width * v.videoWidth), y = Math.round((e.clientY - r.top) / r.height * v.videoHeight);
+  S.lastAdded = 'mark'; addMark('bounce', { x, y });
+});
+
+function range() {
+  const ts = [...S.marks.map((m) => m.t), ...S.points.flat()];
+  if (S.open != null) ts.push(S.open);
+  const a = S.window && S.window[0] != null ? S.window[0] : ts.length ? Math.min(...ts) - 1 : 0;
+  const b = S.window && S.window[1] != null ? S.window[1] : ts.length ? Math.max(...ts) + 1 : (v.duration || 60);
+  return [Math.max(0, a), Math.max(a + 1, b)];
+}
+// 타임라인은 표시한 범위 주변만 (긴 영상에서도 보이게)
+function tlRange() {
+  const [a, b] = range(); const t = v.currentTime || 0;
+  return [Math.min(a, t - 2), Math.max(b, t + 2)];
+}
+
+function draw() {
+  $('cN').textContent = S.marks.filter((m) => m.kind === 'near').length;
+  $('cF').textContent = S.marks.filter((m) => m.kind === 'far').length;
+  $('cB').textContent = S.marks.filter((m) => m.kind === 'bounce').length;
+  $('cP').textContent = S.points.length;
+  $('inpoint').style.display = S.open != null ? 'block' : 'none';
+  const [a, b] = range();
+  $('win').textContent = `구간 ${a.toFixed(1)} ~ ${b.toFixed(1)}초` + (S.window ? ' (직접 정함)' : '');
+  const list = $('list'); list.innerHTML = '';
+  const rows = [...S.marks.map((m) => ({ t: m.t, m })), ...S.points.map((p) => ({ t: p[0], p }))].sort((x, y) => x.t - y.t);
+  for (const r of rows) {
+    const d = document.createElement('div');
+    if (r.m) {
+      d.innerHTML = `<span class="dot" style="background:${COLORS[r.m.kind]}"></span>${r.m.t.toFixed(2)} ${NAMES[r.m.kind]}${r.m.k === 'serve' ? ' 서브' : ''}${r.m.x != null ? ` (${r.m.x},${r.m.y})` : ''}`;
+      if (r.m === sel) d.className = 'sel';
+      d.onclick = () => { sel = r.m; v.pause(); seek(r.m.t); draw(); };
+    } else {
+      d.innerHTML = `<span class="dot" style="background:${COLORS.point}"></span>${r.p[0].toFixed(2)}~${r.p[1].toFixed(2)} 포인트 <span style="margin-left:auto;color:#c00">×</span>`;
+      d.onclick = (e) => {
+        if (e.target.textContent === '×') { S.points = S.points.filter((p) => p !== r.p); store(); draw(); return; }
+        v.pause(); seek(r.p[0]);
+      };
+    }
+    list.append(d);
+  }
+  drawTL();
+}
+function drawTL() {
+  const tl = $('tl'); tl.innerHTML = '';
+  const [a, b] = tlRange(); const X = (t) => ((t - a) / (b - a) * 100) + '%';
+  for (const p of S.points) {
+    const d = document.createElement('div'); d.className = 'pt'; d.style.left = X(p[0]); d.style.width = ((p[1] - p[0]) / (b - a) * 100) + '%'; tl.append(d);
+  }
+  for (const m of S.marks) { const d = document.createElement('div'); d.className = 'mk ' + m.kind; d.style.left = X(m.t); tl.append(d); }
+  const n = document.createElement('div'); n.className = 'now'; n.style.left = X(v.currentTime || 0); tl.append(n);
+  $('tlA').textContent = a.toFixed(1); $('tlB').textContent = b.toFixed(1);
+}
+$('tl').onclick = (e) => { const r = $('tl').getBoundingClientRect(); const [a, b] = tlRange(); seek(a + (e.clientX - r.left) / r.width * (b - a)); };
+v.addEventListener('timeupdate', () => { $('clock').textContent = v.currentTime.toFixed(2); drawTL(); });
+(function tick() { if (!v.paused) $('clock').textContent = v.currentTime.toFixed(2); requestAnimationFrame(tick); })();
+
+// 정답 파일 (evaltruth.py가 읽는 모양)
+function toTruth() {
+  const pick = (kind) => S.marks.filter((m) => m.kind === kind);
+  return {
+    video: S.video,
+    by: '사람이 label.html로 표시 — ' + new Date().toISOString().slice(0, 10),
+    window: range().map(r2),
+    near_hits: pick('near').map((m) => ({ t: m.t, k: m.k })),
+    far_hits: pick('far').map((m) => ({ t: m.t, k: m.k })),
+    bounces: pick('bounce').map((m) => (m.x != null ? { t: m.t, x: m.x, y: m.y } : { t: m.t })),
+    points: S.points,
+  };
+}
+$('save').onclick = () => {
+  const blob = new Blob([JSON.stringify(toTruth(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ($('name').value.trim() || 'truth') + '.json'; a.click();
+};
+$('loadBtn').onclick = () => $('load').click();
+$('load').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const T = JSON.parse(await f.text());
+  if (!$('name').value.trim()) $('name').value = f.name.replace(/\.json$/, '');
+  S.marks = [
+    ...(T.near_hits || []).map((h) => ({ t: h.t, kind: 'near', k: h.k || 'shot' })),
+    ...(T.far_hits || []).map((h) => ({ t: h.t, kind: 'far', k: h.k || 'shot' })),
+    ...(T.bounces || []).map((b) => ({ ...b, kind: 'bounce' })),
+  ].sort((a, b) => a.t - b.t);
+  S.points = T.points || []; S.open = null; S.window = T.window || null;
+  store(); draw(); if (S.marks[0]) seek(S.marks[0].t - 1);
+};
+$('clear').onclick = () => { if (confirm('이 정답 이름의 표시를 모두 지울까요?')) { S = { marks: [], points: [], open: null, window: null, video: S.video }; sel = null; store(); draw(); } };
+draw();
+</script>
+</body>
+</html>

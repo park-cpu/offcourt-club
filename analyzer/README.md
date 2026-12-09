@@ -74,3 +74,12 @@ YOLO 모델(`models/yolo11s.pt`)은 처음 실행할 때 Ultralytics 공식 저�
 - **60fps 영상**: 규칙이 30fps 기준이라 `half.py 이름` → `events.py --name 이름h`
 - **테니스 공 전용 모델(시험용)**: `models/tracknet/tracknet.pt`(공개 저장소 yastrebksv/TrackNet가 안내하는 학습값, 라이선스 표시 없음 — Mac 시험용만) → `tracknet.py 영상 --name 이름` (30fps 기준, 1분 영상에 약 1분) → `out/이름.tn.jsonl`이 있으면 events.py가 공 후보로 이것만 씀
 - **0.4 공 궤적만으로 랠리**: 공 전용 모델 결과가 있으면 `rally3.py --name 이름 [--players 2]` → `stats.py --name 이름` (소리 · 자세 단계 없이도 됨 — 샷 종류는 안 나눔)
+
+## 정답 만들기 · 비교 (0.4.1~)
+분석이 맞는지 숫자로 재려면 사람이 표시한 정답이 필요함.
+1. `python3 serve.py` (이 폴더에서) → 브라우저로 http://localhost:8767/label.html?v=match3.mp4&name=match3h
+   (영상 파일은 화면 위 '영상'에서 직접 골라도 됨)
+2. 영상을 보며 키로 표시: J 가까운 쪽 타구(Shift+J 서브) · K 먼 쪽 타구(Shift+K 서브) · B 바운드 · P 포인트 시작/끝 · Z 취소 · Space 재생/멈춤 · 1~4 속도 · `,` `.` 한 장면
+   멈춘 화면에서 공을 누르면 바운드 + 자리. 표시는 이 브라우저에 자동 저장
+3. '정답 파일 받기' → `truth/<이름>.json`에 두기
+4. `.venv/bin/python evaltruth.py <이름>` → 타구(가까운 쪽 · 먼 쪽) · 바운드 재현율 · 정밀도, 포인트 놓침 · 합침
