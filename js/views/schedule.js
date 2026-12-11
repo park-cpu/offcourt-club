@@ -151,6 +151,8 @@ export function scheduleView(id) {
       s.date >= t && lateButton(s, myRow),
       // 경기 시간이 끝나면 결과 보기 (v1.13.3~)
       u && scheduleEnded(s) && (kindOf(s) === 'practice' ? h('a', { class: 'btn primary grow', href: `#/play/${s.id}/att` }, '출석 보기 ›') : h('a', { class: 'btn primary grow', href: `#/play/${s.id}/${kindOf(s) === 'cup' ? 'cup' : 'done'}` }, kindOf(s) === 'cup' ? '대회 결과 ›' : '결과 보기 ›')),
+      // 예상 대진 (v1.53.0~): 미래 매치 일정도 대진 화면에서 미리 짜 볼 수 있음
+      u && s.date > t && kindOf(s) === 'match' && h('a', { class: 'btn ghost grow', href: `#/play/${s.id}/draw` }, '예상 대진 ›'),
       u && s.date <= t && !scheduleEnded(s) && h('a', { class: 'btn primary grow', href: `#/play/${s.id}` }, kindOf(s) === 'practice' ? '출석 · 커리큘럼 ›' : kindOf(s) === 'cup' ? '대회 진행 ›' : '출석 · 대진 ›')
     ),
     // 연습 일정은 훈련 커리큘럼 (v1.31.0~)
@@ -208,10 +210,11 @@ export async function toggleRsvp(s) {
   const id = `${s.id}_${u.id}`;
   const existing = state.attendance.find((a) => a.id === id);
   if (existing) {
-    if (matchesOf(s.id).some((m) => [...m.teamA, ...m.teamB].includes(u.id)))
+    if (matchesOf(s.id).some((m) => m.status !== 'queued' && [...m.teamA, ...m.teamB].includes(u.id)))
       return toast('이미 경기 기록이 있어 취소할 수 없어요');
+    const planned = matchesOf(s.id).some((m) => m.status === 'queued' && [...m.teamA, ...m.teamB].includes(u.id));
     await remove('attendance', id);
-    toast('취소했어요');
+    toast(planned ? "취소했어요. 예상 대진에 들어 있어 등록한 사람이 '다시 짜기'를 하면 빠져요" : '취소했어요');
   } else {
     const cap = capacityOf(s);
     const n = attendanceOf(s.id).length;

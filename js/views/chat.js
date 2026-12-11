@@ -18,14 +18,14 @@ const clock = (t) => { const d = new Date(t); return `${two(d.getHours())}:${two
 
 // 늦참 표시 글: '⏰ 20분 늦어요 · 07:20쯤'
 export function lateText(a, s) {
-  if (!a?.late || a.arrived) return '';
+  if (!a?.late || (a.arrived && !a.auto)) return ''; // 기본 출석 일정은 arrived가 늘 켜져 있음
   const eta = s ? clock(scheduleTime(s, 'start') + a.late * 60000) : '';
   return `⏰ ${a.late >= 60 ? '1시간 넘게' : a.late + '분'} 늦어요${eta ? ` · ${eta}쯤` : ''}`;
 }
 
 // 늦어요 버튼 (내 참가 줄이 있고 도착 전, 일정이 안 끝났을 때)
 export function lateButton(s, myRow) {
-  if (!myRow || myRow.arrived || myRow.waiting || scheduleEnded(s)) return null;
+  if (!myRow || (myRow.arrived && !myRow.auto) || myRow.absent || myRow.waiting || scheduleEnded(s)) return null;
   return h('button', { class: 'btn ghost late-btn' + (myRow.late ? ' on' : ''), onclick: () => lateSheet(s, myRow) }, myRow.late ? `⏰ ${myRow.late >= 60 ? '1시간+' : myRow.late + '분'}` : '⏰ 늦어요');
 }
 

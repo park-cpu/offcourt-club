@@ -125,7 +125,7 @@ async function deletePlayer(p, closeSheet) {
     const t = today();
     await batch([
       { type: 'put', col: 'players', doc: { ...p, active: false, deleted: true, deletedAt: Date.now() } },
-      ...state.attendance.filter((a) => a.playerId === p.id && !a.arrived && (a.date || '') >= t).map((a) => ({ type: 'del', col: 'attendance', id: a.id })),
+      ...state.attendance.filter((a) => a.playerId === p.id && (!a.arrived || a.auto) && (a.date || '') >= t).map((a) => ({ type: 'del', col: 'attendance', id: a.id })),
     ]);
   } else {
     const mine = (col) => (state[col] || []).filter((x) => x.playerId === p.id).map((x) => ({ type: 'del', col, id: x.id }));

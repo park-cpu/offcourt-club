@@ -38,7 +38,8 @@ function categories(range) {
   const from = (fn) => [...st.entries()].map(([id, s]) => [id, fn(s, id)]);
 
   const attend = new Map();
-  for (const a of state.attendance) if (a.arrived && !a.isGuest && inR(a.date || '')) attend.set(a.playerId, (attend.get(a.playerId) || 0) + 1);
+  const today = ymd(new Date()); // 기본 출석 일정(v1.53.0~)은 그날이 돼야 셈
+  for (const a of state.attendance) if (a.arrived && !a.isGuest && inR(a.date || '') && (!a.auto || (a.date || '') <= today)) attend.set(a.playerId, (attend.get(a.playerId) || 0) + 1);
   const ofMap = (mp) => [...mp.entries()];
 
   return [

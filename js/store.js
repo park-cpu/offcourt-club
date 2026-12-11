@@ -18,9 +18,37 @@ export const subscribe = (fn) => listeners.add(fn);
 let derivedCache = null;
 let timer = null;
 
+// 기본 출석 (v1.53.0~, 사용자 지정): 이 날짜부터의 일정은 참가 확정(대기 아님)이면 모두 출석으로 보고, 빠진 사람만 absent로 표시
+//   → state.attendance의 arrived를 여기서 다시 계산(auto: true). 예전 일정은 도착 체크(arrived) 그대로
+//   코인 · 볼 · 참여 횟수 · 출석왕은 일정 날짜가 된 뒤에만 셈 (rewardAtt)
+export const AUTO_ATTEND_FROM = '2026-12-12';
+let rawAtt = [];
+function normalizeAtt() {
+  const sched = new Map(state.schedules.map((s) => [s.id, s]));
+  const order = new Map();
+  for (const a of [...rawAtt].sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))) {
+    const l = order.get(a.scheduleId) || [];
+    l.push(a.id);
+    order.set(a.scheduleId, l);
+  }
+  return rawAtt.map((a) => {
+    const s = sched.get(a.scheduleId);
+    if (!s || (s.date || '') < AUTO_ATTEND_FROM) return a;
+    const cap = Math.max(0, Number(s.capacity) || 0);
+    const waiting = cap > 0 && order.get(a.scheduleId).indexOf(a.id) >= cap;
+    return { ...a, arrived: !a.absent && !waiting, auto: true };
+  });
+}
+const rewardAtt = () => {
+  const t = today();
+  return state.attendance.filter((a) => !a.auto || (a.date || '') <= t);
+};
+
 export async function startStore() {
   await db.start((col, docs) => {
-    state[col] = docs;
+    if (col === 'attendance') rawAtt = docs;
+    else state[col] = docs;
+    if (col === 'attendance' || col === 'schedules') state.attendance = normalizeAtt();
     derivedCache = null;
     clearTimeout(timer);
     timer = setTimeout(() => listeners.forEach((fn) => fn()), 16);
@@ -71,8 +99,9 @@ export function derived() {
   const guests = guestsMap();
   const { ratings, deltas, spDeltas } = computeRatings(players, guests, state.matches);
   const allStats = computeStats(players, state.matches, spDeltas, null);
-  const coins = computeCoins(players, state.attendance, state.coinLogs, state.matches, settings());
-  const balls = computeBalls(players, state.attendance, state.matches, state.purchases, weekStart, ballRulesAt, weekRules, state.ballLogs || []);
+  const att = rewardAtt();
+  const coins = computeCoins(players, att, state.coinLogs, state.matches, settings());
+  const balls = computeBalls(players, att, state.matches, state.purchases, weekStart, ballRulesAt, weekRules, state.ballLogs || []);
   derivedCache = { ratings, deltas, spDeltas, allStats, coins, balls };
   return derivedCache;
 }
@@ -144,7 +173,7 @@ export const kindOf = (s) => (s?.kind === 'practice' || s?.kind === 'cup' ? s.ki
 export const sessionCounts = (range) => {
   const kinds = new Map(state.schedules.map((s) => [s.id, kindOf(s)]));
   const out = new Map();
-  for (const a of state.attendance) {
+  for (const a of rewardAtt()) {
     if (!a.arrived || a.isGuest || !kinds.has(a.scheduleId)) continue;
     if (range && !(a.date >= range.start && a.date <= range.end)) continue;
     const c = out.get(a.playerId) || { match: 0, practice: 0, last: '' };

@@ -11,10 +11,12 @@
 //   복식 = 같은 성별끼리만: 남 2:2 또는 여 2:2
 //   혼복 = 한 코트 4명에 남 · 여가 섞임: 남3 · 여1(남남 vs 남녀) / 남2 · 여2(남녀 vs 남녀) / 남1 · 여3(남녀 vs 여여)
 //   성별을 모르는 사람(성별 미입력 게스트 등)은 복식 · 혼복 자동 대진에서 빠짐
+//   balanced (v1.53.0~ '자동', 사용자 지정 — 여자 짝수일 때) = 남 2:2 · 여 2:2 · 남녀 vs 남녀만 (남3·여1 같은 섞임 없음)
+//     여자가 홀수면 화면(play.js)이 성별을 모두 같게 보고 doubles로 부름 = 성별 상관없이 복식
 // ─────────────────────────────────────────────────────────────
 
-const PARTNER_PENALTY = 80;
-const OPPONENT_PENALTY = 25;
+const PARTNER_PENALTY = 300; // v1.53.0~ 80 → 300: 같은 파트너 반복은 거의 안 나오게 (사용자 지정 '중복 없게')
+const OPPONENT_PENALTY = 40;
 // 연속 출전 벌점 (v1.27.9~): 방금 경기를 마친 사람은 '경기 1개 더 한 사람'만큼 뒤로 → 쉬던 사람이 먼저 들어감
 //   사람이 모자라면 그래도 들어감 (금지가 아니라 '되도록 피하기')
 export const REST_PENALTY = 1;
@@ -51,6 +53,7 @@ export function capacity({ pool, courts, format, genders = new Map() }) {
   const m = pool.filter((id) => sexOf(genders, id) === 'M').length;
   const f = pool.filter((id) => sexOf(genders, id) === 'F').length;
   if (format === 'mixed') return Math.min(courts.length, Math.floor((m + f) / 4), m, f);
+  if (format === 'balanced') return Math.min(courts.length, Math.floor((m - (m % 2) + f - (f % 2)) / 4));
   return Math.min(courts.length, Math.floor(m / 4) + Math.floor(f / 4));
 }
 
@@ -61,12 +64,18 @@ export function groupOk(g, format, genders = new Map()) {
   const m = g.filter((id) => sexOf(genders, id) === 'M').length;
   const f = g.filter((id) => sexOf(genders, id) === 'F').length;
   if (format === 'doubles') return m === 4 || f === 4;
+  if (format === 'balanced') return m === 4 || f === 4 || (m === 2 && f === 2);
   return m >= 1 && f >= 1 && m + f === 4;
 }
 
 /** 한 코트 선수로 만들 수 있는 팀 나누기 (성별 규칙에 맞는 것만) */
 export function splitsOf(g, format, genders = new Map()) {
   if (format === 'singles') return [[[g[0]], [g[1]]]];
+  if (format === 'balanced') {
+    const men = g.filter((id) => sexOf(genders, id) === 'M');
+    const women = g.filter((id) => sexOf(genders, id) === 'F');
+    if (men.length === 2 && women.length === 2) return splitsOf(g, 'mixed', genders);
+  }
   if (format === 'mixed') {
     const men = g.filter((id) => sexOf(genders, id) === 'M');
     const women = g.filter((id) => sexOf(genders, id) === 'F');
@@ -146,6 +155,25 @@ export function generate({ pool, courts, format, ratings, todayMatches, genders 
         if (groups.length === n) break;
       }
       return groups.length === n ? groups : null;
+    }
+    if (format === 'balanced') {
+      // 코트마다 남4 · 여4 · 남2여2 중 우선순위 앞쪽 사람이 가장 많이 들어가는 구성을 고름
+      const rest = order.slice();
+      while (groups.length < n) {
+        const men = rest.filter((id) => sexOf(genders, id) !== 'F');
+        const women = rest.filter((id) => sexOf(genders, id) === 'F');
+        let best = null;
+        for (const [nm, nf] of [[4, 0], [0, 4], [2, 2]]) {
+          if (men.length < nm || women.length < nf) continue;
+          const g = [...men.slice(0, nm), ...women.slice(0, nf)];
+          const score = g.reduce((a, id) => a + rest.indexOf(id), 0);
+          if (!best || score < best.score) best = { g, score };
+        }
+        if (!best) return null;
+        best.g.forEach((id) => rest.splice(rest.indexOf(id), 1));
+        groups.push(best.g);
+      }
+      return groups;
     }
     const rest = order.slice();
     while (groups.length < n) {

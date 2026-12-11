@@ -1,6 +1,6 @@
 import { h, sheet, toast, field, select, go, confirmSheet, empty } from '../ui.js';
 import {
-  state, me, isAdmin, today, fmtDate, attendanceOf, matchesOf, scheduleById, courtsOf, person, derived, activePlayers, isGuestId, ratingOf, ratingMap, rosterOf, scheduleEnded, scheduleTime, addDays, kindOf,
+  state, me, isAdmin, today, fmtDate, AUTO_ATTEND_FROM, attendanceOf, matchesOf, scheduleById, courtsOf, person, derived, activePlayers, isGuestId, ratingOf, ratingMap, rosterOf, scheduleEnded, scheduleTime, addDays, kindOf,
 } from '../store.js';
 import { put, remove, batch, uid, db } from '../db.js';
 import { generate, capacity, groupOk, splitsOf } from '../matchmaker.js';
@@ -20,9 +20,12 @@ const typeEntries = () => Object.entries(MATCH_TYPES).filter(([k]) => k !== 'coi
 const prefs = {
   get: () => {
     try {
-      return { format: 'doubles', type: 'coin', ...JSON.parse(localStorage.getItem('offcourt-play') || '{}') };
+      const x = { format: 'auto', type: 'coin', ...JSON.parse(localStorage.getItem('offcourt-play') || '{}') };
+      // v1.53.0~ 기본 방식 '자동'(성별 규칙) — 예전에 기억한 방식은 한 번 '자동'으로 바꿔 줌
+      if (!x.v) Object.assign(x, { format: 'auto', v: 2 });
+      return x;
     } catch {
-      return { format: 'doubles', type: 'coin' };
+      return { format: 'auto', type: 'coin', v: 2 };
     }
   },
   set: (p) => localStorage.setItem('offcourt-play', JSON.stringify({ ...prefs.get(), ...p })),
@@ -103,14 +106,16 @@ function attendanceTab(s) {
   const notIn = activePlayers().filter((p) => !att.some((a) => a.playerId === p.id));
   const coin = state.settings.find((x) => x.id === 'main')?.attendCoin ?? 1;
 
+  // 기본 출석 일정 (v1.53.0~): 모두 출석으로 시작, 안 온 사람만 눌러서 '빠짐'
+  const auto = att.some((a) => a.auto) || (s.date || '') >= AUTO_ATTEND_FROM;
   const row = (a) =>
     h(
       'li',
-      { class: 'att-row' + (a.arrived ? ' on' : '') + (a.left ? ' left' : '') },
+      { class: 'att-row' + (a.arrived ? ' on' : '') + (a.left ? ' left' : '') + (a.absent ? ' absent' : '') },
       h('button', { class: 'att-toggle', onclick: () => setArrived(a, !a.arrived), 'aria-pressed': a.arrived }, h('span', { class: 'box' }, a.arrived ? '✓' : ''), nameTag(a.playerId)),
       a.arrived
-        ? practice ? h('span', { class: 'muted small' }, '도착') : h('button', { class: 'chip' + (a.left ? ' on' : ''), onclick: () => setLeft(a, !a.left) }, a.left ? '귀가함' : '귀가')
-        : a.late && !a.waiting ? h('span', { class: 'late-tag' }, lateText(a, s)) : h('span', { class: 'muted small' }, a.waiting ? `대기 ${a.waitNo}` : '미도착')
+        ? [auto && a.late && h('span', { class: 'late-tag' }, lateText(a, s)), practice ? h('span', { class: 'muted small' }, auto ? '' : '도착') : h('button', { class: 'chip' + (a.left ? ' on' : ''), onclick: () => setLeft(a, !a.left) }, a.left ? '귀가함' : '귀가')]
+        : a.late && !a.waiting && !a.absent ? h('span', { class: 'late-tag' }, lateText(a, s)) : h('span', { class: 'muted small' }, a.waiting ? `대기 ${a.waitNo}` : auto ? '빠짐' : '미도착')
     );
 
   return h(
@@ -119,7 +124,9 @@ function attendanceTab(s) {
     h(
       'section',
       { class: 'block' },
-      h('div', { class: 'row between' }, h('h2', {}, `도착 ${arrived.length} / ${att.length}명`), h('span', { class: 'muted small' }, `도착 체크 시 코인 +${coin}`)),
+      auto
+        ? [h('div', { class: 'row between' }, h('h2', {}, `출석 ${arrived.length} / ${att.length}명`), h('span', { class: 'muted small' }, `출석 코인 +${coin}`)), h('p', { class: 'muted small' }, '참가 신청한 사람은 모두 출석이에요. 안 온 사람만 눌러서 빼 주세요.')]
+        : h('div', { class: 'row between' }, h('h2', {}, `도착 ${arrived.length} / ${att.length}명`), h('span', { class: 'muted small' }, `도착 체크 시 코인 +${coin}`)),
       att.length ? h('ul', { class: 'att-list' }, att.map(row)) : h('p', { class: 'muted' }, '참가 신청한 사람이 없어요. 아래에서 바로 추가하세요.'),
       !practice && h('p', { class: 'muted small' }, '귀가: 출석은 유지하고 다음 대진에서만 빠져요.')
     ),
@@ -147,7 +154,8 @@ async function setArrived(a, v) {
   const mine = matchesOf(a.scheduleId).filter((m) => [...m.teamA, ...m.teamB].includes(a.playerId));
   // 실제로 뛴(진행 중 · 끝난) 경기가 있을 때만 막음. 다음 경기(대진표)에만 있으면 풀 수 있음 (v1.27.9~)
   if (!v && mine.some((m) => m.status !== 'queued')) return toast('경기 기록이 있어 해제할 수 없어요');
-  await put('attendance', { ...a, arrived: v, left: v ? a.left : false, arrivedBy: me().id });
+  // 기본 출석 일정은 absent(빠짐)로 기록 (v1.53.0~)
+  await put('attendance', { ...a, arrived: v, absent: !v, left: v ? a.left : false, arrivedBy: me().id });
   if (!v && mine.length) toast(`다음 경기 ${mine.length}개에 들어 있어요. 대진 탭에서 수정하거나 '남은 대진표 다시 짜기'를 눌러 주세요`);
 }
 async function setLeft(a, v) {
@@ -210,11 +218,14 @@ function drawTab(s) {
   const freeCourts = courts.filter((c) => !playing.some((m) => m.court === c));
   const p = prefs.get();
   const per = p.format === 'singles' ? 2 : 4;
-  const genders = genderMap(here, p.format);
+  const F = fmtFor(p.format, here);
+  const genders = F.genders;
   const raw = rawGenders();
   const lone = loneOf(here, p.format, raw);
+  const early = isEarly(s);
+  const count = planCount.get(s.id) || (early ? defaultCount(s, courts) : PLAN_GAMES);
   // 대진표는 도착한 사람 전체 · 코트 전체 기준으로 짬 (지금 경기 중인 사람은 다음 경기부터)
-  const cap = capacity({ pool: here, courts, format: p.format, genders });
+  const cap = capacity({ pool: here, courts, format: F.format, genders });
   const poolM = pool.filter((id) => raw.get(id) === 'M').length;
   const poolF = pool.filter((id) => raw.get(id) === 'F').length;
   const noGender = pool.filter((id) => !raw.get(id)).length;
@@ -232,7 +243,7 @@ function drawTab(s) {
     if (!m) {
       // 다음 경기 선수가 아직 다른 코트에서 뛰는 중이라 기다리는 코트 → 쉬는 사람으로 바로 한 경기 (v1.27.8~)
       const ready = queued.some((q) => ids(q).every((id) => here.includes(id) && !busy.has(id)));
-      const now = !drawLocked(s) && !ready && capacity({ pool, courts: [c], format: p.format, genders }) > 0;
+      const now = !early && !drawLocked(s) && !ready && capacity({ pool, courts: [c], format: F.format, genders }) > 0;
       return h(
         'div',
         { class: 'court empty-court' },
@@ -259,7 +270,7 @@ function drawTab(s) {
 
   const canAuto = cap > 0;
   const autoLabel = canAuto
-    ? `${FORMAT_LABEL[p.format]} 대진표 ${PLAN_GAMES}경기 자동 만들기${queued.length ? ' (뒤에 추가)' : ''}`
+    ? `${early ? '예상 대진' : (FORMAT_LABEL[p.format] || '자동') + ' 대진표'} ${count}경기 만들기${queued.length ? ' (뒤에 추가)' : ''}`
     : p.format === 'mixed'
         ? '남 · 여가 섞여 4명 이상(남 1명 · 여 1명 이상) 필요해요'
         : p.format === 'doubles'
@@ -273,10 +284,12 @@ function drawTab(s) {
     !drawLocked(s) && h(
       'section',
       { class: 'block' },
-      h('div', { class: 'row between' }, h('h2', {}, '대진 만들기'), h('button', { class: 'link small', onclick: guideSheet }, '처음이세요? 만드는 순서 ›')),
+      h('div', { class: 'row between' }, h('h2', {}, early ? '예상 대진' : '대진 만들기'), h('button', { class: 'link small', onclick: guideSheet }, '처음이세요? 만드는 순서 ›')),
+      early && h('p', { class: 'muted small' }, `참가 신청한 ${here.length}명이 모두 온다고 보고 미리 짜 봐요. 시작 시간이 되면 코트가 빌 때마다 순서대로 들어가요. 빠지는 사람이 생기면 '다시 짜기'를 눌러 주세요.`),
       h('div', { class: 'summary3' }, sum('대진 가능', pool.length + '명'), sum('빈 코트', `${freeCourts.length}/${courts.length}`), sum('진행 중', playing.length + '경기')),
-      h('div', { class: 'seg small' }, segBtn('format', 'doubles', '복식'), segBtn('format', 'mixed', '혼복'), segBtn('format', 'singles', '단식')),
-      p.format !== 'singles' && h('p', { class: 'muted small' }, `${p.format === 'mixed' ? '혼복: 남3·여1 / 남2·여2 / 남1·여3' : '복식: 남 2:2 · 여 2:2 (성별 안 섞음)'} · 대기 남 ${poolM} · 여 ${poolF}${noGender ? ` · 성별 미입력 ${noGender}명 제외` : ''}`),
+      h('div', { class: 'seg small' }, segBtn('format', 'auto', '자동'), segBtn('format', 'doubles', '복식'), segBtn('format', 'mixed', '혼복'), segBtn('format', 'singles', '단식')),
+      p.format === 'auto' && h('p', { class: 'muted small' }, `${autoInfo(F)} · 레이팅 균형 · 같은 짝 반복 없게 · 경기 수 고르게`),
+      p.format !== 'singles' && p.format !== 'auto' && h('p', { class: 'muted small' }, `${p.format === 'mixed' ? '혼복: 남3·여1 / 남2·여2 / 남1·여3' : '복식: 남 2:2 · 여 2:2 (성별 안 섞음)'} · 대기 남 ${poolM} · 여 ${poolF}${noGender ? ` · 성별 미입력 ${noGender}명 제외` : ''}`),
       // 복식인데 한 성별이 1~3명뿐이면 그 사람들은 자동 대진에 못 들어감 → 미리 알림
       p.format === 'doubles' && lone && h('p', { class: 'muted small' }, `${raw.get(lone) === 'F' ? '여' : '남'} 1명이라 ${person(lone).name}님은 성별 상관없이 섞어서 대진해요`),
       p.format === 'doubles' &&
@@ -288,7 +301,8 @@ function drawTab(s) {
         })(),
       h('div', { class: 'seg small' }, typeEntries().map(([k, v]) => segBtn('type', k, v.label))),
       h('p', { class: 'muted small' }, MATCH_TYPES[p.type].desc),
-      h('button', { class: 'btn primary block', disabled: !canAuto, onclick: () => autoDraw(s, p) }, autoLabel),
+      canAuto && h('div', { class: 'row between plan-count' }, h('span', { class: 'muted small' }, '만들 경기 수'), h('div', { class: 'stepper small' }, h('button', { onclick: () => { planCount.set(s.id, Math.max(1, count - 1)); window.dispatchEvent(new Event('rerender')); } }, '−'), h('span', { class: 'num' }, count), h('button', { onclick: () => { planCount.set(s.id, Math.min(40, count + 1)); window.dispatchEvent(new Event('rerender')); } }, '+'))),
+      h('button', { class: 'btn primary block', disabled: !canAuto, onclick: () => autoDraw(s, p, false, count) }, autoLabel),
       h('button', { class: 'btn ghost block', onclick: () => manualSheet(s, pool, freeCourts.length ? freeCourts : courts, p) }, '직접 대진 만들기')
     ),
     playing.length > 0 && h('div', { class: 'row end' }, shareButton('대진 카톡 공유', () => drawText(s))),
@@ -341,6 +355,34 @@ const genderMap = (here = [], format) => {
   if (lone) g.set(lone, g.get(lone) === 'F' ? 'M' : 'F');
   return g;
 };
+// '자동' 방식 (v1.53.0~, 사용자 지정): 그날 참가자 중 여자가 짝수면 남 2:2 · 여 2:2 · 남녀 vs 남녀(balanced),
+//   여자가 홀수면 성별 상관없이 그냥 복식. 성별 미입력은 남자로 봄
+const fmtFor = (format, here = []) => {
+  if (format !== 'auto') return { format, genders: genderMap(here, format) };
+  const g = rawGenders();
+  const f = here.filter((id) => g.get(id) === 'F').length;
+  if (f > 0 && f % 2 === 0) {
+    const m = new Map(g);
+    here.forEach((id) => m.get(id) !== 'F' && m.set(id, 'M'));
+    return { format: 'balanced', genders: m, f };
+  }
+  return { format: 'doubles', genders: new Map(here.map((id) => [id, 'M'])), f };
+};
+// 저장할 경기 방식 이름: 남녀가 섞이면 혼복
+const matchFormat = (format, A, B) => {
+  if (format === 'singles' || format === 'mixed') return format;
+  const g = rawGenders();
+  const all = [...A, ...B];
+  return all.some((id) => g.get(id) === 'F') && all.some((id) => g.get(id) !== 'F') ? 'mixed' : 'doubles';
+};
+const autoInfo = (F) => (F.f > 0 && F.f % 2 === 0 ? `자동: 여 ${F.f}명(짝수) → 남 2:2 · 여 2:2 · 남녀 vs 남녀` : F.f > 0 ? `자동: 여 ${F.f}명(홀수) → 성별 상관없이 복식` : '자동: 성별 상관없이 복식');
+// 예상 대진 (v1.53.0~): 시작 전이면 경기를 바로 시작하지 않고 모두 '다음 경기'로 만들어 둠
+const isEarly = (s) => Date.now() < scheduleTime(s, 'start');
+const planCount = new Map(); // 일정 id → 만들 경기 수
+const defaultCount = (s, courts) => {
+  const min = Math.max(30, (scheduleTime(s, 'end') - scheduleTime(s, 'start')) / 60000);
+  return courts.length * Math.max(1, Math.round(min / 30));
+};
 const sum = (l, v) => h('div', {}, h('strong', {}, v), h('span', {}, l));
 const avgR = (ids) => Math.round(ids.reduce((a, id) => a + ratingOf(id), 0) / ids.length);
 
@@ -373,13 +415,13 @@ function fixType(type, teamIds, notes, where) {
 }
 
 // replace = '남은 대진표 다시 짜기': 진행 중 경기는 두고 다음 경기만 지금 인원으로 새로 (v1.27.9~)
-async function autoDraw(s, p, replace = false) {
+async function autoDraw(s, p, replace = false, count = PLAN_GAMES) {
   if (!requireLogin()) return;
   if (drawLocked(s)) return toast('경기 시간이 끝나 새 대진을 만들 수 없어요');
   const old = queueOf(matchesOf(s.id));
   if (replace) {
     if (!(await confirmSheet('남은 대진표 다시 짜기', `다음 경기 ${old.length}개를 지금 도착한 사람으로 새로 짤까요?\n진행 중인 경기는 그대로예요.`, '다시 짜기'))) return;
-  } else if (old.length && !(await confirmSheet('대진표 더 만들기', `아직 다음 경기가 ${old.length}개 남아 있어요.\n그 뒤에 ${PLAN_GAMES}경기를 더 만들까요?`, '더 만들기'))) return;
+  } else if (old.length && !(await confirmSheet('대진표 더 만들기', `아직 다음 경기가 ${old.length}개 남아 있어요.\n그 뒤에 ${count}경기를 더 만들까요?`, '더 만들기'))) return;
   // 여러 사람이 동시에 누르면 한 번만 (일정 문서에 15초 잠금, 내가 건 잠금은 통과)
   const at = Date.now();
   const by = me().id;
@@ -389,10 +431,12 @@ async function autoDraw(s, p, replace = false) {
   const ms = matchesOf(s.id).filter((m) => !(replace && m.status === 'queued'));
   const playing = ms.filter((m) => m.status === 'playing');
   const here = attendanceOf(s.id).filter((a) => a.arrived && !a.left).map((a) => a.playerId);
-  const genders = genderMap(here, p.format);
+  const F = fmtFor(p.format, here);
+  const genders = F.genders;
   const ratings = ratingMap(here);
   const queued = queueOf(ms);
-  const total = replace ? Math.max(old.length, 1) : PLAN_GAMES;
+  const total = replace ? Math.max(old.length, 1) : count;
+  const early = isEarly(s); // 시작 전 = 예상 대진: 바로 시작하지 않고 모두 '다음 경기'로
   let seq = queued.length ? (queued[queued.length - 1].seq ?? 0) + 1 : 0;
   const sim = [...ms];
   const out = [];
@@ -407,23 +451,26 @@ async function autoDraw(s, p, replace = false) {
     let court;
     let now = false;
     let justPlayed = new Set();
+    let fin = null;
     if (freeNow.length) {
       court = freeNow.shift();
       now = true;
     } else if (active.length) {
-      const fin = active.shift();
+      fin = active.shift();
       court = fin.court || courts[0];
       justPlayed = new Set(ids(fin));
     } else court = courts[0];
     const busyNow = new Set(active.flatMap(ids));
-    const plan = generate({ pool: here.filter((id) => !busyNow.has(id)), courts: [court], format: p.format, ratings, todayMatches: sim, genders, justPlayed });
+    const plan = generate({ pool: here.filter((id) => !busyNow.has(id)), courts: [court], format: F.format, ratings, todayMatches: sim, genders, justPlayed });
     if (!plan.length) {
+      // 이 코트에 넣을 조합이 없으면 코트를 잃지 않게 다시 뒤로 (v1.53.0~)
+      if (fin) active.push(fin);
       if (!active.length && !freeNow.length) break;
       continue;
     }
     const x = plan[0];
-    const m = newMatch(s, court, p.format, p.type, x.teamA, x.teamB, t++);
-    if (now) m.type = fixType(p.type, ids(m), notes, `코트 ${court}`);
+    const m = newMatch(s, court, matchFormat(p.format, x.teamA, x.teamB), p.type, x.teamA, x.teamB, t++);
+    if (now && !early) m.type = fixType(p.type, ids(m), notes, `코트 ${court}`);
     else Object.assign(m, { status: 'queued', seq: seq++ });
     out.push(m);
     sim.push(m);
@@ -478,11 +525,12 @@ const teamText = (t) => t.map((id) => person(id).name).join('·');
 // 빈 코트 하나를 지금 쉬는 사람으로 바로 채움 (대진표와 따로)
 async function fillNow(s, court, pool, p) {
   if (!requireLogin()) return;
-  const plan = generate({ pool, courts: [court], format: p.format, ratings: ratingMap(pool), todayMatches: matchesOf(s.id), genders: genderMap(attendanceOf(s.id).filter((a) => a.arrived && !a.left).map((a) => a.playerId), p.format) });
+  const F = fmtFor(p.format, attendanceOf(s.id).filter((a) => a.arrived && !a.left).map((a) => a.playerId));
+  const plan = generate({ pool, courts: [court], format: F.format, ratings: ratingMap(pool), todayMatches: matchesOf(s.id), genders: F.genders });
   if (!plan.length) return toast('대진을 만들 수 없어요');
   const notes = [];
   const x = plan[0];
-  const m = newMatch(s, court, p.format, p.type, x.teamA, x.teamB);
+  const m = newMatch(s, court, matchFormat(p.format, x.teamA, x.teamB), p.type, x.teamA, x.teamB);
   m.type = fixType(p.type, ids(m), notes, `코트 ${court}`);
   await put('matches', m);
   toast(notes[0] || `코트 ${court} 시작 · ${teamText(x.teamA)} vs ${teamText(x.teamB)}`);
@@ -507,7 +555,8 @@ function queueBlock(s, queued, { playing, busy, here, courts, pool, p, gamesToda
     'section',
     { class: 'block' },
     h('div', { class: 'row between' }, h('h2', {}, `다음 경기 ${queued.length}`), h('span', { class: 'muted small' }, '코트가 비면 순서대로 자동 시작')),
-    !locked && h('button', { class: 'btn ghost block small', onclick: () => autoDraw(s, p, true) }, '↻ 남은 대진표 다시 짜기 (늦게 온 · 귀가한 사람 반영)'),
+    !locked && !isEarly(s) && free.length > 0 && queued.some((m) => ids(m).every((id) => hereSet.has(id) && !busy.has(id))) && h('button', { class: 'btn primary block', onclick: () => startNext(s, free[0]) }, `빈 코트 ${free.length}곳에 다음 경기 시작`),
+    !locked && h('button', { class: 'btn ghost block small', onclick: () => autoDraw(s, p, true) }, isEarly(s) ? '↻ 예상 대진 다시 짜기 (참가자 바뀐 것 반영)' : '↻ 남은 대진표 다시 짜기 (늦게 온 · 귀가한 사람 반영)'),
     h(
       'ol',
       { class: 'queue-list' },
@@ -518,6 +567,7 @@ function queueBlock(s, queued, { playing, busy, here, courts, pool, p, gamesToda
           'li',
           { class: 'queue-row' },
           h('span', { class: 'queue-no' }, i + 1),
+          isEarly(s) && m.court && h('small', { class: 'muted queue-court' }, `코트 ${m.court}`),
           h(
             'div',
             { class: 'grow' },
@@ -529,7 +579,7 @@ function queueBlock(s, queued, { playing, busy, here, courts, pool, p, gamesToda
             h(
               'div',
               { class: 'queue-btns' },
-              ready && free.length > 0 && h('button', { class: 'btn small primary', onclick: () => startQueued(s, m, free[0]) }, '시작'),
+              ready && free.length > 0 && !isEarly(s) && h('button', { class: 'btn small primary', onclick: () => startQueued(s, m, free[0]) }, '시작'),
               h('button', { class: 'btn small ghost', onclick: () => manualSheet(s, pool, courts, p, m) }, '수정'),
               h('button', { class: 'btn small ghost', onclick: () => dropQueued(m) }, '빼기')
             )
@@ -584,7 +634,7 @@ function manualSheet(s, pool, courts, p, edit) {
     const label = (id) => `${person(id).name}${person(id).gender ? ` (${person(id).gender === 'M' ? '남' : '여'})` : ''}${queuedEdit || free.has(id) ? '' : ' · 경기중/귀가'}`;
     const opts = [['', '선택'], ...all.map((id) => [id, label(id)])];
     const court = select({ class: 'input' }, courtList.map((c) => [c, `코트 ${c}`]), edit?.court && courtList.includes(edit.court) ? edit.court : courtList[0]);
-    const format = select({ class: 'input' }, Object.entries(FORMAT_LABEL), edit?.format || p.format);
+    const format = select({ class: 'input' }, Object.entries(FORMAT_LABEL), edit?.format || (p.format === 'auto' ? 'doubles' : p.format));
     const type = select({ class: 'input' }, typeEntries().map(([k, v]) => [k, v.label]), edit?.type || p.type);
     const pre = edit ? (edit.teamA.length === 1 ? [edit.teamA[0], '', edit.teamB[0], ''] : [...edit.teamA, ...edit.teamB]) : ['', '', '', ''];
     const slots = pre.map((v) => select({ class: 'input' }, opts, v));

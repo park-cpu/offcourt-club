@@ -70,6 +70,11 @@
 - 경기 = matches(type 'official' → 레이팅 · 시즌 순위 반영), id 고정(`cupMatchId` m_일정_g조_n · k라운드_자리 · k3) → 여러 기기가 만들어도 하나. 'queued' + seq로 만들어 기존 `startNext`가 빈 코트에 넣음. 본선 다음 라운드 · 3·4위전은 대회 탭을 볼 때 `advance`가 자동으로. 점수 시트는 m.cup이면 대회 시작 점수 · 선취 게임 · 공식전 고정
 - 마치기 = result 저장 + 볼 상금 ballLogs(id `bl_cup_일정_회원`, 게스트 제외). 회원 페이지 `trophyRow`, 명예의 전당 `champLine`(최근 대회 우승)
 
+## 기본 출석 · 예상 대진 (v1.53.0~, 사용자 지정)
+- 기본 출석: 일정 날짜 ≥ `AUTO_ATTEND_FROM`('2026-12-12', store.js)이면 `normalizeAtt`가 state.attendance의 arrived = !absent && 정원 안(auto: true)으로 다시 계산. 원본은 `rawAtt`. 출석 탭은 '빠짐' 표시(setArrived가 absent도 씀). 코인 · 볼 · 참여 횟수 · 출석왕은 `rewardAtt`(auto면 날짜 ≤ 오늘만). 예전 일정은 도착 체크 그대로
+- 예상 대진: 시작 전(`isEarly`)이면 대진 탭 제목 '예상 대진', autoDraw가 모두 queued로(바로 시작 안 함), 경기 수 = 코트 수 × (시간 ÷ 30분) 기본 · 조절(`planCount`). 일정 상세 미래 매치에 '예상 대진 ›'. 시작 뒤엔 다음 경기 목록 위 '빈 코트 N곳에 다음 경기 시작'(startNext). 예상 대진에만 있으면 참가 취소 가능
+- 대진 방식 '자동'(prefs 기본, `fmtFor`): 여자 짝수 → matchmaker `balanced`(MMMM · FFFF · MF vs MF), 홀수 → 모두 같은 성별로 보고 doubles. 저장 format은 `matchFormat`(섞이면 mixed). PARTNER_PENALTY 300 · OPPONENT_PENALTY 40
+
 ## 정원 · 대기 · 공유
 - 일정 `capacity`(0=무제한). 신청 순서(createdAt)로 정원까지 확정, 나머지 대기 (`rosterOf` in store.js). 신청 마감 없음
 - 공유 텍스트는 `js/share.js` (navigator.share → 클립보드 → 복사용 창)
