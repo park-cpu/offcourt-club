@@ -137,9 +137,9 @@ export const matchesOf = (scheduleId) =>
   state.matches.filter((m) => m.scheduleId === scheduleId).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 // 정원: 신청 순서대로 앞 capacity명은 확정, 나머지는 대기 (취소 시 대기자가 자동으로 올라감)
 export const capacityOf = (s) => Math.max(0, Number(s?.capacity) || 0);
-// 일정 종류 (v1.29.0~): 매치 · 연습. 예전 일정(kind 없음)은 매치
-export const SESSION_KINDS = { match: '매치', practice: '연습' };
-export const kindOf = (s) => (s?.kind === 'practice' ? 'practice' : 'match');
+// 일정 종류 (v1.29.0~): 매치 · 연습 · 대회(v1.52.0~). 예전 일정(kind 없음)은 매치
+export const SESSION_KINDS = { match: '매치', practice: '연습', cup: '대회' };
+export const kindOf = (s) => (s?.kind === 'practice' || s?.kind === 'cup' ? s.kind : 'match');
 // 회원별 매치 · 연습 참여 횟수 = 도착 체크한 일정 수 (range {start,end} 있으면 그 기간만)
 export const sessionCounts = (range) => {
   const kinds = new Map(state.schedules.map((s) => [s.id, kindOf(s)]));
@@ -148,7 +148,7 @@ export const sessionCounts = (range) => {
     if (!a.arrived || a.isGuest || !kinds.has(a.scheduleId)) continue;
     if (range && !(a.date >= range.start && a.date <= range.end)) continue;
     const c = out.get(a.playerId) || { match: 0, practice: 0, last: '' };
-    c[kinds.get(a.scheduleId)]++;
+    c[kinds.get(a.scheduleId) === 'practice' ? 'practice' : 'match']++; // 대회는 매치로 셈
     if ((a.date || '') > c.last) c.last = a.date || '';
     out.set(a.playerId, c);
   }

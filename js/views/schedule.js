@@ -150,8 +150,8 @@ export function scheduleView(id) {
       // 늦참 (v1.51.0~)
       s.date >= t && lateButton(s, myRow),
       // 경기 시간이 끝나면 결과 보기 (v1.13.3~)
-      u && scheduleEnded(s) && (kindOf(s) === 'practice' ? h('a', { class: 'btn primary grow', href: `#/play/${s.id}/att` }, '출석 보기 ›') : h('a', { class: 'btn primary grow', href: `#/play/${s.id}/done` }, '결과 보기 ›')),
-      u && s.date <= t && !scheduleEnded(s) && h('a', { class: 'btn primary grow', href: `#/play/${s.id}` }, kindOf(s) === 'practice' ? '출석 · 커리큘럼 ›' : '출석 · 대진 ›')
+      u && scheduleEnded(s) && (kindOf(s) === 'practice' ? h('a', { class: 'btn primary grow', href: `#/play/${s.id}/att` }, '출석 보기 ›') : h('a', { class: 'btn primary grow', href: `#/play/${s.id}/${kindOf(s) === 'cup' ? 'cup' : 'done'}` }, kindOf(s) === 'cup' ? '대회 결과 ›' : '결과 보기 ›')),
+      u && s.date <= t && !scheduleEnded(s) && h('a', { class: 'btn primary grow', href: `#/play/${s.id}` }, kindOf(s) === 'practice' ? '출석 · 커리큘럼 ›' : kindOf(s) === 'cup' ? '대회 진행 ›' : '출석 · 대진 ›')
     ),
     // 연습 일정은 훈련 커리큘럼 (v1.31.0~)
     kindOf(s) === 'practice' && featureOn('training') && trainingBlock(s, canEdit),

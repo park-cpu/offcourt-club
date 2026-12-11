@@ -7,6 +7,7 @@ import { h, onMount } from '../ui.js';
 import { state, derived, playersMap, activePlayers, me, weekStart, addDays, ymd, parseYmd } from '../store.js';
 import { computeStats } from '../rules.js';
 import { withPlaces } from './rank.js';
+import { lastChampion } from './cup.js';
 
 // 화면이 다시 그려져도 보던 기간 · 항목 유지
 const view = { unit: 'week', offset: 0, index: 0 };
@@ -141,9 +142,17 @@ export function hallBlock(t) {
       h('button', { class: 'icon-btn', onclick: () => move(1), disabled: view.offset === 0, 'aria-label': '다음 기간' }, '›')
     ),
     track,
+    // 최근 대회 우승 (v1.52.0~)
+    champLine(),
     // 점 왼쪽 · '전체 순위 보기' 오른쪽 한 줄 (v1.24.8~ 이번 주 매치와 같게)
     h('div', { class: 'sessions-foot' }, dots, h('a', { class: 'link small', href: '#/rank' }, '전체 순위 보기 ›'))
   );
+}
+
+function champLine() {
+  const c = lastChampion(state.schedules);
+  if (!c) return null;
+  return h('a', { class: 'hall-champ', href: `#/play/${c.s.id}/cup` }, h('span', {}, '🏆'), h('span', { class: 'grow' }, `${Number(c.s.date.slice(5, 7))}월 대회 우승`), h('strong', {}, c.players.map((id) => playersMap().get(id)?.name || '게스트').join(' · ')));
 }
 
 export const _hall = { rangeOf, categories, view };

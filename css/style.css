@@ -1182,3 +1182,52 @@ body:has(.pricing-page) { background: #fff; }
 .chat-quick .chip { flex: 0 0 auto; }
 .chat-send { display: flex; gap: 8px; }
 .chat-input { flex: 1; min-width: 0; border: 1px solid var(--grey-2); border-radius: 999px; padding: 10px 14px; font-size: 16px; background: #fff; }
+/* v1.52.0 일정 종류 '대회' */
+.kind-cup { background: var(--point); color: #fff; }
+.kind-cup-t { color: var(--point); }
+.seg > .kind-on-cup { background: var(--point); color: #fff; }
+/* v1.52.0 월 대회 */
+.cup-head h2 { margin: 0; }
+.cup-team { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 2px; }
+.cup-team .pname { flex: none; font-weight: 600; }
+.cup-free { display: flex; flex-wrap: wrap; gap: 6px; }
+.cup-free .chip small { opacity: 0.6; }
+.cup-teams { margin: 0; padding-left: 22px; }
+.cup-teams li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--grey-2); }
+.cup-teams li:first-child { border-top: 0; }
+.cup-prize { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; }
+.cup-prize input { width: 72px; padding: 6px 8px; border: 1px solid var(--grey-2); border-radius: 8px; font-size: 16px; }
+.cup-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cup-match { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; padding: 10px 12px; border-radius: 12px; background: var(--paper); }
+.cup-match.live { background: var(--blue-soft); }
+.cup-match.done { opacity: 0.85; }
+.cup-match .cup-stage { grid-column: 1 / -1; }
+.cup-stage { font-size: 11px; font-weight: 700; color: var(--ink-3); }
+.cup-vs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.cup-vs .win .pname { color: var(--blue); }
+.cup-score { font-family: 'Newsreader', serif; font-size: 16px; color: var(--ink-2); }
+.cup-group { margin-top: 14px; }
+.cup-group h3 { margin: 0 0 6px; font-size: 15px; }
+.cup-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cup-table th { font-size: 11px; color: var(--ink-3); font-weight: 600; padding: 4px; }
+.cup-table td { text-align: center; padding: 7px 4px; border-top: 1px solid var(--grey-2); }
+.cup-table .l { text-align: left; }
+.cup-table tr.up td:first-child { color: var(--blue); font-weight: 800; }
+.cup-group details { margin-top: 6px; }
+.cup-bracket { display: flex; gap: 10px; overflow-x: auto; padding: 8px 0 4px; }
+.cup-round { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; min-width: 150px; }
+.cup-cell { border: 1px solid var(--grey-2); border-radius: 10px; padding: 4px 8px; background: #fff; }
+.cup-cell.live { border-color: var(--blue); }
+.cup-slot { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; }
+.cup-slot + .cup-slot { border-top: 1px dashed var(--grey-2); }
+.cup-slot.win .pname { color: var(--blue); font-weight: 800; }
+.cup-slot.lose { opacity: 0.5; }
+.cup-third { margin-top: 10px; }
+.cup-result ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
+.cup-result li { display: flex; align-items: center; gap: 8px; }
+.cup-medal { font-size: 22px; }
+.cup-trophies { display: flex; gap: 8px; overflow-x: auto; }
+.cup-trophy { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px; border-radius: 12px; background: #fff7df; text-decoration: none; color: inherit; font-size: 22px; flex: none; }
+.cup-trophy small { font-size: 11px; color: var(--ink-2); font-weight: 600; }
+.hall-champ { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff7df; color: inherit; text-decoration: none; font-size: 14px; }
+.hall-champ .grow { flex: 1; color: var(--ink-2); }

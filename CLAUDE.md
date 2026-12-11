@@ -62,7 +62,13 @@
 - `js/views/chat.js`: 채팅 = `clubs/{c}/chat/{id}` {scheduleId, date, playerId, text(300자), kind 'text'|'late', at}. COLLECTIONS에 없음(앱 시작 때 안 받음) → 일정 화면에서 `db.watch(col, field, value, cb)`(db.js, v1.51.0~)로 그 일정 것만, 다른 화면 가면 그만 봄. 화면이 다시 그려져도 입력 글 · 포커스가 안 날아가게 일정마다 같은 요소(`boxes`) 재사용. 회원(로그인)만 보임. 지우기 = 본인 · 관리자
 - 늦참 = 출석 문서 `late`(분) · `lateAt`, `lateButton · lateText` — 일정 상세 버튼 · 참가 명단 · 경기 출석 탭. 늦어요 · 취소하면 채팅에 kind 'late' 한 줄
 - 알림: functions `onChatMsg` → 그 일정 참가자(게스트 빼고) + 등록자, 보낸 사람 빼고, prefs.chat(없으면 켜짐), tag `chat-일정`. firestore.rules 클럽 데이터 목록에 'chat'
-- 다음: 월 대회 (사용자 결정 — 조별 리그 → 본선 토너먼트 / 토너먼트만 고르기, 복식 팀 직접 짝 · 레이팅 자동 둘 다, 대회 경기도 공식전처럼 레이팅 · 시즌 순위 반영)
+
+## 월 대회 (v1.52.0~, 사용자 결정)
+- 일정 kind 'cup'(SESSION_KINDS 대회, `kindOf`가 'cup'도 돌려줌 — 참여 횟수는 매치로 셈). 경기 화면 탭 = 대회(`cupTab` in js/views/cup.js) · 출석 · 결과 (대진 탭 없음)
+- 계산 `js/cup.js`: 레이팅 자동 짝(강+약 `autoPairs`), 조 = 3~4팀 뱀 배치(`makeGroups`, 5팀 이하 1조), 리그 순서 `roundRobin`, 조 순위 = 승수 → 게임 득실 → (두 팀만) 승자승 → 레이팅, 본선 크기 = 4팀 이하 결승 · 8팀 이하 4강 · 그 위 8강(`bracketSize`), 시드 자리 `seedOrder`(1·2번 결승), 부전승
+- 일정 문서 `cup` {format 'group'|'ko', unit 'd'|'s', pairing, target(선취 게임), start(시작 점수, 1 = 1:1), third, prize{win, second}(볼, 선수마다), teams[{id, p}], status setup|group|ko|done, groups, seeds, result{champion, runnerUp, third[]}}. 준비 중 설정은 기기에만(`drafts`), 시작하면 저장
+- 경기 = matches(type 'official' → 레이팅 · 시즌 순위 반영), id 고정(`cupMatchId` m_일정_g조_n · k라운드_자리 · k3) → 여러 기기가 만들어도 하나. 'queued' + seq로 만들어 기존 `startNext`가 빈 코트에 넣음. 본선 다음 라운드 · 3·4위전은 대회 탭을 볼 때 `advance`가 자동으로. 점수 시트는 m.cup이면 대회 시작 점수 · 선취 게임 · 공식전 고정
+- 마치기 = result 저장 + 볼 상금 ballLogs(id `bl_cup_일정_회원`, 게스트 제외). 회원 페이지 `trophyRow`, 명예의 전당 `champLine`(최근 대회 우승)
 
 ## 정원 · 대기 · 공유
 - 일정 `capacity`(0=무제한). 신청 순서(createdAt)로 정원까지 확정, 나머지 대기 (`rosterOf` in store.js). 신청 마감 없음

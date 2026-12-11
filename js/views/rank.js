@@ -4,6 +4,7 @@ import { put, uid } from '../db.js';
 import { ratingToNtrp, RULES, MATCH_TYPES, winnerSide, matchOrder, isRated, canBorrow, computeRelations, missionLabel } from '../rules.js';
 import { pageHead, backLink, nameTag, canRecord, faceImg } from './common.js';
 import { scoreSheet } from './play.js';
+import { trophyRow } from './cup.js';
 import { featureOn } from '../features.js';
 
 // 화면에 보이는 점수(반올림)가 같으면 같은 등수 (1, 2, 2, 4 …). rows는 이미 정렬된 상태
@@ -189,6 +190,8 @@ export function profileView(id) {
       h('div', { class: 'pname-big' }, p.photo && faceImg(p, 56), p.name),
       h('div', { class: 'hero-bottom' }, h('span', {}, s.form.length ? s.form.join(' ') : '경기 기록 없음'), h('span', {}, `최고 ${s.best}연승`))
     ),
+    // 대회 입상 트로피 (v1.52.0~)
+    trophyRow(state.schedules, id),
     h(
       'div',
       { class: 'stat-grid' },

@@ -12,6 +12,7 @@ import { trainingBlock } from './training.js';
 import { shareButton, drawText, resultsText } from '../share.js';
 import { featureOn } from '../features.js';
 import { lateText } from './chat.js';
+import { cupTab, cupOf } from './cup.js';
 // 고를 수 있는 경기 유형: 코인전은 요금제 기능 (v1.35.0~, 베타 기간엔 모두)
 const typeEntries = () => Object.entries(MATCH_TYPES).filter(([k]) => k !== 'coin' || featureOn('coin'));
 
@@ -64,6 +65,10 @@ export function playView(sid, tab) {
     // 커리큘럼 기능이 꺼진 클럽은 출석만 (v1.32.0~)
     tabs = [featureOn('training') && ['plan', '커리큘럼'], ['att', '출석'], doneN > 0 && ['done', '결과']].filter(Boolean);
     if (!tabs.some(([k]) => k === tab)) tab = tabs[0][0];
+  } else if (kindOf(s) === 'cup') {
+    // 대회 (v1.52.0~): 대진 탭 대신 대회 탭 (조 · 본선 · 코트 진행)
+    tabs = [['cup', '대회'], ['att', '출석'], ['done', '결과']];
+    if (!tabs.some(([k]) => k === tab)) tab = 'cup';
   } else {
     if (!tab) tab = scheduleEnded(s) ? 'done' : 'draw';
     tabs = [
@@ -72,7 +77,7 @@ export function playView(sid, tab) {
       ['done', '결과'],
     ];
   }
-  const body = tab === 'att' ? attendanceTab(s) : tab === 'done' ? resultsTab(s) : tab === 'plan' ? trainingBlock(s, canEditSchedule(s)) : drawTab(s);
+  const body = tab === 'att' ? attendanceTab(s) : tab === 'done' ? resultsTab(s) : tab === 'plan' ? trainingBlock(s, canEditSchedule(s)) : tab === 'cup' ? cupTab(s) : drawTab(s);
   // 뒤로 가기 (v1.29.7~): 들어온 곳(app.js가 적어 둠) → 없으면 끝난 일정은 경기 목록으로
   let back = null;
   try {
@@ -677,7 +682,10 @@ export function scoreSheet(m) {
   if (!canRecord(m)) return toast(recordDeniedMsg(m));
   const done = m.status === 'done';
   sheet(done ? '기록 수정' : '점수 입력', (close) => {
-    const SC = sport().scoring; // 점수 방식은 종목 팩 (테니스: 게임 수, 최대 9) (v1.33.0~)
+    let SC = sport().scoring; // 점수 방식은 종목 팩 (테니스: 게임 수, 최대 9) (v1.33.0~)
+    // 대회 경기 (v1.52.0~): 대회에서 정한 시작 점수 · 선취 게임, 공식전 고정
+    const cup = m.cup && cupOf(scheduleById(m.scheduleId) || {});
+    if (cup) SC = { ...SC, start: [cup.start, cup.start], max: Math.max(cup.target + 1, SC.max), presets: Array.from({ length: cup.target - cup.start }, (_, i) => [cup.target, cup.start + i]) };
     let a = m.scoreA ?? SC.start[0];
     let b = m.scoreB ?? (done ? 0 : SC.start[1]);
     let type = m.type;
@@ -693,7 +701,7 @@ export function scoreSheet(m) {
     const presets = SC.presets;
     const render = () => {
       view.replaceChildren(...h('div', {}, // h()로 배열·false 정리
-        h(
+        cup ? h('p', { class: 'muted small center' }, `대회 경기 · 공식전 · ${cup.start ? cup.start + ':' + cup.start + '에서 시작, ' : ''}${cup.target}게임 선취`) : h(
           'div',
           { class: 'seg small' },
           typeEntries().map(([k, v]) =>
