@@ -75,6 +75,10 @@
 - 예상 대진: 시작 전(`isEarly`)이면 대진 탭 제목 '예상 대진', autoDraw가 모두 queued로(바로 시작 안 함), 경기 수 = 코트 수 × (시간 ÷ 30분) 기본 · 조절(`planCount`). 일정 상세 미래 매치에 '예상 대진 ›'. 시작 뒤엔 다음 경기 목록 위 '빈 코트 N곳에 다음 경기 시작'(startNext). 예상 대진에만 있으면 참가 취소 가능
 - 대진 방식 '자동'(prefs 기본, `fmtFor`): 여자 짝수 → matchmaker `balanced`(MMMM · FFFF · MF vs MF), 홀수 → 모두 같은 성별로 보고 doubles. 저장 format은 `matchFormat`(섞이면 mixed). PARTNER_PENALTY 300 · OPPONENT_PENALTY 40
 
+## 업데이트 공지 (v1.54.0~, 사용자 지정)
+- `js/views/notice.js` `NOTICES`(새것이 맨 앞, {id, date, title, items:[[아이콘, 제목, 설명]]}) → app.js render가 `maybeNotice(key)`: 로그인 회원 + 안 본 공지 있으면 시트로 한 번(localStorage `oc-notice-seen`, 열면 모든 id를 본 것으로). 첫 화면 · 랠리에선 안 띄움
+- **기능 업데이트 때마다 NOTICES 맨 앞에 짧게 추가할 것. 디자인 · 글자만 바뀐 건 넣지 않음** (id는 그 버전 번호)
+
 ## 정원 · 대기 · 공유
 - 일정 `capacity`(0=무제한). 신청 순서(createdAt)로 정원까지 확정, 나머지 대기 (`rosterOf` in store.js). 신청 마감 없음
 - 공유 텍스트는 `js/share.js` (navigator.share → 클립보드 → 복사용 창)

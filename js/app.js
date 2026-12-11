@@ -19,6 +19,7 @@ import { pricingView } from './views/pricing.js';
 import { authUser } from './auth.js';
 import { startAccount, syncSession, landingWanted, pickWanted } from './account.js';
 import { db } from './db.js';
+import { maybeNotice } from './views/notice.js';
 
 const TABS = [
   ['#/', '홈', 'home', ['', 'home', 'rally']],
@@ -133,6 +134,7 @@ function render() {
   const y = window.scrollY;
   main.replaceChildren(view);
   flushMount();
+  maybeNotice(key); // 업데이트 공지 한 번만 (v1.54.0~)
   // 같은 화면 갱신이면 스크롤 유지, 화면 이동이면 맨 위로
   window.scrollTo(0, location.hash === lastHash ? y : 0);
   lastHash = location.hash;
