@@ -51,6 +51,7 @@ class LocalDB {
     this.mode = 'local';
     this.key = clubKey('offcourt-db-v1');
     this.chan = 'BroadcastChannel' in window ? new BroadcastChannel(this.key) : null;
+    this.watchers = new Set(); // 화면에서만 보는 컬렉션 (채팅 등, v1.51.0~)
   }
   read() {
     try {
@@ -68,6 +69,7 @@ class LocalDB {
     const emit = () => {
       const d = this.read();
       for (const c of COLLECTIONS) onChange(c, Object.values(d[c] || {}));
+      this.watchers.forEach((w) => w(d));
     };
     if (this.chan) this.chan.onmessage = emit;
     window.addEventListener('storage', (e) => e.key === this.key && emit());
@@ -83,7 +85,15 @@ class LocalDB {
       touched.add(op.col);
     }
     this.write(d);
-    for (const c of touched) this.onChange(c, Object.values(d[c] || {}));
+    for (const c of touched) if (COLLECTIONS.includes(c)) this.onChange(c, Object.values(d[c] || {}));
+    this.watchers.forEach((w) => w(d));
+  }
+  // 한 컬렉션에서 field == value 문서만 지켜봄 → 그만 보기 함수 (v1.51.0~ 일정 채팅)
+  watch(col, field, value, cb) {
+    const w = (d) => cb(Object.values(d[col] || {}).filter((x) => x[field] === value));
+    this.watchers.add(w);
+    w(this.read());
+    return () => this.watchers.delete(w);
   }
   // 최신 문서를 보고 바꿀지 정함 (v1.27.9~). fn(old) → 새 문서 | null(안 바꿈). 바꿨으면 true
   async claim(col, id, fn) {
@@ -125,6 +135,11 @@ class FirestoreDB {
         })
     );
     await Promise.all(first);
+  }
+  // 한 컬렉션에서 field == value 문서만 지켜봄 → 그만 보기 함수 (v1.51.0~ 일정 채팅 — 처음에 다 받지 않는 컬렉션)
+  watch(col, field, value, cb, onError) {
+    const q = this.fs.query(this.fs.collection(this.db, 'clubs', CLUB_ID, col), this.fs.where(field, '==', value));
+    return this.fs.onSnapshot(q, (snap) => cb(snap.docs.map((d) => d.data())), (e) => (console.warn('watch', e), onError?.(e)));
   }
   ref(col, id) {
     return this.fs.doc(this.db, 'clubs', CLUB_ID, col, id);

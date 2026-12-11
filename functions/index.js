@@ -6,6 +6,7 @@
 //   2) 가입 신청      clubs/{c}/members  pending → 그 클럽 관리자 기기
 //      가입 승인      pending → approved   → 신청한 계정(uid)의 기기
 //   2-1) 정산 송금   clubs/{c}/attendance  paid → 'sent'(회원이 '송금했어요') → 그 일정 등록자(받는 사람) 기기 (v1.48.1~, prefs.fee)
+//   2-2) 일정 채팅  clubs/{c}/chat 생성 → 그 일정 참가자(보낸 사람 빼고) 기기 (v1.51.0~, prefs.chat — 없으면 켜짐). 늦어요도 채팅 한 줄
 //   3) 코트 예약 오픈  고양 매월 25일 21:50 · 22:00 (매월 오픈 사이트만, 파주처럼 매일 열리는 곳은 알림 없음)
 //   4) 카카오 로그인  kakaoAuth: GET = 카카오 로그인 화면으로 보냄, POST {code, redirect} = 카카오 확인 → Firebase 로그인 표(커스텀 토큰)
 //   ⚠️ 예약 사이트 규칙은 앱의 js/booking.js와 같게 (여기는 복사본)
@@ -133,6 +134,33 @@ export const onFeeSent = onDocumentWritten('clubs/{club}/attendance/{id}', async
     body: `${who?.name || '회원'}님이 ${s.date ? dayText(s.date) + ' ' : ''}${s.venue || '일정'} 정산을 송금했어요. 입금을 확인해 주세요`,
     link: link(club, `#/s/${after.scheduleId}`),
     tag: `fee-${e.params.id}`,
+  });
+});
+
+// ── 2-2) 일정 채팅 · 늦참 → 그 일정 참가자 ─────────────────────
+export const onChatMsg = onDocumentCreated('clubs/{club}/chat/{id}', async (e) => {
+  const m = e.data?.data();
+  if (!m?.scheduleId || !m.text) return;
+  const { club } = e.params;
+  const [sSnap, attSnap, tokSnap] = await Promise.all([
+    db.doc(`clubs/${club}/schedules/${m.scheduleId}`).get(),
+    db.collection(`clubs/${club}/attendance`).where('scheduleId', '==', m.scheduleId).get(),
+    clubTokens(club),
+  ]);
+  const s = sSnap.data();
+  if (!s) return;
+  const people = new Set(attSnap.docs.map((d) => d.data()).filter((a) => !a.isGuest).map((a) => a.playerId));
+  if (s.createdBy) people.add(s.createdBy);
+  people.delete(m.playerId);
+  const docs = tokSnap.docs.filter((d) => people.has(d.data().playerId) && d.data().prefs?.chat !== false);
+  if (!docs.length) return;
+  const who = (await db.doc(`clubs/${club}/players/${m.playerId}`).get()).data();
+  const name = who?.name || '회원';
+  await send(docs, {
+    title: `${s.date ? dayText(s.date) + ' ' : ''}${s.venue || '일정'}${m.kind === 'late' ? ' · 늦참' : ' · 채팅'}`,
+    body: m.kind === 'late' ? `⏰ ${name}님: ${m.text}` : `${name}: ${String(m.text).slice(0, 120)}`,
+    link: link(club, `#/s/${m.scheduleId}`),
+    tag: `chat-${m.scheduleId}`,
   });
 });
 

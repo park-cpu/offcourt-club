@@ -11,6 +11,7 @@ import { shareButton, scheduleText } from '../share.js';
 import { trainingBlock } from './training.js';
 import { featureOn } from '../features.js';
 import { feeBlock, feeFields, feeOpen, feeOpenAt, hasFee } from './fee.js';
+import { chatBlock, lateButton, lateText } from './chat.js';
 
 // 네이버 지도: 지도 링크가 있으면 그것, 없으면 주소(없으면 경기장명)로 검색
 export const mapUrlOf = (s) => (s.mapUrl && /^https?:\/\//.test(s.mapUrl) ? s.mapUrl : `https://map.naver.com/p/search/${encodeURIComponent(s.address || s.venue || '')}`);
@@ -146,6 +147,8 @@ export function scheduleView(id) {
       'div',
       { class: 'row gap' },
       s.date >= t && !scheduleEnded(s) && h('button', { class: 'btn grow ' + (mine ? 'ghost' : 'primary'), onclick: () => toggleRsvp(s) }, rsvpLabel(mine, myRow, full)),
+      // 늦참 (v1.51.0~)
+      s.date >= t && lateButton(s, myRow),
       // 경기 시간이 끝나면 결과 보기 (v1.13.3~)
       u && scheduleEnded(s) && (kindOf(s) === 'practice' ? h('a', { class: 'btn primary grow', href: `#/play/${s.id}/att` }, '출석 보기 ›') : h('a', { class: 'btn primary grow', href: `#/play/${s.id}/done` }, '결과 보기 ›')),
       u && s.date <= t && !scheduleEnded(s) && h('a', { class: 'btn primary grow', href: `#/play/${s.id}` }, kindOf(s) === 'practice' ? '출석 · 커리큘럼 ›' : '출석 · 대진 ›')
@@ -163,11 +166,13 @@ export function scheduleView(id) {
         h('h2', {}, cap ? `참가 ${confirmed.length}/${cap}명` : `참가 ${att.length}명`),
         h('div', { class: 'row gap' }, shareButton('카톡 공유', () => scheduleText(s)), h('button', { class: 'btn small ghost', onclick: () => addGuest(s) }, '+ 게스트'))
       ),
-      att.length ? h('ul', { class: 'people' }, confirmed.map((a) => personRow(a, u))) : h('p', { class: 'muted' }, '아직 참가자가 없어요'),
-      waiting.length > 0 && [h('h2', { class: 'sub' }, `대기 ${waiting.length}명`), h('ul', { class: 'people waiting' }, waiting.map((a) => personRow(a, u)))],
+      att.length ? h('ul', { class: 'people' }, confirmed.map((a) => personRow(a, u, s))) : h('p', { class: 'muted' }, '아직 참가자가 없어요'),
+      waiting.length > 0 && [h('h2', { class: 'sub' }, `대기 ${waiting.length}명`), h('ul', { class: 'people waiting' }, waiting.map((a) => personRow(a, u, s)))],
       cap > 0 && h('p', { class: 'muted small' }, '정원이 차면 대기로 신청돼요. 누가 취소하면 먼저 신청한 대기자부터 자동으로 확정돼요.'),
       featureOn('fee') && hasFee(s) && h('p', { class: 'muted small fee-soon' }, `💰 정산은 경기 끝나기 5분 전(${fmtClock(feeOpenAt(s))})에 열려요`)
     ),
+    // 일정 채팅 (v1.51.0~, 회원만)
+    chatBlock(s),
     !canEdit && u && s.createdBy && h('p', { class: 'muted small center' }, `일정 수정은 등록한 ${person(s.createdBy).name}님만 할 수 있어요`),
     canEdit &&
       h(
@@ -179,7 +184,7 @@ export function scheduleView(id) {
   );
 }
 
-const personRow = (a, u) => {
+const personRow = (a, u, s) => {
   const p = person(a.playerId);
   const info = a.isGuest
     ? `게스트 · ${GENDER_LABEL[p.gender] || ''} · ${levelLabel()} ${ntrpText(p.ntrp)} · 초대 ${person(p.invitedBy).name}`
@@ -190,6 +195,7 @@ const personRow = (a, u) => {
     a.waiting && h('span', { class: 'wait-no' }, `대기 ${a.waitNo}`),
     nameTag(a.playerId),
     h('span', { class: 'muted small' }, info),
+    lateText(a, s) && h('span', { class: 'late-tag' }, lateText(a, s)),
     a.isGuest && u && h('button', { class: 'link danger small', onclick: () => removeAttendance(a) }, '삭제')
   );
 };

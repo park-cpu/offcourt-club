@@ -11,6 +11,7 @@ import { addGuest, canEditSchedule } from './schedule.js';
 import { trainingBlock } from './training.js';
 import { shareButton, drawText, resultsText } from '../share.js';
 import { featureOn } from '../features.js';
+import { lateText } from './chat.js';
 // 고를 수 있는 경기 유형: 코인전은 요금제 기능 (v1.35.0~, 베타 기간엔 모두)
 const typeEntries = () => Object.entries(MATCH_TYPES).filter(([k]) => k !== 'coin' || featureOn('coin'));
 
@@ -104,7 +105,7 @@ function attendanceTab(s) {
       h('button', { class: 'att-toggle', onclick: () => setArrived(a, !a.arrived), 'aria-pressed': a.arrived }, h('span', { class: 'box' }, a.arrived ? '✓' : ''), nameTag(a.playerId)),
       a.arrived
         ? practice ? h('span', { class: 'muted small' }, '도착') : h('button', { class: 'chip' + (a.left ? ' on' : ''), onclick: () => setLeft(a, !a.left) }, a.left ? '귀가함' : '귀가')
-        : h('span', { class: 'muted small' }, a.waiting ? `대기 ${a.waitNo}` : '미도착')
+        : a.late && !a.waiting ? h('span', { class: 'late-tag' }, lateText(a, s)) : h('span', { class: 'muted small' }, a.waiting ? `대기 ${a.waitNo}` : '미도착')
     );
 
   return h(

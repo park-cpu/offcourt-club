@@ -58,6 +58,12 @@
 - 일정 등록 폼(v1.31.1~): 날짜는 `datePicker`(schedule.js, 앱 달력 — 누르면 바로 선택 · 닫힘, `type=date` 안 씀), 시작 시간을 바꾸면 종료 = 시작 + 2시간(`autoEnd`)
 - 참여 횟수 = 도착 체크(arrived)한 일정 수, 게스트 제외 (`sessionCounts(range)`). 회원 페이지 `activityBlock`, 순위 '참여' 탭 `#/rank/activity[/시즌 id]` (`activityView` in rank.js)
 
+## 일정 채팅 · 늦참 (v1.51.0~)
+- `js/views/chat.js`: 채팅 = `clubs/{c}/chat/{id}` {scheduleId, date, playerId, text(300자), kind 'text'|'late', at}. COLLECTIONS에 없음(앱 시작 때 안 받음) → 일정 화면에서 `db.watch(col, field, value, cb)`(db.js, v1.51.0~)로 그 일정 것만, 다른 화면 가면 그만 봄. 화면이 다시 그려져도 입력 글 · 포커스가 안 날아가게 일정마다 같은 요소(`boxes`) 재사용. 회원(로그인)만 보임. 지우기 = 본인 · 관리자
+- 늦참 = 출석 문서 `late`(분) · `lateAt`, `lateButton · lateText` — 일정 상세 버튼 · 참가 명단 · 경기 출석 탭. 늦어요 · 취소하면 채팅에 kind 'late' 한 줄
+- 알림: functions `onChatMsg` → 그 일정 참가자(게스트 빼고) + 등록자, 보낸 사람 빼고, prefs.chat(없으면 켜짐), tag `chat-일정`. firestore.rules 클럽 데이터 목록에 'chat'
+- 다음: 월 대회 (사용자 결정 — 조별 리그 → 본선 토너먼트 / 토너먼트만 고르기, 복식 팀 직접 짝 · 레이팅 자동 둘 다, 대회 경기도 공식전처럼 레이팅 · 시즌 순위 반영)
+
 ## 정원 · 대기 · 공유
 - 일정 `capacity`(0=무제한). 신청 순서(createdAt)로 정원까지 확정, 나머지 대기 (`rosterOf` in store.js). 신청 마감 없음
 - 공유 텍스트는 `js/share.js` (navigator.share → 클립보드 → 복사용 창)
