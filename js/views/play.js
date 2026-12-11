@@ -723,6 +723,8 @@ export function scoreSheet(m) {
                 presets.map(([x, y]) => h('button', { class: 'chip', onclick: () => { if (b > a) { b = x; a = y; } else { a = x; b = y; } render(); } }, `${x}:${y}`))
               ),
               h('p', { class: 'muted small center' }, '빠른 입력은 현재 이기고 있는 팀 기준으로 적용돼요'),
+              // 일찍 끝난 경기 (v1.52.1~, 사용자 요청): 그때 점수로 저장해도 승패 · 레이팅 반영
+              !cup && h('p', { class: 'muted small center' }, `시간이 없어 일찍 끝나도 그때 점수(예: 4:2)로 저장하면 승패 · 레이팅에 반영돼요`),
               a === b && h('p', { class: 'warn' }, '동점은 저장할 수 없어요'),
               type === 'coin' && a !== b && h('p', { class: 'muted center' }, `승리팀 각 +${coinStake({ scoreA: a, scoreB: b })} · 패배팀 각 −${coinStake({ scoreA: a, scoreB: b })} 코인`),
             ],
