@@ -412,7 +412,10 @@ const MEDAL = {
   2: { o: '#6f7882', g: '#c9d1da', l: '#ffffff', d: '#9aa5b1', h: '#8d98a4' },
   3: { o: '#7a4418', g: '#d08a4c', l: '#f6c79a', d: '#a9632b', h: '#a35f2a' },
 };
-const STAR = ['..y..', '.yYy.', 'yyYyy', '.yyy.', '.y.y.'];
+// 별 (v1.57.1~ 사용자 지정: 더 크고 진하게) — 7×7 + 진한 테두리 1칸
+const STAR = ['...Y...', '..yYy..', 'yyyYyyy', '.yyyyy.', '..yyy..', '.yd.dy.', '.d...d.'];
+const STAR_PAL = { y: '#ffa800', Y: '#ffe14d', d: '#d97800' };
+const STAR_EDGE = '#8a4b00';
 function drawHonors(ctx, { best, count }) {
   const put = (rows, x0, y0, pal) =>
     rows.forEach((row, y) =>
@@ -429,8 +432,14 @@ function drawHonors(ctx, { best, count }) {
     put(TROPHY, 11, 65, { ...m, b: '#6b4423', B: '#8a5a32' });
   }
   const n = Math.min(5, count || 0);
-  const x0 = 40 - Math.floor((n * 6 - 1) / 2);
-  for (let i = 0; i < n; i++) put(STAR, x0 + i * 6, 3, { y: '#ffc928', Y: '#fff3b0' });
+  const W = STAR[0].length, GAP = W + 2;
+  const x0 = 40 - Math.floor((n * GAP - 2) / 2);
+  const edge = Object.fromEntries(Object.keys(STAR_PAL).map((k) => [k, STAR_EDGE]));
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * GAP, y = 2;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(STAR, x + dx, y + dy, edge);
+    put(STAR, x, y, STAR_PAL);
+  }
 }
 
 /** 화면에 넣을 배경 캔버스 요소 */
