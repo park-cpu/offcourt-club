@@ -4,7 +4,7 @@ import { put, uid } from '../db.js';
 import { ratingToNtrp, RULES, MATCH_TYPES, winnerSide, matchOrder, isRated, canBorrow, computeRelations, missionLabel } from '../rules.js';
 import { pageHead, backLink, nameTag, canRecord, faceImg } from './common.js';
 import { scoreSheet } from './play.js';
-import { trophyRow } from './cup.js';
+import { trophyLink } from './trophies.js';
 import { featureOn } from '../features.js';
 import { tierBadge, nextTier } from '../tier.js';
 
@@ -198,8 +198,8 @@ export function profileView(id) {
       h('div', { class: 'hero-tier' }, tierBadge(id, { big: true }), tierNext(id)),
       h('div', { class: 'hero-bottom' }, h('span', {}, s.form.length ? s.form.join(' ') : '경기 기록 없음'), h('span', {}, `최고 ${s.best}연승`))
     ),
-    // 대회 입상 트로피 (v1.52.0~)
-    trophyRow(state.schedules, id),
+    // 대회 입상 트로피 → 보관함 (v1.57.0~, 예전 v1.52.0~ 이모지 줄)
+    trophyLink(id),
     h(
       'div',
       { class: 'stat-grid' },

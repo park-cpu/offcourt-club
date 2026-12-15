@@ -84,6 +84,7 @@
 - 대회 부상 `js/honors.js` `honorOf(id)` = {best 1~3, count} (cupHonors) → `stageCanvas(look, items, cls, honors)` · `drawStage(..., {honors})`가 `drawHonors`로 발 옆 트로피(TROPHY · MEDAL) + 머리 위 별(최대 5). 내 정보 · 아바타 화면 · 구경 · avatarBlock
 - 응원 베팅 `js/views/bet.js`: bets/{bt_경기_회원} {matchId, scheduleId, date, playerId, side, amount 1~BET_MAX(3), key = betKey(m), at}. 경기 status 'queued' · 친선전 아님 · 그 경기 선수 아님 · 쓸 수 있는 코인(잔액 − 결과 안 난 경기에 건 것) 안에서. 대진 탭 다음 경기 줄 `betStrip`, 결과 탭 `betResult`. 정산은 rules.js `computeCoins(…, bets)`: 이긴 쪽 = round(건 코인 × 진 쪽 합 ÷ 이긴 쪽 합), 진 쪽 = −건 코인. 한쪽만 · 무승부 · 경기 없어짐 · 팀이 바뀜(key 다름) · 선수 본인 베팅 = 무효. 시즌 코인 포인트(코인전 순수익)에는 안 들어감. COLLECTIONS · firestore.rules에 'bets'
 - 외부 대회 입상(v1.56.0~, 사용자 지정): 관리자 `#/admin/trophies`(admin-trophies.js `trophiesAdmin`) → honors/{hn_…} {playerId, place 1~3, title, date, by, at}. `honorOf`(honors.js) · `trophyRow`(cup.js)가 앱 대회(cupHonors)와 합침. COLLECTIONS · firestore.rules에 'honors'
+- 트로피 보관함(v1.57.0~, 사용자 지정): 캐릭터 트로피 = 가장 최근 입상(`honorOf`의 best 이름 그대로, 별 = 입상 횟수). `honorItems(id)`(honors.js) = 앱 대회 + honors, 최근 것부터. `js/views/trophies.js` `trophiesView`(#/trophies/회원, app.js FLOAT · 내 정보 탭) · `trophyLink`(회원 페이지, 예전 trophyRow 자리) · `trophyCount`(내 정보 메뉴). 트로피 그림은 pixel.js TROPHY · MEDAL 복사본 — 같이 고칠 것
 
 ## 정원 · 대기 · 공유
 - 일정 `capacity`(0=무제한). 신청 순서(createdAt)로 정원까지 확정, 나머지 대기 (`rosterOf` in store.js). 신청 마감 없음

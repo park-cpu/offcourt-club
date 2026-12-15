@@ -1264,3 +1264,21 @@ body:has(.pricing-page) { background: #fff; }
 .bet-team.on { border-color: var(--blue); background: var(--blue-soft); }
 .bet-result { margin: -4px 4px 10px; }
 .cup-trophy small { max-width: 110px; text-align: center; white-space: normal; }
+
+/* 트로피 보관함 (v1.57.0~) */
+.trophy-pic { image-rendering: pixelated; flex: none; }
+.trophy-link { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--r); background: #fff7df; color: var(--ink); text-decoration: none; }
+.trophy-link .grow { display: flex; flex-direction: column; }
+.trophy-link small { font-size: 12px; color: var(--ink-2); }
+.block.trophy-sum { display: flex; flex-direction: row; align-items: center; justify-content: space-around; gap: 8px; text-align: center; }
+.trophy-sum > div { display: flex; flex-direction: column; }
+.trophy-sum b { font-size: 20px; }
+.trophy-sum small { font-size: 12px; color: var(--ink-3); }
+.trophy-case { background: linear-gradient(#4a2f1b, #3a2414); border-radius: 16px; padding: 14px 12px 4px; box-shadow: inset 0 0 0 4px #6b4423; }
+.trophy-shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: end; padding: 10px 4px 0; margin-bottom: 14px; border-bottom: 8px solid #a8743f; box-shadow: 0 4px 0 #6b4423; min-height: 140px; }
+.trophy-shelf.empty { display: flex; align-items: center; justify-content: center; color: #e8d3b5; font-size: 14px; }
+.trophy-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 8px; color: #f6e7d0; text-decoration: none; text-align: center; min-width: 0; }
+.trophy-slot strong { font-size: 13px; margin-top: 4px; }
+.trophy-slot small { font-size: 11px; line-height: 1.3; color: #e8d3b5; word-break: keep-all; overflow-wrap: anywhere; }
+.trophy-slot small.muted { color: #b8987a; }
+.trophy-new { position: absolute; top: -4px; right: 4px; background: var(--point); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; }

@@ -16,6 +16,7 @@ import { SERVICE_NAME } from '../service.js';
 import { pushRow, pushButton } from './push.js';
 import { tierBadge, nextTier } from '../tier.js';
 import { honorOf } from '../honors.js';
+import { trophyCount } from './trophies.js';
 
 // 테니스 시작 연월 → '2016년 4월' (v1.44.0~ 구력 대신)
 const sinceText = (ym) => {
@@ -133,7 +134,8 @@ export function meView() {
     h(
       'nav',
       { class: 'menu' },
-      linkRow('나의 경기정보', `#/p/${u.id}`), // v1.43.0~ 맨 위 (예전 '내 전적 · 코인 내역')
+      linkRow('나의 경기정보', `#/p/${u.id}`),
+      linkRow('트로피 보관함', `#/trophies/${u.id}`, trophyCount(u.id) ? `${trophyCount(u.id)}개 ›` : '›'), // v1.43.0~ 맨 위 (예전 '내 전적 · 코인 내역')
       // 계정 · 여러 클럽 (v1.34.0~)
       authUser() && myMember()?.status === 'approved'
         ? linkRow('내 클럽', '#/hub', `${clubName()} ›`)
