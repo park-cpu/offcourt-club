@@ -1,5 +1,5 @@
 // 트로피 보관함 (v1.57.0~, 사용자 지정): #/trophies/회원 — 앱 대회 + 외부 대회 입상을 선반에 진열
-//   캐릭터에는 가장 최근 트로피만 (honors.js honorOf)
+//   캐릭터에는 트로피 없이 별만 (v1.57.2~)
 import { h, empty } from '../ui.js';
 import { state, me, fmtShort } from '../store.js';
 import { honorItems } from '../honors.js';
@@ -7,7 +7,7 @@ import { pageHead, backLink, faceImg } from './common.js';
 
 const PLACE_LABEL = { 1: '우승', 2: '준우승', 3: '3위' };
 
-// 캐릭터 발 옆 트로피와 같은 그림 (pixel.js TROPHY · MEDAL 복사본 — 배포 직후 파일 섞임 대비로 export 안 씀)
+// 트로피 그림 (pixel.js TROPHY · MEDAL 복사본 — 배포 직후 파일 섞임 대비로 export 안 씀)
 const TROPHY = [
   '.ooooooooo.',
   'ohllggggdho',
@@ -98,6 +98,6 @@ export function trophiesView(id) {
         ? shelves.map((row) => h('div', { class: 'trophy-shelf' }, row.map(slot)))
         : h('div', { class: 'trophy-shelf empty' }, h('p', {}, '첫 트로피를 기다리고 있어요'))
     ),
-    h('p', { class: 'muted small center' }, '캐릭터에는 가장 최근 트로피가, 머리 위에는 입상 횟수만큼 별(최대 5개)이 보여요.')
+    h('p', { class: 'muted small center' }, '캐릭터 머리 위에는 입상 횟수만큼 별(최대 5개)이 보여요.')
   );
 }

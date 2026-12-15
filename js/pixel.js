@@ -425,7 +425,8 @@ function drawHonors(ctx, { best, count }) {
         ctx.fillRect(x0 + x, y0 + y, 1, 1);
       })
     );
-  const m = MEDAL[best];
+  // v1.57.2~ 사용자 지정: 캐릭터 칸에는 트로피를 그리지 않음(애매함) — 트로피는 보관함에만, 여기는 별만
+  const m = null && MEDAL[best];
   if (m) {
     ctx.fillStyle = 'rgba(0,0,0,0.13)';
     ctx.fillRect(10, 78, 13, 1);

@@ -43,7 +43,7 @@ export function trophiesAdmin() {
       'section',
       { class: 'block stack' },
       h('h2', {}, '외부 대회 입상 기록 주기'),
-      h('p', { class: 'muted small' }, '클럽 밖 대회에서 입상한 회원에게 줘요. 캐릭터 발 옆 트로피(가장 좋은 성적) · 머리 위 별(입상 횟수)과 회원 페이지 트로피에 앱 대회와 똑같이 들어가요. 앱에서 연 월 대회는 \'대회 마치기\'를 누르면 자동으로 생겨요.'),
+      h('p', { class: 'muted small' }, '클럽 밖 대회에서 입상한 회원에게 줘요. 트로피 보관함과 캐릭터 머리 위 별(입상 횟수)에 앱 대회와 똑같이 들어가요. 앱에서 연 월 대회는 \'대회 마치기\'를 누르면 자동으로 생겨요.'),
       h('strong', { class: 'small' }, '입상한 회원 (복식이면 두 명 모두)'),
       h('div', { class: 'pick-grid' }, chips),
       field('대회 이름', title),
