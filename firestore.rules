@@ -88,10 +88,10 @@ service cloud.firestore {
         allow delete: if isAdminOf(c) || isOperator() || (signedIn() && u == uid());
       }
 
-      // 클럽 데이터 (chat = 일정 채팅 · 늦참, v1.51.0~ · bets = 응원 베팅, v1.55.0~)
+      // 클럽 데이터 (chat = 일정 채팅 · 늦참, v1.51.0~ · bets = 응원 베팅, v1.55.0~ · honors = 외부 대회 입상, v1.56.0~)
       match /{col}/{id} {
         allow read: if true;
-        allow write: if col in ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'chat', 'bets']
+        allow write: if col in ['players', 'guests', 'schedules', 'attendance', 'matches', 'coinLogs', 'settings', 'items', 'purchases', 'avatars', 'ballLogs', 'rallyScores', 'chat', 'bets', 'honors']
           && (openClub(c) || isMemberOf(c) || isAdminOf(c) || isOperator());
       }
     }

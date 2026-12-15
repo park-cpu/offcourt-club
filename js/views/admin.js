@@ -12,6 +12,7 @@ import { venueList } from './schedule.js';
 import { clubBlock } from './admin-club.js';
 import { requestsAdmin, pendingMembers, pendingBlock, linkedBlock } from './join.js';
 import { grantSection } from './admin-balls.js';
+import { trophiesAdmin } from './admin-trophies.js';
 import { CLUB_ID, isHomeClub } from '../club.js';
 
 const guard = () => {
@@ -30,6 +31,7 @@ export function adminView(sub) {
   // 아바타 아이템은 서비스 운영자 화면으로 옮김 (v1.40.0~)
   if (sub === 'items') return location.replace('#/hub/ops/items'), h('div');
   if (sub === 'balls') return ballsAdmin();
+  if (sub === 'trophies') return trophiesAdmin();
   if (sub === 'venues') return venuesAdmin();
   if (sub === 'requests') return requestsAdmin();
   const zero = state.players.filter((p) => p.active !== false && (derived().coins.bal.get(p.id) ?? 0) <= 0).length;
@@ -44,6 +46,7 @@ export function adminView(sub) {
       { class: 'menu' },
       linkRow('회원 관리 · 가입 신청', '#/admin/players', pendingMembers().length ? h('span', { class: 'new-badge' }, `새 신청 ${pendingMembers().length}`) : `${state.players.filter((p) => p.active !== false).length}명 ›`),
       linkRow('코인 · 볼 지급', '#/admin/coins', zero ? `코인 0개 ${zero}명 ›` : '›'),
+      linkRow('대회 입상 (트로피 · 별)', '#/admin/trophies', (state.honors || []).length ? `${state.honors.length}개 ›` : '›'),
       linkRow('경기장 관리', '#/admin/venues', `${venueList().length}곳 ›`),
       linkRow('시즌', '#/admin/seasons', `${currentSeason()?.name || ''} ›`),
       linkRow('볼 적립 · 주간 미션', '#/admin/balls'),

@@ -5,7 +5,7 @@
 //   코트 배정은 기존 대진 흐름 그대로: queued 경기 → 빈 코트에 startNext
 // ─────────────────────────────────────────────────────────────
 import { h, toast, confirmSheet, empty, onMount } from '../ui.js';
-import { me, isAdmin, today, matchesOf, person, ratingOf, rosterOf, courtsOf, isGuestId } from '../store.js';
+import { me, isAdmin, today, matchesOf, person, ratingOf, rosterOf, courtsOf, isGuestId, state } from '../store.js';
 import { put, batch } from '../db.js';
 import { nameTag } from './common.js';
 import { canEditSchedule } from './schedule.js';
@@ -343,10 +343,15 @@ export function cupHonors(schedules, playerId) {
 }
 
 export function trophyRow(schedules, playerId) {
-  const list = cupHonors(schedules, playerId);
+  // 앱 대회 + 관리자가 준 외부 대회 입상(honors, v1.56.0~)
+  const pl = (n) => (n === 1 ? '우승' : n === 2 ? '준우승' : '3위');
+  const list = [
+    ...cupHonors(schedules, playerId).map(({ s, place }) => ({ date: s.date, place, href: `#/play/${s.id}/cup`, label: `${Number(s.date.slice(5, 7))}월 ${pl(place)}` })),
+    ...(state.honors || []).filter((x) => x.playerId === playerId).map((x) => ({ date: x.date, place: x.place, label: `${x.title} ${pl(x.place)}` })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
   if (!list.length) return null;
   const medal = ['', '🏆', '🥈', '🥉'];
-  return h('div', { class: 'cup-trophies' }, list.slice(0, 6).map(({ s, place }) => h('a', { class: 'cup-trophy', href: `#/play/${s.id}/cup` }, medal[place], h('small', {}, `${Number(s.date.slice(5, 7))}월 ${place === 1 ? '우승' : place === 2 ? '준우승' : '3위'}`))));
+  return h('div', { class: 'cup-trophies' }, list.slice(0, 8).map((x) => h(x.href ? 'a' : 'div', { class: 'cup-trophy', href: x.href }, medal[x.place], h('small', {}, x.label))));
 }
 
 // 명예의 전당: 가장 최근 대회 우승

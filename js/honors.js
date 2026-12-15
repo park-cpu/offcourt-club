@@ -4,7 +4,8 @@ import { cupHonors } from './views/cup.js';
 
 export function honorOf(id) {
   if (!id) return null;
-  const list = cupHonors(state.schedules || [], id);
-  if (!list.length) return null;
-  return { best: Math.min(...list.map((x) => x.place)), count: list.length };
+  // 앱 대회 + 관리자가 준 외부 대회 입상 (honors, v1.56.0~)
+  const places = [...cupHonors(state.schedules || [], id).map((x) => x.place), ...(state.honors || []).filter((x) => x.playerId === id).map((x) => x.place)];
+  if (!places.length) return null;
+  return { best: Math.min(...places), count: places.length };
 }
