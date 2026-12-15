@@ -6,6 +6,13 @@ import { pageHead, backLink, nameTag, canRecord, faceImg } from './common.js';
 import { scoreSheet } from './play.js';
 import { trophyRow } from './cup.js';
 import { featureOn } from '../features.js';
+import { tierBadge, nextTier } from '../tier.js';
+
+// 다음 티어까지 (v1.55.0~)
+export const tierNext = (id) => {
+  const n = nextTier(id);
+  return n ? h('small', { class: 'tier-next' }, `${n.tier.name}까지 ${n.left}점`) : '';
+};
 
 // 화면에 보이는 점수(반올림)가 같으면 같은 등수 (1, 2, 2, 4 …). rows는 이미 정렬된 상태
 export function withPlaces(rows, score) {
@@ -84,7 +91,7 @@ export function rankView(a, b) {
       h(
         'span',
         { class: 'rank-main' },
-        h('strong', {}, r.name),
+        h('strong', {}, r.name, ' ', tierBadge(r.id)),
         h('small', {}, (isCoin ? `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · ${coinText(r.coins)}` : `${r.wins}승 ${r.losses}패 · ${pct(r.winRate)} · 레이팅 ${Math.round(ratings.get(r.id) ?? 0)}`) + (i == null && r.adapt ? ` · 적응 ${r.adapt}경기 제외` : ''))
       ),
       h('span', { class: 'sp' }, Math.round(r.sp), h('small', {}, 'pt'))
@@ -140,7 +147,7 @@ function ratingTable() {
       { class: 'rank-row', href: `#/p/${r.id}` },
       h('span', { class: 'rank-num' }, num),
       faceImg(state.players.find((x) => x.id === r.id), 34),
-      h('span', { class: 'rank-main' }, h('strong', {}, r.name), h('small', {}, extra)),
+      h('span', { class: 'rank-main' }, h('strong', {}, r.name, ' ', tierBadge(r.id)), h('small', {}, extra)),
       h('span', { class: 'sp' }, Math.round(r.r))
     );
   return h(
@@ -188,6 +195,7 @@ export function profileView(id) {
       { class: 'hero hero-p' },
       h('div', { class: 'hero-top' }, h('span', {}, `구력 ${careerText(p.since)}`)),
       h('div', { class: 'pname-big' }, p.photo && faceImg(p, 56), p.name),
+      h('div', { class: 'hero-tier' }, tierBadge(id, { big: true }), tierNext(id)),
       h('div', { class: 'hero-bottom' }, h('span', {}, s.form.length ? s.form.join(' ') : '경기 기록 없음'), h('span', {}, `최고 ${s.best}연승`))
     ),
     // 대회 입상 트로피 (v1.52.0~)

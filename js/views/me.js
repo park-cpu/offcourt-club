@@ -14,6 +14,8 @@ import { myMember, isOpenClub, logoutAll } from '../account.js';
 import { accountSheet, joinBanner } from './join.js';
 import { SERVICE_NAME } from '../service.js';
 import { pushRow, pushButton } from './push.js';
+import { tierBadge, nextTier } from '../tier.js';
+import { honorOf } from '../honors.js';
 
 // 테니스 시작 연월 → '2016년 4월' (v1.44.0~ 구력 대신)
 const sinceText = (ym) => {
@@ -111,7 +113,7 @@ export function meView() {
       'section',
       { class: 'block me-card' + (featureOn('avatar') ? '' : ' no-avatar') },
       featureOn('avatar') &&
-        h('div', { class: 'me-avatar-col' }, h('a', { class: 'me-avatar', href: '#/avatar/shop', 'aria-label': '아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap())), h('div', { class: 'me-avatar-btns' }, h('a', { class: 'btn small ghost', href: '#/avatar/shop' }, '꾸미기'), h('a', { class: 'btn small ghost', href: '#/avatar/gallery' }, '구경하기'))),
+        h('div', { class: 'me-avatar-col' }, h('a', { class: 'me-avatar', href: '#/avatar/shop', 'aria-label': '아바타 꾸미기' }, stageCanvas(lookOf(u.id), itemsMap(), '', honorOf(u.id))), h('div', { class: 'me-avatar-btns' }, h('a', { class: 'btn small ghost', href: '#/avatar/shop' }, '꾸미기'), h('a', { class: 'btn small ghost', href: '#/avatar/gallery' }, '구경하기'))),
       h(
         'dl',
         { class: 'kv me-kv' },
@@ -119,6 +121,7 @@ export function meView() {
           ['내 클럽', clubName()],
           ['이름', u.name],
           ['레이팅', withTrend(Math.round(ratingOf(u.id)), trend(ratingTrend(deltas, u.id)))],
+          tierBadge(u.id) && ['티어', h('span', { class: 'me-tier' }, tierBadge(u.id), nextTier(u.id) && h('small', { class: 'tier-next' }, `${nextTier(u.id).tier.name}까지 ${nextTier(u.id).left}점`))],
           ['시작일', sinceText(u.since)],
           ['코인', withTrend(coins.bal.get(u.id) ?? 0, trend(coinTrend(coins, u.id)))],
           rank && ['순위', h('a', { href: '#/rank', class: 'me-rank' }, rank.text, trend(rank.diff))],

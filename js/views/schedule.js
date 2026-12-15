@@ -12,6 +12,7 @@ import { trainingBlock } from './training.js';
 import { featureOn } from '../features.js';
 import { feeBlock, feeFields, feeOpen, feeOpenAt, hasFee } from './fee.js';
 import { chatBlock, lateButton, lateText } from './chat.js';
+import { tierBadge } from '../tier.js';
 
 // 네이버 지도: 지도 링크가 있으면 그것, 없으면 주소(없으면 경기장명)로 검색
 export const mapUrlOf = (s) => (s.mapUrl && /^https?:\/\//.test(s.mapUrl) ? s.mapUrl : `https://map.naver.com/p/search/${encodeURIComponent(s.address || s.venue || '')}`);
@@ -196,6 +197,7 @@ const personRow = (a, u, s) => {
     {},
     a.waiting && h('span', { class: 'wait-no' }, `대기 ${a.waitNo}`),
     nameTag(a.playerId),
+    !a.isGuest && tierBadge(a.playerId, { short: true }),
     h('span', { class: 'muted small' }, info),
     lateText(a, s) && h('span', { class: 'late-tag' }, lateText(a, s)),
     a.isGuest && u && h('button', { class: 'link danger small', onclick: () => removeAttendance(a) }, '삭제')

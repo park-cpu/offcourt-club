@@ -100,7 +100,7 @@ export function derived() {
   const { ratings, deltas, spDeltas } = computeRatings(players, guests, state.matches);
   const allStats = computeStats(players, state.matches, spDeltas, null);
   const att = rewardAtt();
-  const coins = computeCoins(players, att, state.coinLogs, state.matches, settings());
+  const coins = computeCoins(players, att, state.coinLogs, state.matches, settings(), state.bets || []);
   const balls = computeBalls(players, att, state.matches, state.purchases, weekStart, ballRulesAt, weekRules, state.ballLogs || []);
   derivedCache = { ratings, deltas, spDeltas, allStats, coins, balls };
   return derivedCache;

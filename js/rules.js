@@ -58,6 +58,9 @@ export const marginMult = (a, b) => sport().scoring.margin(a, b);
 
 export const coinStake = (m) => sport().scoring.stake(m.scoreA, m.scoreB);
 
+// 베팅할 때의 두 팀 (팀이 바뀌면 그 베팅은 무효)
+export const betKey = (m) => [m.teamA, m.teamB].map((t) => [...t].sort().join(',')).join('|');
+
 export const winnerSide = (m) =>
   m.scoreA > m.scoreB ? 'A' : m.scoreB > m.scoreA ? 'B' : null;
 
@@ -184,7 +187,7 @@ export function computeStats(players, matches, deltas, range, type) {
  *  - 잔액으로 직접 상환 가능 / 관리자가 탕감 가능
  * coinLogs.kind: undefined(관리자 조정) | 'loan' | 'repay' | 'forgive'
  */
-export function computeCoins(players, attendance, coinLogs, matches, settings) {
+export function computeCoins(players, attendance, coinLogs, matches, settings, bets = []) {
   const bal = new Map();
   const debt = new Map();
   const loans = new Map();
@@ -255,6 +258,31 @@ export function computeCoins(players, attendance, coinLogs, matches, settings) {
         bal.set(id, bal.get(id) - stake);
         entry(id, -stake, label + ' 패', m.date, m.id);
       });
+    });
+  }
+  // 응원 베팅 (v1.55.0~): 진 쪽에 걸린 코인을 이긴 쪽에 건 사람들이 건 만큼 나눠 가짐 (클럽이 새로 만들지 않음)
+  //   한쪽에만 걸렸거나 · 무승부 · 경기가 없어짐 · 건 뒤에 팀이 바뀜(key 다름) → 무효(돌려줌 = 변화 없음)
+  const mById = new Map(matches.map((m) => [m.id, m]));
+  const byMatch = new Map();
+  for (const b of bets) {
+    const m = mById.get(b.matchId);
+    if (!m || m.status !== 'done' || !players.has(b.playerId) || b.key !== betKey(m) || [...m.teamA, ...m.teamB].includes(b.playerId)) continue;
+    if (!byMatch.has(m.id)) byMatch.set(m.id, []);
+    byMatch.get(m.id).push(b);
+  }
+  for (const [mid, list] of byMatch) {
+    const m = mById.get(mid);
+    const w = winnerSide(m);
+    const pool = { A: 0, B: 0 };
+    for (const b of list) pool[b.side] += b.amount;
+    if (!w || !pool.A || !pool.B) continue;
+    const lose = pool[w === 'A' ? 'B' : 'A'];
+    ev(m.date, (m.createdAt || 0) + 1, () => {
+      for (const b of list) {
+        const n = b.side === w ? Math.round((b.amount * lose) / pool[w]) : -b.amount;
+        bal.set(b.playerId, bal.get(b.playerId) + n);
+        entry(b.playerId, n, `응원 ${b.side === w ? '적중' : '실패'} (${m.scoreA}:${m.scoreB})`, m.date, m.id);
+      }
     });
   }
   events.sort((x, y) => x.date.localeCompare(y.date) || x.at - y.at).forEach((e) => e.fn());

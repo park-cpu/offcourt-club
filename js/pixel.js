@@ -379,6 +379,7 @@ export function drawStage(ctx, look, items, opts = {}) {
       if (src) ctx.drawImage(src, AVATAR_X + (it.x || 0), AVATAR_Y + (it.y || 0));
     }
   }
+  if (opts.honors) drawHonors(ctx, opts.honors);
   if (opts.selected != null) {
     const d = look.deco?.[opts.selected];
     const src = d && sourceOf(items.get(d.id));
@@ -390,13 +391,55 @@ export function drawStage(ctx, look, items, opts = {}) {
   }
 }
 
+// 대회 입상 부상 (v1.55.0~): honors = { best: 1|2|3, count }
+const TROPHY = [
+  '.ooooooooo.',
+  'ohllggggdho',
+  'h.lgggggd.h',
+  'h.lgggggd.h',
+  '.hlgggggdh.',
+  '..ogggggo..',
+  '...oggdo...',
+  '....ogo....',
+  '....ogo....',
+  '...ogggo...',
+  '..bbbbbbb..',
+  '..bBBBBBb..',
+  '..bbbbbbb..',
+];
+const MEDAL = {
+  1: { o: '#a36d00', g: '#ffc928', l: '#fff1a8', d: '#e09b00', h: '#d99a00' },
+  2: { o: '#6f7882', g: '#c9d1da', l: '#ffffff', d: '#9aa5b1', h: '#8d98a4' },
+  3: { o: '#7a4418', g: '#d08a4c', l: '#f6c79a', d: '#a9632b', h: '#a35f2a' },
+};
+const STAR = ['..y..', '.yYy.', 'yyYyy', '.yyy.', '.y.y.'];
+function drawHonors(ctx, { best, count }) {
+  const put = (rows, x0, y0, pal) =>
+    rows.forEach((row, y) =>
+      [...row].forEach((c, x) => {
+        if (!pal[c]) return;
+        ctx.fillStyle = pal[c];
+        ctx.fillRect(x0 + x, y0 + y, 1, 1);
+      })
+    );
+  const m = MEDAL[best];
+  if (m) {
+    ctx.fillStyle = 'rgba(0,0,0,0.13)';
+    ctx.fillRect(10, 78, 13, 1);
+    put(TROPHY, 11, 65, { ...m, b: '#6b4423', B: '#8a5a32' });
+  }
+  const n = Math.min(5, count || 0);
+  const x0 = 40 - Math.floor((n * 6 - 1) / 2);
+  for (let i = 0; i < n; i++) put(STAR, x0 + i * 6, 3, { y: '#ffc928', Y: '#fff3b0' });
+}
+
 /** 화면에 넣을 배경 캔버스 요소 */
-export function stageCanvas(look, items, cls = '') {
+export function stageCanvas(look, items, cls = '', honors = null) {
   const cv = document.createElement('canvas');
   cv.width = STAGE_W;
   cv.height = STAGE_H;
   cv.className = 'pixel stage ' + cls;
-  drawStage(cv.getContext('2d'), { ...DEFAULT_LOOK, ...(look || {}) }, items);
+  drawStage(cv.getContext('2d'), { ...DEFAULT_LOOK, ...(look || {}) }, items, { honors });
   return cv;
 }
 

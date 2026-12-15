@@ -79,6 +79,11 @@
 - `js/views/notice.js` `NOTICES`(새것이 맨 앞, {id, date, title, items:[[아이콘, 제목, 설명]]}) → app.js render가 `maybeNotice(key)`: 로그인 회원 + 안 본 공지 있으면 시트로 한 번(localStorage `oc-notice-seen`, 열면 모든 id를 본 것으로). 첫 화면 · 랠리에선 안 띄움
 - **기능 업데이트 때마다 NOTICES 맨 앞에 짧게 추가할 것. 디자인 · 글자만 바뀐 건 넣지 않음** (id는 그 버전 번호)
 
+## 티어 · 대회 부상 · 응원 베팅 (v1.55.0~, 사용자 지정)
+- 티어 `js/tier.js` `TIERS`(점수 고정: 아이언 ~849 · 브론즈 850 · 실버 950 · 골드 1050 · 플래티넘 1150 · 다이아 1250 · 마스터 1350), 레이팅 반영 경기 < provisionalGames면 '배치 중', 게스트 없음. `tierBadge(id, {big, short})` — 순위 · 레이팅 줄, 회원 페이지 `hero-tier`(+ `tierNext`), 내 정보 '티어' 칸, 참가 명단(아이콘만), 아바타 구경
+- 대회 부상 `js/honors.js` `honorOf(id)` = {best 1~3, count} (cupHonors) → `stageCanvas(look, items, cls, honors)` · `drawStage(..., {honors})`가 `drawHonors`로 발 옆 트로피(TROPHY · MEDAL) + 머리 위 별(최대 5). 내 정보 · 아바타 화면 · 구경 · avatarBlock
+- 응원 베팅 `js/views/bet.js`: bets/{bt_경기_회원} {matchId, scheduleId, date, playerId, side, amount 1~BET_MAX(3), key = betKey(m), at}. 경기 status 'queued' · 친선전 아님 · 그 경기 선수 아님 · 쓸 수 있는 코인(잔액 − 결과 안 난 경기에 건 것) 안에서. 대진 탭 다음 경기 줄 `betStrip`, 결과 탭 `betResult`. 정산은 rules.js `computeCoins(…, bets)`: 이긴 쪽 = round(건 코인 × 진 쪽 합 ÷ 이긴 쪽 합), 진 쪽 = −건 코인. 한쪽만 · 무승부 · 경기 없어짐 · 팀이 바뀜(key 다름) · 선수 본인 베팅 = 무효. 시즌 코인 포인트(코인전 순수익)에는 안 들어감. COLLECTIONS · firestore.rules에 'bets'
+
 ## 정원 · 대기 · 공유
 - 일정 `capacity`(0=무제한). 신청 순서(createdAt)로 정원까지 확정, 나머지 대기 (`rosterOf` in store.js). 신청 마감 없음
 - 공유 텍스트는 `js/share.js` (navigator.share → 클립보드 → 복사용 창)

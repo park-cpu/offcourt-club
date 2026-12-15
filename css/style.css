@@ -1238,3 +1238,28 @@ body:has(.pricing-page) { background: #fff; }
 .notice-ic { font-size: 22px; line-height: 1.2; width: 28px; text-align: center; flex: none; }
 .notice-list strong { display: block; font-size: 15px; }
 .notice-list p { margin: 2px 0 0; }
+
+/* 레이팅 티어 뱃지 (v1.55.0~) */
+.tier-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 4px; border-radius: 999px; background: var(--tier-l); color: var(--tier); font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: 2px; white-space: nowrap; letter-spacing: 0; font-family: var(--sans); }
+.tier-badge .tier-ic { flex: none; }
+.tier-badge.big { font-size: 15px; padding: 3px 12px 3px 7px; line-height: 24px; gap: 5px; }
+.tier-placing { background: #eceef0; color: #7a8087; }
+.tier-badge:has(> svg:only-child) { padding: 1px 3px; }
+.tier-next { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+.hero-tier { display: flex; align-items: center; gap: 8px; margin: -2px 0 6px; }
+.hero-tier .tier-badge.big { background: #fff; }
+.hero-tier .tier-next { color: inherit; opacity: 0.85; }
+.me-tier { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gallery-card .tier-badge { align-self: center; }
+
+/* 응원 베팅 (v1.55.0~) */
+.bet-strip { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.bet-pool { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; }
+.bet-pool b { white-space: nowrap; color: var(--ink-2); }
+.bet-bar { flex: 1; height: 6px; border-radius: 3px; background: #f1b7a8; overflow: hidden; min-width: 30px; }
+.bet-bar i { display: block; height: 100%; background: var(--blue); }
+.bet-teams { display: flex; align-items: stretch; gap: 8px; }
+.bet-teams .vs { align-self: center; color: var(--ink-3); font-size: 13px; }
+.bet-team { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 12px 8px; border-radius: var(--r); border: 2px solid var(--line, #e3e3e3); background: var(--card); font: inherit; color: var(--ink); text-align: center; }
+.bet-team.on { border-color: var(--blue); background: var(--blue-soft); }
+.bet-result { margin: -4px 4px 10px; }

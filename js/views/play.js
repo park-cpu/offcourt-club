@@ -13,6 +13,7 @@ import { shareButton, drawText, resultsText } from '../share.js';
 import { featureOn } from '../features.js';
 import { lateText } from './chat.js';
 import { cupTab, cupOf } from './cup.js';
+import { betStrip, betResult } from './bet.js';
 // 고를 수 있는 경기 유형: 코인전은 요금제 기능 (v1.35.0~, 베타 기간엔 모두)
 const typeEntries = () => Object.entries(MATCH_TYPES).filter(([k]) => k !== 'coin' || featureOn('coin'));
 
@@ -573,7 +574,8 @@ function queueBlock(s, queued, { playing, busy, here, courts, pool, p, gamesToda
             { class: 'grow' },
             h('div', { class: 'court-teams' }, h('div', {}, teamNames(m.teamA)), h('span', { class: 'vs' }, 'vs'), h('div', {}, teamNames(m.teamB))),
             h('div', { class: 'muted small' }, `${MATCH_TYPES[m.type].label} · ${FORMAT_LABEL[m.format] || '복식'} · 평균 ${avgR(m.teamA)} : ${avgR(m.teamB)}`),
-            gone.length > 0 && h('p', { class: 'warn small' }, `${gone.map((id) => person(id).name).join(', ')} 귀가 · 미도착 → 수정하거나 다시 짜 주세요`)
+            gone.length > 0 && h('p', { class: 'warn small' }, `${gone.map((id) => person(id).name).join(', ')} 귀가 · 미도착 → 수정하거나 다시 짜 주세요`),
+            betStrip(m)
           ),
           !locked &&
             h(
@@ -825,6 +827,6 @@ function resultsTab(s) {
     'div',
     { class: 'stack' },
     h('div', { class: 'row between' }, h('p', { class: 'muted small' }, Object.entries(counts).map(([k, n]) => `${MATCH_TYPES[k].label} ${n}`).join(' · ')), shareButton('결과 카톡 공유', () => resultsText(s))),
-    done.map((m) => matchCard(m, { onEdit: scoreSheet }))
+    done.map((m) => [matchCard(m, { onEdit: scoreSheet }), betResult(m)])
   );
 }

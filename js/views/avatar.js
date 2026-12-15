@@ -9,6 +9,8 @@ import {
   drawStage, stageCanvas, itemThumb, sourceOf, LOOK_VERSION, SLOTS, SLOT_LABEL, BG_LABEL, SKINS, HAIRS_BY_SEX, HAIR_COLORS, DEFAULT_LOOK, STAGE_W, STAGE_H,
 } from '../pixel.js';
 import { pageHead, backLink, loginSheet } from './common.js';
+import { tierBadge } from '../tier.js';
+import { honorOf } from '../honors.js';
 
 const MAX_DECO = 8;
 const ballText = (n) => `🎾 ${n}`;
@@ -44,7 +46,8 @@ export function avatarView(tab) {
   cv.width = STAGE_W;
   cv.height = STAGE_H;
   cv.className = 'pixel stage big';
-  const redraw = () => drawStage(cv.getContext('2d'), ed.look, items, { selected: ed.sel });
+  const honors = honorOf(u.id);
+  const redraw = () => drawStage(cv.getContext('2d'), ed.look, items, { selected: ed.sel, honors });
   redraw();
   stageDrag(cv, items, redraw, () => {
     ed.dirty = !sameLook(ed.look, lookOf(u.id));
@@ -354,7 +357,7 @@ function galleryGrid() {
   const items = itemsMap();
   const updated = new Map(state.avatars.map((a) => [a.id, a.updatedAt || 0]));
   const list = activePlayers().sort((a, b) => (updated.get(b.id) || 0) - (updated.get(a.id) || 0));
-  return h('div', { class: 'gallery' }, list.map((p) => h('a', { class: 'gallery-card', href: `#/p/${p.id}` }, stageCanvas(lookOf(p.id), items), h('strong', {}, p.name))));
+  return h('div', { class: 'gallery' }, list.map((p) => h('a', { class: 'gallery-card', href: `#/p/${p.id}` }, stageCanvas(lookOf(p.id), items, '', honorOf(p.id)), h('strong', {}, p.name), tierBadge(p.id))));
 }
 export function galleryView() {
   if (me()) return avatarView('gallery');
@@ -368,7 +371,7 @@ export function avatarBlock(playerId) {
   return h(
     'section',
     { class: 'avatar-block' },
-    h('div', { class: 'stage-wrap' }, stageCanvas(lookOf(playerId), itemsMap())),
+    h('div', { class: 'stage-wrap' }, stageCanvas(lookOf(playerId), itemsMap(), '', honorOf(playerId))),
     h('div', { class: 'row gap' }, mine && h('a', { class: 'btn small primary grow', href: '#/avatar' }, '꾸미기'), h('a', { class: 'btn small ghost grow', href: '#/avatars' }, '다른 회원 구경'))
   );
 }
