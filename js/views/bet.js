@@ -8,6 +8,8 @@ import { betKey } from '../rules.js';
 import { teamNames } from './common.js';
 
 export const BET_MAX = 3;
+// v1.57.3~ 사용자 지정: 응원 베팅은 잠시 닫음 (다시 열 때 true + store.js의 computeCoins에 state.bets 다시 넘기기)
+export const BET_ON = false;
 const betsOf = (m) => (state.bets || []).filter((b) => b.matchId === m.id && b.key === betKey(m) && !plays(m, b.playerId));
 const myBetOf = (m, id) => (state.bets || []).find((b) => b.matchId === m.id && b.playerId === id);
 const plays = (m, id) => [...m.teamA, ...m.teamB].includes(id);
@@ -31,6 +33,7 @@ const canBet = (m, u) => u && !isGuestId(u.id) && m.status === 'queued' && m.typ
 
 // 다음 경기 줄 아래: 응원 현황 + 버튼
 export function betStrip(m) {
+  if (!BET_ON) return '';
   if (m.type === 'friendly') return '';
   const u = me();
   const list = betsOf(m);
@@ -49,6 +52,7 @@ export function betStrip(m) {
 }
 
 export function betSheet(m) {
+  if (!BET_ON) return;
   const u = me();
   if (!canBet(m, u)) return;
   const mine = myBetOf(m, u.id);
@@ -113,6 +117,7 @@ export function betSheet(m) {
 
 // 결과 카드 아래: 이 경기 응원 결과 (한 줄)
 export function betResult(m) {
+  if (!BET_ON) return '';
   if (m.status !== 'done') return '';
   const list = betsOf(m);
   if (!list.length) return '';

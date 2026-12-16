@@ -100,7 +100,8 @@ export function derived() {
   const { ratings, deltas, spDeltas } = computeRatings(players, guests, state.matches);
   const allStats = computeStats(players, state.matches, spDeltas, null);
   const att = rewardAtt();
-  const coins = computeCoins(players, att, state.coinLogs, state.matches, settings(), state.bets || []);
+  // 응원 베팅은 잠시 닫음(v1.57.3~) — 다시 열면 [] 대신 state.bets || []
+  const coins = computeCoins(players, att, state.coinLogs, state.matches, settings(), []);
   const balls = computeBalls(players, att, state.matches, state.purchases, weekStart, ballRulesAt, weekRules, state.ballLogs || []);
   derivedCache = { ratings, deltas, spDeltas, allStats, coins, balls };
   return derivedCache;
