@@ -98,6 +98,6 @@ export function trophiesView(id) {
         ? shelves.map((row) => h('div', { class: 'trophy-shelf' }, row.map(slot)))
         : h('div', { class: 'trophy-shelf empty' }, h('p', {}, '첫 트로피를 기다리고 있어요'))
     ),
-    h('p', { class: 'muted small center' }, '캐릭터 머리 위에는 입상 횟수만큼 별(최대 5개)이 보여요.')
+    h('p', { class: 'muted small center' }, '캐릭터 머리 위에는 입상 횟수만큼 별이 보여요. 5번마다 작은 별 5개가 왕관 쓴 루비 왕별 1개로 바뀌어요.')
   );
 }

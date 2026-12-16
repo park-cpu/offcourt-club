@@ -432,15 +432,59 @@ function drawHonors(ctx, { best, count }) {
     ctx.fillRect(10, 78, 13, 1);
     put(TROPHY, 11, 65, { ...m, b: '#6b4423', B: '#8a5a32' });
   }
-  const n = Math.min(5, count || 0);
-  const W = STAR[0].length, GAP = W + 2;
-  const x0 = 40 - Math.floor((n * GAP - 2) / 2);
+  // v1.58.0~ 사용자 지정: 입상 5회마다 루비 금테 왕별(R2) 1개, 나머지는 작은 별. 왕별 최대 3 · 작은 별 최대 4
+  const total = count || 0;
+  const big = Math.min(3, Math.floor(total / 5));
+  const small = Math.min(4, total % 5);
+  const K = kingStar();
+  const BW = K.w, SW = STAR[0].length + 2; // 작은 별 = 7칸 + 테두리
+  let bigGap = BW + 1, smallGap = SW + 1;
+  const width = () => (big ? BW + (big - 1) * bigGap : 0) + (big && small ? 1 : 0) + (small ? SW + (small - 1) * smallGap : 0);
+  while (width() > 78 && smallGap > SW - 2) smallGap--;
+  while (width() > 78 && bigGap > BW - 2) bigGap--;
+  let x = 40 - Math.floor(width() / 2);
   const edge = Object.fromEntries(Object.keys(STAR_PAL).map((k) => [k, STAR_EDGE]));
-  for (let i = 0; i < n; i++) {
-    const x = x0 + i * GAP, y = 2;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(STAR, x + dx, y + dy, edge);
-    put(STAR, x, y, STAR_PAL);
+  // 왕별은 y 0~12, 작은 별은 왕별이 있으면 아래쪽을 왕별 몸통에 맞춤
+  for (let i = 0; i < big; i++, x += bigGap) for (const [px, py, c] of K.px) { ctx.fillStyle = c; ctx.fillRect(x + px, py, 1, 1); }
+  if (big && small) x += 1 - bigGap + BW;
+  const sy = big ? 5 : 2;
+  for (let i = 0; i < small; i++, x += smallGap) {
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(STAR, x + 1 + dx, sy + dy, edge);
+    put(STAR, x + 1, sy, STAR_PAL);
   }
+}
+
+// 루비 금테 왕별 (v1.58.0~, 사용자가 시안 R2를 고름): 9×8 별 + 금테 + 진한 테두리 + 금 왕관 + 반짝이 → [x, y, 색] 목록
+// 머리카락(무대 y 13)에 닿지 않게 y 0~12 안에 그림
+let KING = null;
+function kingStar() {
+  if (KING) return KING;
+  const MASK = ['....#....', '...###...', '...###...', '#########', '.#######.', '..#####..', '.###.###.', '.##...##.'];
+  const C = { y: '#d0142c', Y: '#ff8a8a', d: '#8e0a1e', e: '#3d0610', rim: '#ffc928', spark: '#ffe680' };
+  const px = [];
+  const ox = 2, oy = 4, cx = 4, H = MASK.length;
+  const on = (x, y) => MASK[y]?.[x] === '#';
+  for (let y = -2; y <= H; y++)
+    for (let x = -2; x <= 10; x++) {
+      if (on(x, y)) continue;
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => on(x + a, y + b))) px.push([ox + x, oy + y, C.rim]);
+      else if (y < H && [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, b]) => on(x + a, y + b))) px.push([ox + x, oy + y, C.e]);
+    }
+  const CR = ['c.c.c', 'ccccc', 'cwcwc'];
+  const at = (a, b) => CR[b]?.[a] && CR[b][a] !== '.';
+  for (let y = -1; y <= 2; y++) for (let x = -1; x <= 5; x++) if (!at(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b))) px.push([ox + 2 + x, y + 1, '#6b3a00']);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < 9; x++) {
+      if (!on(x, y)) continue;
+      const c = x === cx && y <= 4 ? C.Y : y >= 5 || (x > cx && y >= 3) ? C.d : C.y;
+      px.push([ox + x, oy + y, c]);
+    }
+  CR.forEach((r, y) => [...r].forEach((ch, x) => ch !== '.' && px.push([ox + 2 + x, y + 1, ch === 'w' ? '#ffffff' : C.rim])));
+  [[-2, 1], [10, 0], [10, 6], [-2, 6]].forEach(([x, y]) => px.push([ox + x, oy + y, C.spark]));
+  const minX = Math.min(...px.map((p) => p[0]));
+  const list = px.map(([x, y, c]) => [x - minX, y, c]);
+  KING = { px: list, w: Math.max(...list.map((p) => p[0])) + 1 };
+  return KING;
 }
 
 /** 화면에 넣을 배경 캔버스 요소 */
