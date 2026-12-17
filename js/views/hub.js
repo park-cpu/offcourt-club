@@ -166,25 +166,33 @@ function homeHub(main = false) {
 
 // ── 클럽 찾기 ─────────────────────────────────────────────
 let query = '';
+const FIND_MAX = 20;
 function findView() {
   const u = authUser();
   const res = load('public', publicClubs, 60000);
   const listBox = h('section', { class: 'block stack' });
   const draw = () => {
-    const q = query.trim().toLowerCase();
-    const rows = (res.data || []).filter((c) => !q || `${c.name} ${c.region || ''} ${c.intro || ''}`.toLowerCase().includes(q)).sort((a, b) => (b.memberCount || 0) - (a.memberCount || 0));
+    // v1.58.1~ 사용자 지정: 처음엔 목록을 보여 주지 않고, 검색한 클럽만 (클럽이 많아져도 맞게). 결과는 최대 FIND_MAX개
+    const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
+    const words = q.split(' ').filter(Boolean);
+    const all = (res.data || []).filter((c) => words.length && words.every((w) => `${c.name} ${c.region || ''} ${c.intro || ''}`.toLowerCase().includes(w)));
+    // 이름이 검색어로 시작하는 클럽 → 이름에 들어간 클럽 → 지역 · 소개에만 들어간 클럽, 같으면 회원 많은 순
+    const score = (c) => { const n = (c.name || '').toLowerCase(); return n.startsWith(q) ? 0 : n.includes(q) ? 1 : 2; };
+    const rows = all.sort((a, b) => score(a) - score(b) || (b.memberCount || 0) - (a.memberCount || 0)).slice(0, FIND_MAX);
+    listBox.hidden = !words.length;
+    if (!words.length) return listBox.replaceChildren();
     listBox.replaceChildren(
       res.data === undefined
         ? loading()
         : res.error
         ? h('p', { class: 'muted small' }, niceError(res.error))
         : !rows.length
-        ? h('p', { class: 'muted small' }, q ? '찾는 클럽이 없어요. 초대 전용 클럽은 초대 링크로 들어가요.' : '아직 공개된 클럽이 없어요.')
-        : h('div', { class: 'rank-list' }, rows.map((c) => h('button', { class: 'rank-row', onclick: () => clubSheet(c) }, h('span', { class: 'rank-main' }, h('strong', {}, c.name), h('small', {}, [SPORT_NAMES[c.sport || 'tennis'], c.region, `${c.memberCount || 0}명`].filter(Boolean).join(' · '))), h('span', { class: 'sp' }, '›'))))
+        ? h('p', { class: 'muted small' }, '찾는 클럽이 없어요. 이름을 다시 확인하거나, 초대 전용 클럽은 초대 링크로 들어가요.')
+        : h('div', { class: 'rank-list' }, all.length > FIND_MAX && h('p', { class: 'muted small' }, `${all.length}개 중 ${FIND_MAX}개만 보여요. 이름을 더 적어 보세요.`), rows.map((c) => h('button', { class: 'rank-row', onclick: () => clubSheet(c) }, h('span', { class: 'rank-main' }, h('strong', {}, c.name), h('small', {}, [SPORT_NAMES[c.sport || 'tennis'], c.region, `${c.memberCount || 0}명`].filter(Boolean).join(' · '))), h('span', { class: 'sp' }, '›'))))
     );
   };
   draw();
-  const input = h('input', { class: 'input', type: 'search', value: query, placeholder: '클럽 이름 · 지역', oninput: (e) => { query = e.target.value; draw(); } });
+  const input = h('input', { class: 'input', type: 'search', value: query, placeholder: '클럽 이름이나 지역으로 검색', enterkeyhint: 'search', oninput: (e) => { query = e.target.value; draw(); } });
   const code = h('input', { class: 'input', placeholder: '초대 링크나 클럽 코드 붙여 넣기' });
   return h(
     'div',
@@ -192,6 +200,7 @@ function findView() {
     backLink('#/hub', '내 클럽'),
     pageHead('클럽 찾기', 'Find'),
     h('div', { class: 'sticky-bar' }, input),
+    h('p', { class: 'muted small find-hint' }, '들어갈 클럽 이름을 검색하세요. 공개된 클럽만 나와요.'),
     !u && h('p', { class: 'warn' }, '가입 신청은 계정으로 로그인한 뒤에 할 수 있어요.'),
     listBox,
     h(

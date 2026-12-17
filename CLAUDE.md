@@ -145,6 +145,9 @@
 - 첫 화면 `js/views/landing.js` `landingView`: `landingWanted()`(account.js) = 클럽 고른 적 없음(`clubChosen` in club.js — 주소 ?c= · localStorage oc-club 둘 다 없음) + 회원 session 없음 + 승인된 계정 아님 → app.js route가 홈('' · home) 대신 띄우고 아래 탭 숨김. v1.41.1~ 로그인한 사람(authUser)은 소개 대신 `hubView(null, null, {main:true})`(내 클럽, 뒤로 링크 없음). 로그인 블록은 `accountLoginBlock(onIn, {club:false})`(클럽 가입 창 안 띄움) → `#/hub`. 카카오로 돌아온 뒤에도 landingWanted면 `#/hub`
 - 프로필 사진 `players.photo` = 128px JPEG data URL(기기에서 가운데 정사각으로 자름) 또는 계정 사진 주소. `faceImg(p, size)` · `photoPicker(p)` in common.js (사진 없으면 첫 글자 동그라미). playerForm(내 정보 · 회원 수정)에 칸, 순위 · 레이팅 · 참여 줄 · 회원 페이지 · 내 정보에 표시
 
+## 클럽 찾기 (v1.58.1~, 사용자 지정)
+- `#/hub/find`(hub.js `findView`): 처음엔 목록을 안 보여 줌 — 검색어를 넣어야 결과(클럽이 많아져도 맞게). 띄어쓰기로 나눈 낱말이 모두 이름 · 지역 · 소개에 있으면, 이름으로 시작 → 이름에 포함 → 나머지 순, 최대 `FIND_MAX`(20). 목록은 아직 `publicClubs()`로 공개 클럽을 다 받아 기기에서 거름(클럽이 수백 개가 되면 서버 검색으로 바꿀 것). Offcourt는 clubs/offcourt 공개 정보가 없어서 안 나옴(2026-12-17 확인) → 관리자 클럽 설정 '코트메이트에 클럽 공개'로 등록해야 함(규칙상 Offcourt 첫 등록은 운영자 계정)
+
 ## 화면 정리 (v1.43.0~, 사용자 지정)
 - 일정 탭 위 `weekTabs`(schedule.js) '주간 일정 | 내 일정 모아보기' → `#/week/mine` = `mySchedPage`(hub.js): 이번 주 월요일 ~ 35일, 내 참가 신청만. 지금 클럽은 state, 다른 클럽은 `clubs/{id}/schedules`(날짜 범위) + `attendance`(date ≥) 읽어 members.playerId로 거름(1분 캐시). 내 클럽(#/hub)엔 일정 없음
 - 내 정보 카드(v1.44.0~): 아바타 + 아래 '아바타 꾸미기' 버튼 / `dl.me-kv` 내 클럽 · 이름 · NTRP · 시작일(`sinceText`) · 코인 · 볼 — 큰 이름 · 프로필 사진 없음(사용자 지정). 프로필 사진 고르기엔 계정 사진 버튼 없음
